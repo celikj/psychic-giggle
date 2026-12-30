@@ -1879,7 +1879,7 @@ final class BlockerModelTests: XCTestCase {
     private var events: [String] { sink.events.map(\.event) }
 
     private func own(_ index: Int) -> [String: TelemetryProp] {
-        sink.events[index].props.filter { ["source", "type", "count", "enabled", "action", "blocks", "strict_mode", "code", "duration_min", "reason", "elapsed"].contains($0.key) }
+        sink.events[index].props.filter { ["source", "type", "count", "enabled", "action", "blocks", "strict_mode", "code", "duration_min", "reason", "elapsed", "outcome", "seconds", "ends"].contains($0.key) }
     }
 
     private struct LockingItemJSON: Decodable {
@@ -2395,9 +2395,13 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(model.focusSecondsLeft, 49 * 60)
 
         model.cancelFocus()
+        XCTAssertEqual(screenTime.focusCancels, [], "a session ends after the wait")
+        XCTAssertEqual(model.earlyStopSeconds, 15)
+        model.finishEarlyStop(true)
         XCTAssertEqual(screenTime.focusCancels, ["f2"])
-        XCTAssertEqual(events, ["focus_started", "focus_ended", "focus_started", "focus_ended"])
-        XCTAssertEqual(own(3), ["reason": .string("cancelled"), "duration_min": .string("50"), "elapsed": .string("30s-2m")])
+        XCTAssertEqual(events, ["focus_started", "focus_ended", "focus_started", "waiting_room_finished", "focus_ended"])
+        XCTAssertEqual(own(3), ["outcome": .string("unlocked"), "seconds": .string("15"), "ends": .string("focus")])
+        XCTAssertEqual(own(4), ["reason": .string("cancelled"), "duration_min": .string("50"), "elapsed": .string("30s-2m")])
         XCTAssertFalse(model.focusActive)
         XCTAssertEqual(model.focusSecondsLeft, 0)
         XCTAssertEqual(store.value(FocusSession.self, for: .focus)?.completed, true)
@@ -2474,6 +2478,160 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(events.last, "app_error")
         XCTAssertEqual(sink.events.last?.props["kind"], .string("store"))
         XCTAssertEqual(try text(.schedules), #"[{"id":"x"}]"#)
+    }
+
+    private func seedRunning(_ blocks: [ScheduledBlock], strict: Bool = false, sleep: SleepSettings? = nil) throws {
+        try store.write(true, for: .screenTimeEnabled)
+        try store.write(strict, for: .strict)
+        try store.updateList(ScheduledBlock.self, for: .schedules) { $0 = blocks }
+        if let sleep { try store.write(sleep, for: .sleep) }
+        sink.events = []
+    }
+
+    private func block(_ id: String, _ start: String = "09:00", _ end: String = "17:00") -> ScheduledBlock {
+        ScheduledBlock(id: id, label: id, startTime: start, endTime: end, days: [0, 1, 2, 3, 4, 5, 6], enabled: true)
+    }
+
+    private var stored: [ScheduledBlock] { store.list(ScheduledBlock.self, for: .schedules)?.items ?? [] }
+
+    func testARunningBlockEndsOnlyAfterAWaitThatGrowsThroughTheDay() throws {
+        try seedRunning([block("a"), block("b"), block("evening", "20:00", "21:00")])
+        let model = makeModel()
+        XCTAssertTrue(model.scheduleRuns)
+
+        model.toggleSchedule("evening")
+        XCTAssertNil(model.earlyStop, "a block that is not running changes at once")
+        XCTAssertEqual(stored.last?.enabled, false)
+
+        model.toggleSchedule("a")
+        XCTAssertEqual(model.earlyStopSeconds, 15)
+        XCTAssertEqual(stored.first?.enabled, true)
+        model.finishEarlyStop(false)
+        XCTAssertNil(model.earlyStop)
+        XCTAssertEqual(stored.first?.enabled, true, "leaving the wait changes nothing")
+        XCTAssertNil(store.value(EarlyStops.self, for: .earlyStops))
+
+        model.toggleSchedule("a")
+        XCTAssertEqual(model.earlyStopSeconds, 15, "a wait that was left does not count")
+        model.finishEarlyStop(true)
+        XCTAssertEqual(stored.first?.enabled, false)
+
+        model.deleteSchedule("b")
+        XCTAssertEqual(model.earlyStopSeconds, 30)
+        model.finishEarlyStop(true)
+        XCTAssertEqual(stored.map(\.id), ["a", "evening"])
+        XCTAssertEqual(store.value(EarlyStops.self, for: .earlyStops), EarlyStops(date: today, count: 2))
+    }
+
+    func testStrictModeHoldsARunningBlockAndLetsItGoOnceItIsOver() throws {
+        try seedRunning([block("a")], strict: true)
+        let model = makeModel()
+        XCTAssertFalse(model.strict.isActive, "no task is open")
+        XCTAssertTrue(model.strictHolds)
+
+        let attempts: [@MainActor () -> Void] = [
+            { model.toggleSchedule("a") }, { model.deleteSchedule("a") }, { model.askDeleteSchedule("a") }, { model.pauseSchedule("a") },
+            { model.toggleLockSwitch() }, { model.toggleStrict() }, { model.chooseScheduledApps() },
+        ]
+        for (index, attempt) in attempts.enumerated() {
+            attempt()
+            XCTAssertEqual(model.alert, .strictHoldsTheLock, "attempt \(index)")
+            XCTAssertNil(model.earlyStop)
+            model.dismissAlert()
+        }
+        XCTAssertNil(model.snooze.deletionOffer)
+        XCTAssertNil(model.snooze.picking)
+        XCTAssertEqual(stored, [block("a")])
+        XCTAssertTrue(model.enabled)
+        XCTAssertTrue(model.strictEnabled)
+
+        clock.advance(minutes: 6 * 60)
+        model.checkTheTime()
+        XCTAssertFalse(model.strictHolds)
+        model.toggleSchedule("a")
+        XCTAssertNil(model.alert)
+        XCTAssertEqual(stored.first?.enabled, false)
+    }
+
+    func testABlockWithoutAGapIsNeverHeldForGood() throws {
+        try seedRunning([block("always", "00:00", "23:59")], strict: true)
+        let model = makeModel()
+        XCTAssertTrue(model.scheduleRuns)
+        XCTAssertFalse(model.strictHolds)
+        model.toggleSchedule("always")
+        XCTAssertNil(model.alert)
+        XCTAssertEqual(model.earlyStopSeconds, 15)
+        model.finishEarlyStop(true)
+        XCTAssertEqual(stored.first?.enabled, false)
+    }
+
+    func testAnAllNightLockHoldsUntilWakeUpAndWindDownWaits() throws {
+        let night = block("night", "11:00", "13:00")
+        try seedRunning([night], sleep: SleepSettings(enabled: true, bedtime: "11:00", wake: "13:00", blockId: "night"))
+        let model = makeModel()
+        XCTAssertEqual(model.sleep.level, .windDown, "a lock stored before the levels existed")
+        XCTAssertFalse(model.nightIsLocked)
+
+        var off = model.sleep
+        off.enabled = false
+        model.saveSleep(off, label: "Sleep")
+        XCTAssertEqual(model.earlyStopSeconds, 15)
+        model.finishEarlyStop(false)
+        XCTAssertTrue(model.sleep.enabled)
+
+        var all = model.sleep
+        all.level = .allNight
+        model.saveSleep(all, label: "Sleep")
+        XCTAssertNil(model.earlyStop, "tightening needs no wait")
+        XCTAssertTrue(model.nightIsLocked)
+
+        var soft = model.sleep
+        soft.level = .windDown
+        for change in [off, soft] {
+            model.saveSleep(change, label: "Sleep")
+            XCTAssertEqual(model.alert, .nightIsLocked)
+            model.dismissAlert()
+        }
+        model.toggleSchedule("night")
+        XCTAssertEqual(model.alert, .nightIsLocked)
+        model.dismissAlert()
+        model.toggleLockSwitch()
+        XCTAssertEqual(model.alert, .nightIsLocked)
+        model.dismissAlert()
+        XCTAssertEqual(stored, [night])
+
+        model.confirmEmergencyPass()
+        XCTAssertEqual(screenTime.passes, [ItemRules.emergencyPassMinutes], "the pass is always a way out")
+
+        clock.advance(minutes: 90)
+        model.checkTheTime()
+        XCTAssertFalse(model.nightIsLocked)
+        model.saveSleep(off, label: "Sleep")
+        XCTAssertFalse(model.sleep.enabled)
+        XCTAssertEqual(stored, [])
+    }
+
+    func testPausingARunningBlockWaitsAfterThePickerCloses() throws {
+        try seedRunning([block("a")])
+        let model = makeModel()
+        model.pauseSchedule("a")
+        XCTAssertEqual(model.snooze.picking, "a")
+        model.snooze.confirm()
+        XCTAssertNil(model.snooze.picking)
+        XCTAssertNil(model.snooze.confirmed)
+        XCTAssertNil(model.earlyStop)
+        model.snooze.pickerClosed()
+        XCTAssertEqual(model.earlyStopSeconds, 15)
+        model.finishEarlyStop(true)
+        XCTAssertNotNil(stored.first?.snoozedUntil)
+    }
+
+    func testTheWaitsAndTheSleepLevelAreReadLeniently() throws {
+        XCTAssertEqual((0...6).map(EarlyStopRules.wait), [15, 30, 60, 120, 300, 300, 300])
+        XCTAssertEqual(EarlyStopRules.stops(EarlyStops(date: "2026-12-29", count: 4), on: "2026-12-30"), 0)
+        XCTAssertEqual(StoredJSON.decode(SleepSettings.self, #"{"enabled":true,"bedtime":"23:00","wake":"07:00","level":"later"}"#)?.level, .windDown)
+        let all = SleepSettings(enabled: true, level: .allNight)
+        XCTAssertEqual(try StoredJSON.decode(SleepSettings.self, StoredJSON.encode(all)), all)
     }
 }
 

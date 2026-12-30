@@ -98,6 +98,7 @@ enum TaskKitAssertions {
         case .notificationPrefs: try roundTrips(text, as: NotificationPreferences.self, file: file, line: line)
         case .waitingRoom: try roundTrips(text, as: WaitingRoomSettings.self, file: file, line: line)
         case .sleep: try roundTrips(text, as: SleepSettings.self, file: file, line: line)
+        case .earlyStops: try roundTrips(text, as: EarlyStops.self, file: file, line: line)
         case .calendar: try roundTrips(text, as: CalendarSettings.self, file: file, line: line)
         case .milestones: try roundTrips(text, as: [String: String].self, file: file, line: line)
         case .uninstallLock: try roundTrips(text, as: Bool.self, file: file, line: line)

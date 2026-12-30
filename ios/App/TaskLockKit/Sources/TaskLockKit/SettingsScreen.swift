@@ -208,6 +208,7 @@ public enum SettingsPage: Hashable {
     case notifications
     case backup
     case about
+    case passcode
 }
 
 public struct SettingsScreen: View {
@@ -270,6 +271,7 @@ public struct SettingsScreen: View {
                     case .notifications: SettingsNotificationsPage(model: model)
                     case .backup: SettingsBackupPage(model: model)
                     case .about: SettingsAboutPage(model: model)
+                    case .passcode: ScreenTimePasscodePage()
                     }
                 }
                 .onAppear { Haptic.light() }
@@ -368,6 +370,15 @@ public struct SettingsScreen: View {
             }
             if let lock = model.uninstallLock {
                 UninstallLockRow(model: lock)
+            }
+            if !DeviceKind.isMac {
+                NavigationLink(value: SettingsPage.passcode) {
+                    Label {
+                        SettingsTitle(title: EarlyStopText.passcodeRow, detail: EarlyStopText.passcodeRowDetail)
+                    } icon: {
+                        AppIcon.image("lock.shield")
+                    }
+                }
             }
             Toggle(isOn: Binding(
                 get: { remindersOn ?? model.reminders.enabled },

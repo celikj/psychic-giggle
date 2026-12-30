@@ -202,20 +202,27 @@ public enum ScheduleTemplate: String, CaseIterable, Sendable {
     }
 }
 
+public enum SleepLevel: String, CaseIterable, Sendable {
+    case windDown = "wind_down"
+    case allNight = "all_night"
+}
+
 public struct SleepSettings: Codable, Equatable, Hashable, Sendable {
-    public static let fieldNames = ["enabled", "bedtime", "wake", "blockId"]
+    public static let fieldNames = ["enabled", "bedtime", "wake", "blockId", "level"]
 
     public var enabled: Bool
     public var bedtime: String
     public var wake: String
     public var blockId: String?
+    public var level: SleepLevel
     public var unknownFields: [String: JSONValue]
 
-    public init(enabled: Bool = false, bedtime: String = "23:00", wake: String = "07:00", blockId: String? = nil, unknownFields: [String: JSONValue] = [:]) {
+    public init(enabled: Bool = false, bedtime: String = "23:00", wake: String = "07:00", blockId: String? = nil, level: SleepLevel = .windDown, unknownFields: [String: JSONValue] = [:]) {
         self.enabled = enabled
         self.bedtime = bedtime
         self.wake = wake
         self.blockId = blockId
+        self.level = level
         self.unknownFields = unknownFields
     }
 
@@ -225,6 +232,7 @@ public struct SleepSettings: Codable, Equatable, Hashable, Sendable {
         bedtime = try c.optional("bedtime", as: String.self) ?? "23:00"
         wake = try c.optional("wake", as: String.self) ?? "07:00"
         blockId = try c.optional("blockId", as: String.self)
+        level = try c.optional("level", as: String.self).flatMap(SleepLevel.init(rawValue:)) ?? .windDown
         unknownFields = try c.unknownMembers(excluding: Self.fieldNames)
     }
 
@@ -234,6 +242,7 @@ public struct SleepSettings: Codable, Equatable, Hashable, Sendable {
         try c.encode(bedtime, forKey: AnyKey("bedtime"))
         try c.encode(wake, forKey: AnyKey("wake"))
         try c.putIfPresent(blockId, "blockId")
+        try c.putIfPresent(level == .allNight ? level.rawValue : nil, "level")
         try c.putUnknownMembers(unknownFields, excluding: Self.fieldNames, absent: [blockId == nil ? "blockId" : nil])
     }
 }
@@ -261,14 +270,14 @@ public enum SleepRules {
         switch (old.enabled, new.enabled) {
         case (false, true): return "enabled"
         case (true, false): return "disabled"
-        case (true, true): return old.bedtime != new.bedtime || old.wake != new.wake ? "edited" : nil
+        case (true, true): return old.bedtime != new.bedtime || old.wake != new.wake || old.level != new.level ? "edited" : nil
         default: return nil
         }
     }
 
     public static func event(from old: SleepSettings, to new: SleepSettings, source: String) -> (TelemetryEvent, [String: TelemetryProp?])? {
         guard let action = telemetryAction(from: old, to: new) else { return nil }
-        return (.sleepLockChanged, ["action": .string(action), "source": .string(source), "hours": .number(Double(minutes(bedtime: new.bedtime, wake: new.wake) / 60))])
+        return (.sleepLockChanged, ["action": .string(action), "source": .string(source), "hours": .number(Double(minutes(bedtime: new.bedtime, wake: new.wake) / 60)), "level": .string(new.level.rawValue)])
     }
 
     @discardableResult

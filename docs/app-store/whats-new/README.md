@@ -16,6 +16,7 @@ that commit. The 1.2 notes are in git history.
 | --- | --- |
 | Peek, on the widget, the block screen and the icon | #190, #191 (P3-37, P3-38) |
 | Three tabs; sleep in Blocks; profile behind Peek | #195 (P3-46) |
+| Harder to undo; the sleep lock's two levels | P3-54 |
 | New colors | #196 (P3-49) |
 | The week and three most used apps on Progress | #197 (P3-51) |
 | Blocked apps in one list | #195 (P3-47) |

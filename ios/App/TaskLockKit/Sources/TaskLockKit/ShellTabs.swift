@@ -21,6 +21,7 @@ public enum BlocksPage: Hashable {
     case strict
     case calendarLock
     case waitingRoom
+    case passcode
 }
 
 public struct BlocksScreen: View {
@@ -67,6 +68,8 @@ public struct BlocksScreen: View {
             if let engagement { CalendarLockPage(model: engagement) }
         case .waitingRoom:
             if let engagement { WaitingRoomPage(model: engagement) }
+        case .passcode:
+            ScreenTimePasscodePage()
         }
     }
 }

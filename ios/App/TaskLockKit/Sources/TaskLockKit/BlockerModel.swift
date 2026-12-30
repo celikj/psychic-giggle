@@ -91,6 +91,8 @@ public enum BlockerScreenRules {
 public final class BlockerModel {
     public enum Alert: Equatable {
         case strictIsActive
+        case strictHoldsTheLock
+        case nightIsLocked
         case couldNotSave
         case listNotReadable
     }
@@ -149,6 +151,9 @@ public final class BlockerModel {
     public private(set) var waitingRoom = WaitingRoomSettings.standard
     public private(set) var waitingRoomSeconds: Int?
     public private(set) var sleep = SleepSettings()
+    public private(set) var earlyStop: EarlyStop?
+    public private(set) var earlyStopSeconds: Int?
+    private var earlyStops: EarlyStops?
     public let snooze: ScheduleSnoozeFlow
 
     private let store: PersistedStore
@@ -167,7 +172,7 @@ public final class BlockerModel {
     @ObservationIgnored private var observation: PersistedStore.Observation?
     @ObservationIgnored private var clockJob: ItemsJob?
 
-    private static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .schedules, .focus, .strict, .emergencyPass, .screenTimeEnabled, .waitingRoom, .sleep].map(\.rawValue))
+    private static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .schedules, .focus, .strict, .emergencyPass, .screenTimeEnabled, .waitingRoom, .sleep, .earlyStops].map(\.rawValue))
 
     public static let emergencyPassMinutes = ItemRules.emergencyPassMinutes
 
@@ -209,7 +214,8 @@ public final class BlockerModel {
         showAdvanced = false
         readStore()
         resetAdvanced()
-        snooze.apply = { [weak self] action in self?.apply(action) }
+        snooze.apply = { [weak self] action in self?.request(.schedule(action)) }
+        snooze.waits = { [weak self] action in self?.passes(.schedule(action)) == false }
         observation = store.observe { [weak self] change in
             guard Self.keysRead.contains(change.key) else { return }
             if Thread.isMainThread {
@@ -232,6 +238,7 @@ public final class BlockerModel {
         var night = store.value(SleepSettings.self, for: .sleep) ?? SleepSettings()
         if night.enabled, !scheduledBlocks.contains(where: { $0.id == night.blockId }) { night.enabled = false }
         sleep = night
+        earlyStops = store.value(EarlyStops.self, for: .earlyStops)
     }
 
     public func refreshStatus() {
@@ -351,6 +358,10 @@ public final class BlockerModel {
     }
 
     public func saveSleep(_ new: SleepSettings, label: String) {
+        request(.sleep(new, label: label))
+    }
+
+    private func writeSleep(_ new: SleepSettings, label: String) {
         let old = sleep
         do {
             telemetry.track(try SleepRules.apply(new, in: store, newId: newId(), label: label))
@@ -412,6 +423,17 @@ public final class BlockerModel {
 
     public func chooseApps(type: BlockerRules.PickerType, source: String) {
         guard let screenTime, !busy, !onMac else { return }
+        if type == .tasks {
+            checkTheTime()
+            if nightIsLocked {
+                alert = .nightIsLocked
+                return
+            }
+            if strictEnabled, heldBlockRuns {
+                alert = .strictHoldsTheLock
+                return
+            }
+        }
         let hadSelection = hasSelection
         busy = true
         screenTime.chooseApps(type: type) { [weak self] count in
@@ -442,7 +464,11 @@ public final class BlockerModel {
             alert = .strictIsActive
             return
         }
-        setEnabled(!enabled)
+        if enabled {
+            request(.lockSwitch)
+        } else {
+            setEnabled(true)
+        }
     }
 
     private func setEnabled(_ value: Bool) {
@@ -456,6 +482,8 @@ public final class BlockerModel {
             confirmation = .enableStrict
         } else if strict.isActive {
             alert = .strictIsActive
+        } else if strictHolds {
+            alert = .strictHoldsTheLock
         } else {
             setStrict(false)
         }
@@ -511,9 +539,104 @@ public final class BlockerModel {
         scheduleForm = nil
     }
 
-    public func toggleSchedule(_ id: String) { apply(.toggle(id: id)) }
-    public func deleteSchedule(_ id: String) { apply(.delete(id: id)) }
-    public func askDeleteSchedule(_ id: String) { snooze.askDelete(id) }
+    public func toggleSchedule(_ id: String) { request(.schedule(.toggle(id: id))) }
+    public func deleteSchedule(_ id: String) { request(.schedule(.delete(id: id))) }
+    public func askDeleteSchedule(_ id: String) {
+        guard !refuses(.schedule(.delete(id: id))) else { return }
+        snooze.askDelete(id)
+    }
+    public func pauseSchedule(_ id: String) {
+        guard !refuses(.schedule(.delete(id: id))) else { return }
+        snooze.start(id)
+    }
+
+    private enum Verdict {
+        case go
+        case wait
+        case refused(Alert)
+    }
+
+    private var holdsApps: Bool { enabled && approved && hasSelection }
+
+    private var runningBlocks: [ScheduledBlock] {
+        guard holdsApps else { return [] }
+        let active = Set(activeScheduleIds)
+        return scheduledBlocks.filter { active.contains($0.id) }
+    }
+
+    public var scheduleRuns: Bool { !runningBlocks.isEmpty }
+
+    private var heldBlockRuns: Bool { runningBlocks.contains(where: EarlyStopRules.leavesAGap) }
+
+    public var strictHolds: Bool { strictEnabled && (strict.isActive || heldBlockRuns || focusActive) }
+
+    public var nightIsLocked: Bool {
+        guard sleep.enabled, sleep.level == .allNight else { return false }
+        return runningBlocks.contains { $0.id == sleep.blockId && EarlyStopRules.leavesAGap($0) }
+    }
+
+    private func verdict(_ stop: EarlyStop) -> Verdict {
+        switch stop {
+        case .focus:
+            guard focusActive else { return .go }
+            return strictEnabled ? .refused(.strictHoldsTheLock) : .wait
+        case .lockSwitch:
+            guard scheduleRuns else { return .go }
+            if nightIsLocked { return .refused(.nightIsLocked) }
+            return strictEnabled && heldBlockRuns ? .refused(.strictHoldsTheLock) : .wait
+        case let .schedule(action):
+            guard let id = EarlyStopRules.weakenedBlock(action) else { return .go }
+            return verdict(block: id)
+        case let .sleep(new, _):
+            guard let id = sleep.blockId, !EarlyStopRules.onlyTightens(sleep, new) else { return .go }
+            return verdict(block: id)
+        }
+    }
+
+    private func verdict(block id: String) -> Verdict {
+        guard let block = runningBlocks.first(where: { $0.id == id }) else { return .go }
+        if id == sleep.blockId, nightIsLocked { return .refused(.nightIsLocked) }
+        return strictEnabled && EarlyStopRules.leavesAGap(block) ? .refused(.strictHoldsTheLock) : .wait
+    }
+
+    private func passes(_ stop: EarlyStop) -> Bool {
+        checkTheTime()
+        if case .go = verdict(stop) { return true }
+        return false
+    }
+
+    private func refuses(_ stop: EarlyStop) -> Bool {
+        checkTheTime()
+        guard case let .refused(why) = verdict(stop) else { return false }
+        alert = why
+        return true
+    }
+
+    private func request(_ stop: EarlyStop) {
+        guard !refuses(stop) else { return }
+        guard case .wait = verdict(stop) else { return carryOut(stop) }
+        earlyStop = stop
+        earlyStopSeconds = EarlyStopRules.wait(after: EarlyStopRules.stops(earlyStops, on: today))
+    }
+
+    public func finishEarlyStop(_ ends: Bool) {
+        guard let stop = earlyStop, let seconds = earlyStopSeconds else { return }
+        earlyStop = nil
+        earlyStopSeconds = nil
+        telemetry.track(.waitingRoomFinished, ["outcome": .string(ends ? "unlocked" : "left"), "seconds": .string(String(seconds)), "ends": .string(stop.name)])
+        guard ends, !refuses(stop) else { return }
+        try? store.write(EarlyStops(date: today, count: EarlyStopRules.stops(earlyStops, on: today) + 1), for: .earlyStops)
+        carryOut(stop)
+    }
+
+    private func carryOut(_ stop: EarlyStop) {
+        switch stop {
+        case let .schedule(action): apply(action)
+        case let .sleep(new, label): writeSleep(new, label: label)
+        case .focus: endFocus()
+        case .lockSwitch: setEnabled(false)
+        }
+    }
 
     public func macNoticeAppeared() {
         sessionOnce.track(.macNoticeViewed, ["source": .string("blocker")], with: telemetry)
@@ -539,7 +662,9 @@ public final class BlockerModel {
         refreshStatus()
     }
 
-    public func cancelFocus() {
+    public func cancelFocus() { request(.focus) }
+
+    private func endFocus() {
         if let session = focusSession { screenTime?.cancelFocus(id: session.id) }
         let events = (try? BlockerRules.cancelFocus(reason: .cancelled, in: store, now: now)) ?? []
         telemetry.track(events)

@@ -26,6 +26,7 @@ const SOURCES = [
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/AppListScreen.swift', translations: 'scripts/native-strings/shell.json' },
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/ScheduleSnoozeViews.swift', translations: 'scripts/native-strings/breaks.json' },
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/UninstallLock.swift', translations: 'scripts/native-strings/breaks.json' },
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/EarlyStop.swift', translations: 'scripts/native-strings/breaks.json' },
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/PreRating.swift', translations: 'scripts/native-strings/breaks.json' },
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/PreRatingSheet.swift', translations: 'scripts/native-strings/breaks.json' },
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/StreakIntroScreen.swift', translations: 'scripts/native-strings/streak-intro.json' },

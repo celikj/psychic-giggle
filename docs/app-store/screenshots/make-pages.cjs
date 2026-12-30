@@ -6,7 +6,7 @@ for (const lang of ['en', 'tr', 'de', 'es', 'fr']) for (const device of ['phone'
 <link href="../set.css" rel="stylesheet">
 </head><body><div id="stage"></div>
 <script>const LANG='${lang}',DEVICE='${device}';</script>
-<script src="../copy.js"></script><script src="../set.js"></script>
+<script src="../copy.js"></script><script src="../peek.js"></script><script src="../set.js"></script>
 </body></html>`);
 }
 console.log('ok');

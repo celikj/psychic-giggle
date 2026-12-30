@@ -2,6 +2,8 @@ Un nouveau look pour Steadlock, et moins d’étapes entre toi et ta journée.
 
 • Voici Peek : une petite lumière dans le cadenas, qui s’approche à mesure que tu finis ta liste et bondit quand tes apps s’ouvrent. Peek est aussi sur ton widget, sur l’écran d’app bloquée et sur la nouvelle icône.
 • Trois onglets : Aujourd’hui, Blocages et Progrès. Le verrou du sommeil est maintenant dans Blocages, et ton profil s’ouvre depuis Peek, en haut à droite.
+• Plus difficile à défaire : terminer un blocage en cours demande maintenant une attente qui s’allonge à chaque fois, et le Mode strict protège aussi les blocages programmés et les sessions de concentration.
+• Verrou du sommeil, deux niveaux : Détente peut être arrêté après une attente, Toute la nuit tient jusqu’au réveil.
 • Nouvelles couleurs : un thème sombre d’un noir chaud et un thème clair, frais et calme.
 • Progrès : ta semaine de temps d’écran et tes trois apps les plus utilisées aujourd’hui sur une seule carte.
 • Tes apps bloquées dans une seule liste : retires-en une, ou rajoute d’un geste une app déjà choisie.

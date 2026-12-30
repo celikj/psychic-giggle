@@ -611,14 +611,18 @@ public struct WaitingRoomPage: View {
 
 public struct WaitingRoomView: View {
     let seconds: Int
+    let unlockLabel: String
+    let note: String?
     let finish: (_ unlock: Bool) -> Void
     @State private var left: Int
     @State private var inhale = false
     @State private var breathing = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    public init(seconds: Int, finish: @escaping (_ unlock: Bool) -> Void) {
+    public init(seconds: Int, unlockLabel: String = EngagementText.unlockNow, note: String? = nil, finish: @escaping (_ unlock: Bool) -> Void) {
         self.seconds = seconds
+        self.unlockLabel = unlockLabel
+        self.note = note
         self.finish = finish
         _left = State(initialValue: seconds)
     }
@@ -645,7 +649,11 @@ public struct WaitingRoomView: View {
                 }
             }
             .frame(height: 240)
-            Text(EngagementText.roomQuestion).font(.title3.weight(.semibold)).multilineTextAlignment(.center)
+            VStack(spacing: 8) {
+                Text(EngagementText.roomQuestion).font(.title3.weight(.semibold))
+                if let note { Text(note).font(.footnote).foregroundStyle(Palette.textSecondary) }
+            }
+            .multilineTextAlignment(.center)
             Spacer()
             VStack(spacing: 12) {
                 Button {
@@ -657,7 +665,7 @@ public struct WaitingRoomView: View {
                 Button {
                     finish(true)
                 } label: {
-                    Text(left > 0 ? EngagementText.waitMore(left) : EngagementText.unlockNow)
+                    Text(left > 0 ? EngagementText.waitMore(left) : unlockLabel)
                         .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 6)
                 }
                 .secondaryButtonStyle()
@@ -690,6 +698,7 @@ struct SleepLockCard: View {
     let model: BlockerModel
     @State private var bedtime = "23:00"
     @State private var wake = "07:00"
+    @State private var level = SleepLevel.windDown
     @State private var editing = false
 
     var body: some View {
@@ -712,43 +721,65 @@ struct SleepLockCard: View {
                     }
                     Spacer()
                 }
-                if editing || !sleep.enabled {
-                    HStack(spacing: 10) {
-                        timePicker(EngagementText.bedtime, $bedtime)
-                        timePicker(EngagementText.wake, $wake)
-                    }
-                }
-                HStack(spacing: 10) {
-                    if sleep.enabled {
-                        Button {
-                            model.saveSleep(SleepSettings(enabled: false, bedtime: sleep.bedtime, wake: sleep.wake, blockId: sleep.blockId, unknownFields: sleep.unknownFields), label: EngagementText.sleepLabel)
-                            editing = false
-                        } label: {
-                            Text(EngagementText.turnOff).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 8)
-                        }
-                        .secondaryButtonStyle()
-                    }
-                    Button {
-                        if sleep.enabled, !editing {
-                            editing = true
-                            return
-                        }
-                        model.saveSleep(SleepSettings(enabled: true, bedtime: bedtime, wake: wake, blockId: sleep.blockId, unknownFields: sleep.unknownFields), label: EngagementText.sleepLabel)
-                        if model.sleep.enabled { Haptic.success() }
-                        editing = false
-                    } label: {
-                        Text(sleep.enabled ? (editing ? EngagementText.saveTimes : BlockerText.change) : EngagementText.turnOn)
-                            .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 8)
-                    }
-                    .prominentButtonStyle(tint: Palette.purple)
-                    .buttonBorderShape(.roundedRectangle(radius: 12))
-                    .disabled(SleepRules.minutes(bedtime: bedtime, wake: wake) == 0 && (editing || !sleep.enabled))
+                if model.nightIsLocked {
+                    BlockerTheme.notice(EarlyStopText.nightLocked(BlockerText.time(sleep.wake)), systemImage: "lock.fill", color: Palette.purple)
+                } else {
+                    controls(sleep)
                 }
             }
         }
         .onAppear {
             bedtime = model.sleep.bedtime
             wake = model.sleep.wake
+            level = model.sleep.level
+        }
+        .onChange(of: model.sleep.level) { _, stored in level = stored }
+    }
+
+    private func settings(enabled: Bool, bedtime: String, wake: String, level: SleepLevel) -> SleepSettings {
+        SleepSettings(enabled: enabled, bedtime: bedtime, wake: wake, blockId: model.sleep.blockId, level: level, unknownFields: model.sleep.unknownFields)
+    }
+
+    @ViewBuilder
+    private func controls(_ sleep: SleepSettings) -> some View {
+        if editing || !sleep.enabled {
+            HStack(spacing: 10) {
+                timePicker(EngagementText.bedtime, $bedtime)
+                timePicker(EngagementText.wake, $wake)
+            }
+        }
+        SleepLevelPicker(level: sleep.enabled ? sleep.level : level) { picked in
+            if sleep.enabled {
+                model.saveSleep(settings(enabled: true, bedtime: sleep.bedtime, wake: sleep.wake, level: picked), label: EngagementText.sleepLabel)
+            } else {
+                level = picked
+            }
+        }
+        HStack(spacing: 10) {
+            if sleep.enabled {
+                Button {
+                    model.saveSleep(settings(enabled: false, bedtime: sleep.bedtime, wake: sleep.wake, level: sleep.level), label: EngagementText.sleepLabel)
+                    editing = false
+                } label: {
+                    Text(EngagementText.turnOff).font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 8)
+                }
+                .secondaryButtonStyle()
+            }
+            Button {
+                if sleep.enabled, !editing {
+                    editing = true
+                    return
+                }
+                model.saveSleep(settings(enabled: true, bedtime: bedtime, wake: wake, level: sleep.enabled ? sleep.level : level), label: EngagementText.sleepLabel)
+                if model.sleep.enabled, model.earlyStop == nil, model.alert == nil { Haptic.success() }
+                editing = false
+            } label: {
+                Text(sleep.enabled ? (editing ? EngagementText.saveTimes : BlockerText.change) : EngagementText.turnOn)
+                    .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity).padding(.vertical, 8)
+            }
+            .prominentButtonStyle(tint: Palette.purple)
+            .buttonBorderShape(.roundedRectangle(radius: 12))
+            .disabled(SleepRules.minutes(bedtime: bedtime, wake: wake) == 0 && (editing || !sleep.enabled))
         }
     }
 
