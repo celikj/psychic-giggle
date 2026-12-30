@@ -66,7 +66,7 @@ struct ShellView: View {
             }
             switch content {
             case .todayScreen:
-                TodayScreen(tasks: tasks, dailies: models.dailies, appName: AppBrand.displayName)
+                TodayScreen(tasks: tasks, dailies: models.dailies, appName: AppBrand.displayName, reminderOffer: models.reminderOffer)
                     .transition(.opacity)
             case .blocksScreen:
                 BlocksScreen(model: models.blocker, engagement: models.engagement)

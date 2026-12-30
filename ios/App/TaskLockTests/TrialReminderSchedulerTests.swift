@@ -560,6 +560,51 @@ final class ReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(try store.text(forKey: StoredKey.notificationPrefs.rawKey), #"{"schedules":false}"#)
     }
 
+    func testTodayOffersRemindersOnceAndOnlyWhileNothingWasAnswered() async throws {
+        let offer = ReminderOffer(store: store, reminders: scheduler)
+        XCTAssertFalse(offer.isShown(setupComplete: true, lockingItemOpen: true), "the permission is not read yet")
+        await scheduler.refreshPermission()
+        XCTAssertTrue(offer.isShown(setupComplete: true, lockingItemOpen: true))
+        XCTAssertFalse(offer.isShown(setupComplete: false, lockingItemOpen: true))
+        XCTAssertFalse(offer.isShown(setupComplete: true, lockingItemOpen: false))
+        for status in [TrialReminder.Permission.granted, .denied] {
+            center.status = status
+            await scheduler.refreshPermission()
+            XCTAssertFalse(offer.isShown(setupComplete: true, lockingItemOpen: true), "\(status)")
+        }
+        center.status = .prompt
+        await scheduler.refreshPermission()
+        offer.dismiss()
+        XCTAssertFalse(offer.isShown(setupComplete: true, lockingItemOpen: true))
+        XCTAssertEqual(try store.text(forKey: StoredKey.reminderOfferClosed.rawKey), "true")
+        XCTAssertFalse(ReminderOffer(store: store, reminders: scheduler).unanswered, "a relaunch does not bring it back")
+        XCTAssertEqual(center.authorizationRequests, 0)
+        XCTAssertNil(try store.text(forKey: StoredKey.notificationsEnabled.rawKey), "not now leaves the switch as it was")
+    }
+
+    func testAnEarlierReminderChoiceSilencesTheOffer() async throws {
+        await scheduler.refreshPermission()
+        for (key, text) in [(StoredKey.notificationsEnabled, "false"), (.notificationsEnabled, "true"), (.notifPrompted, "true")] {
+            let offer = ReminderOffer(store: store, reminders: scheduler)
+            XCTAssertTrue(offer.isShown(setupComplete: true, lockingItemOpen: true))
+            try store.setText(text, forKey: key.rawKey, origin: .native)
+            XCTAssertFalse(offer.isShown(setupComplete: true, lockingItemOpen: true), "\(key) \(text)")
+            try store.removeValue(forKey: key.rawKey, origin: .native)
+        }
+    }
+
+    func testTheOfferTurnsRemindersOnFromToday() async throws {
+        await scheduler.refreshPermission()
+        let offer = ReminderOffer(store: store, reminders: scheduler)
+        await offer.turnOn()
+        XCTAssertTrue(scheduler.enabled)
+        XCTAssertFalse(offer.unanswered)
+        XCTAssertEqual(center.authorizationRequests, 1)
+        XCTAssertEqual(sink.events.map(\.event), ["notification_permission_result"])
+        XCTAssertEqual(sink.events[0].props["source"], .string("today"))
+        XCTAssertEqual(try store.text(forKey: StoredKey.reminderOfferClosed.rawKey), "true")
+    }
+
     func testARequestTheCenterRefusedIsNotOnTheDevice() async throws {
         setClock(19)
         try store.setText(Self.daily, forKey: StoredKey.dailies.rawKey, origin: .web)

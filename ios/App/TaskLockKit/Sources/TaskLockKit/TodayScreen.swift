@@ -15,6 +15,8 @@ public enum TasksText {
     static let nudgeAllow = String(localized: "tasks.nudge.allow", defaultValue: "Allow Screen Time access on the Blocks tab")
     static let nudgeChoose = String(localized: "tasks.nudge.choose", defaultValue: "Choose which apps lock on the Blocks tab")
     static let nudgeOpen = String(localized: "tasks.nudge.open", defaultValue: "Open Blocks tab")
+    static let reminderOfferTitle = String(localized: "tasks.reminder_offer.title", defaultValue: "Want a reminder?")
+    static let reminderOfferBody = String(localized: "tasks.reminder_offer.body", defaultValue: "One in the evening if a locking item is still open, and one shortly before a timed routine locks your apps.")
     static let dismiss = String(localized: "tasks.dismiss", defaultValue: "Dismiss")
 
     static func overdue(_ length: Int) -> String {
@@ -133,6 +135,7 @@ public struct TodayScreen: View {
     let tasks: TasksModel
     let dailies: DailiesModel
     let appName: String
+    let reminderOffer: ReminderOffer?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var toggles = 0
@@ -143,10 +146,17 @@ public struct TodayScreen: View {
     @State private var collapsed = false
     @State private var showsPadTip = DeviceKind.isPad && !IPadTip.isDismissed(in: .shared)
 
-    public init(tasks: TasksModel, dailies: DailiesModel, appName: String) {
+    public init(tasks: TasksModel, dailies: DailiesModel, appName: String, reminderOffer: ReminderOffer? = nil) {
         self.tasks = tasks
         self.dailies = dailies
         self.appName = appName
+        self.reminderOffer = reminderOffer
+    }
+
+    private var offersReminders: Bool {
+        guard let reminderOffer, tasks.isTodaySelected else { return false }
+        let lock = tasks.lock
+        return reminderOffer.isShown(setupComplete: !tasks.setupIncomplete, lockingItemOpen: !lock.allLockingDone || lock.nextGateId != nil)
     }
 
     private var list: TodayList {
@@ -193,6 +203,7 @@ public struct TodayScreen: View {
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.asksForTomorrow)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: tasks.plannedTomorrow)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: showsPadTip)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: offersReminders)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: showsDays)
         .modifier(TaskAlerts(model: tasks))
         .modifier(DailyAlerts(model: dailies, appName: appName))
@@ -277,6 +288,10 @@ public struct TodayScreen: View {
         }
         if tasks.showSetupNudge && !DeviceKind.isMac {
             SetupNudge(model: tasks)
+                .transition(.opacity.combined(with: .move(edge: .top)).orFadeIn(reduceMotion))
+        }
+        if let reminderOffer, offersReminders {
+            ReminderOfferCard(offer: reminderOffer)
                 .transition(.opacity.combined(with: .move(edge: .top)).orFadeIn(reduceMotion))
         }
     }

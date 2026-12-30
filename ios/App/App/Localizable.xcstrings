@@ -1646,6 +1646,76 @@
         }
       }
     },
+    "tasks.reminder_offer.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Want a reminder?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hatırlatma ister misiniz?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Möchtest du eine Erinnerung?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Quieres un recordatorio?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu veux un rappel ?"
+          }
+        }
+      }
+    },
+    "tasks.reminder_offer.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One in the evening if a locking item is still open, and one shortly before a timed routine locks your apps."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Akşam hâlâ açık bir kilitleyen öğe varsa bir tane, saatli bir rutin uygulamalarınızı kilitlemeden kısa süre önce bir tane."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine am Abend, wenn ein Eintrag mit App-Sperre noch offen ist, und eine, kurz bevor eine Routine mit Uhrzeit deine Apps sperrt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uno por la noche si queda pendiente un elemento que bloquea, y otro poco antes de que una rutina con hora bloquee tus apps."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un le soir si un élément qui bloque est encore ouvert, et un autre peu avant qu’une routine avec une heure ne verrouille tes apps."
+          }
+        }
+      }
+    },
     "tasks.dismiss": {
       "extractionState": "manual",
       "localizations": {

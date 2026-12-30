@@ -284,6 +284,7 @@ and its "This Week" card is the weekly card on Progress.
 ### Reminders
 
 - [ ] **The reminders switch on** shows the system permission prompt. (#102)
+- [ ] **The reminder suggestion on Today, once:** update from 1.2 with apps chosen, a locking item open and the notification permission never asked: Today shows "Want a reminder?". "Not now" removes it for good, also after a relaunch; "Remind me" shows the system dialog and turns the switch on if allowed. It does not show with setup unfinished, with nothing locking open, after the permission was answered, after the Reminders switch was used, or after "Not now" on the onboarding's reminders step or the timed routine prompt.
 - [ ] **A reminder 15 minutes before a timed locking daily** arrives on each of its days. (#102)
 - [ ] **A daily just after midnight** produces the evening-before reminder. (#102)
 - [ ] **The evening nudge at 20:00** arrives with locking items open, and does not arrive when all are done. (#102)
