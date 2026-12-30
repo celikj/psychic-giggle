@@ -14,6 +14,7 @@ struct ShellModels {
     let settings: SettingsModel
     let engagement: EngagementModel
     let streakIntro: StreakIntroModel
+    let reminderOffer: ReminderOffer
 }
 
 @MainActor
@@ -66,7 +67,10 @@ enum TasksEnvironment {
                 && tasks?.celebrating != true && firstUnlock?.pending != true && engagement?.celebration.isEmpty != false
         })
         streakIntroRef = streakIntro
-        return ShellModels(tasks: tasks, dailies: dailies, blocker: blocker, firstUnlock: firstUnlock, settings: settings, engagement: engagement, streakIntro: streakIntro)
+        return ShellModels(
+            tasks: tasks, dailies: dailies, blocker: blocker, firstUnlock: firstUnlock, settings: settings, engagement: engagement,
+            streakIntro: streakIntro, reminderOffer: ReminderOffer(reminders: ShellReminders.scheduler)
+        )
     }
 
     private static func makeEngagementModel(introShowing: @escaping @MainActor () -> Bool) -> EngagementModel {

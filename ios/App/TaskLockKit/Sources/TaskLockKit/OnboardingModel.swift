@@ -690,6 +690,7 @@ public final class OnboardingModel {
 
     public func remindersLater() {
         guard !askingReminders else { return }
+        ReminderOffer.close(in: store)
         apply(.notificationsDone)
     }
 

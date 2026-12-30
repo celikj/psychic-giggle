@@ -3,6 +3,7 @@ import Observation
 
 public enum ReminderSource: String, Equatable {
     case prompt
+    case today
     case settings
     case onboarding
 }
@@ -24,6 +25,7 @@ public final class ReminderScheduler {
     public static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .emergencyPass, .notificationsEnabled, .schedules, .focus, .notificationPrefs].map(\.rawKey))
 
     public private(set) var permission: TrialReminder.Permission = .prompt
+    public private(set) var permissionKnown = false
     public private(set) var pending: [ReminderRequest] = []
 
     private let store: PersistedStore
@@ -82,6 +84,7 @@ public final class ReminderScheduler {
 
     public func refreshPermission() async {
         permission = await center.authorizationStatus()
+        permissionKnown = true
     }
 
     private func requestSync() {
