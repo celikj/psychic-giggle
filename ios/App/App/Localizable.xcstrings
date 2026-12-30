@@ -13447,31 +13447,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ will send a single reminder before your trial ends. Nothing else, unless you turn on other reminders."
+            "value": "%1$@ will send a single reminder before your trial ends."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@, deneme süreniz bitmeden önce size tek bir hatırlatma gönderecek. Başka hatırlatmalar açmadıkça başka bir şey gönderilmeyecek."
+            "value": "%1$@, deneme süreniz bitmeden önce size tek bir hatırlatma gönderecek."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ schickt dir eine einzige Erinnerung, bevor deine Testphase endet. Weitere Nachrichten bekommst du nur, wenn du selbst andere Erinnerungen aktivierst."
+            "value": "%1$@ schickt dir eine einzige Erinnerung, bevor deine Testphase endet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ te enviará un único recordatorio antes de que termine tu prueba. Nada más, a menos que actives otros recordatorios."
+            "value": "%1$@ te enviará un único recordatorio antes de que termine tu prueba."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ t’enverra un seul rappel avant la fin de ton essai. Rien d’autre, sauf si tu actives d’autres rappels."
+            "value": "%1$@ t’enverra un seul rappel avant la fin de ton essai."
           }
         }
       }

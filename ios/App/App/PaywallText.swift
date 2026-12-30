@@ -11,7 +11,7 @@ enum PaywallText {
         "paywall.header.stopped_week.other": "This week your shield stopped you about {count} times.",
         "paywall.header.just_unlocked": "Your apps just opened because you got something done.",
         "paywall.reminders.title": "One reminder, on day {dayNumber}",
-        "paywall.reminders.body": "{appName} will send a single reminder before your trial ends. Nothing else, unless you turn on other reminders.",
+        "paywall.reminders.body": "{appName} will send a single reminder before your trial ends.",
         "paywall.reminders.allow": "Allow",
         "paywall.reminders.not_now": "Not now",
         "paywall.lead.title": "Your apps open when your task is done",
