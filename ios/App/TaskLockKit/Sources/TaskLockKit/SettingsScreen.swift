@@ -86,9 +86,10 @@ public enum SettingsText {
         String(localized: "last.saved", defaultValue: "Last saved: \(value)")
     }
     public static let waitingForFirstSave = String(localized: "waiting.for.first.save", defaultValue: "Waiting for first save…")
-    public static let icloud = String(localized: "icloud", defaultValue: "iCloud")
+    public static let thisDevice = String(localized: "settings.backup.this_device", defaultValue: "This device")
+    public static let autoBackupFooter = String(localized: "settings.backup.auto_footer", defaultValue: "A copy of your tasks and dailies on this device. It is deleted with the app and doesn't include schedules or settings.")
     public static let exportData = String(localized: "export.data", defaultValue: "Export data")
-    public static let saveAJsonBackup = String(localized: "save.a.json.backup.of.everything", defaultValue: "Save a JSON backup of everything")
+    public static let saveAJsonBackup = String(localized: "save.a.json.backup.of.everything", defaultValue: "Save your tasks and dailies as a JSON file")
     public static let importData = String(localized: "import.data", defaultValue: "Import data")
     public static let restoreFromA = String(localized: "restore.tasks.dailies.and.habits.from.a", defaultValue: "Restore tasks and dailies from a backup")
     public static let importReplaces = String(localized: "importing.a.backup.replaces.all.current.tasks", defaultValue: "Importing a backup replaces all current tasks and dailies on this device. Continue?")
@@ -107,7 +108,7 @@ public enum SettingsText {
     public static let reset = String(localized: "settings.reset.confirm_button", defaultValue: "Reset")
 
     public static func foundBackup(_ appName: String) -> String {
-        String(localized: "found.an.existing.backup.in.icloud.would", defaultValue: "Found an existing \(appName) backup in iCloud! Would you like to restore it?")
+        String(localized: "found.an.existing.backup.in.icloud.would", defaultValue: "Found a \(appName) backup on this device. Would you like to restore it?")
     }
     public static func couldNotRestore(_ appName: String) -> String {
         String(localized: "that.backup.couldn.t.be.restored.so", defaultValue: "That backup couldn't be restored, so \(appName) will start fresh.")
@@ -451,14 +452,16 @@ public struct SettingsBackupPage: View {
                 CloudSyncSection()
                 Section {
                     LabeledContent {
-                        Text(SettingsText.icloud).foregroundStyle(Palette.textSecondary)
+                        Text(SettingsText.thisDevice).foregroundStyle(Palette.textSecondary)
                     } label: {
                         Label {
                             SettingsTitle(title: SettingsText.autoBackup, detail: model.lastSaved.map(SettingsText.lastSaved) ?? SettingsText.waitingForFirstSave)
                         } icon: {
-                            AppIcon.image("icloud")
+                            AppIcon.image("iphone")
                         }
                     }
+                } footer: {
+                    Text(SettingsText.autoBackupFooter).foregroundStyle(Palette.textSecondary)
                 }
                 Section {
                     busyButton(SettingsText.exportData, detail: SettingsText.saveAJsonBackup, symbol: "square.and.arrow.up", busy: model.busy == .export) {

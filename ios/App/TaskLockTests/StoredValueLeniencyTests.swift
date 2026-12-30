@@ -414,9 +414,10 @@ final class BackupArchiveTests: XCTestCase {
         XCTAssertEqual(file["habits"], .array([]), "a missing key is an empty list")
         XCTAssertEqual(file["dailies"], .array([]))
         XCTAssertNil(file["focus"])
-        try store.setText(#""not a list""#, forKey: StoredKey.habits.rawKey, origin: .web)
-        let second = SharedJSON.object(try XCTUnwrap(JSONValue.parse(try BackupArchive.text(from: store, exportedAt: "x"))))
-        XCTAssertEqual(second["habits"], .array([]))
+        for unreadable in [#""not a list""#, "[{", ""] {
+            try store.setText(unreadable, forKey: StoredKey.habits.rawKey, origin: .web)
+            XCTAssertThrowsError(try BackupArchive.text(from: store, exportedAt: "x"), "a list that can't be read is never saved as an empty one")
+        }
         XCTAssertEqual(BackupArchive.array("not json"), [])
         XCTAssertEqual(BackupArchive.array(nil), [])
         XCTAssertEqual(BackupArchive.array(#"{"a":1}"#), [])
@@ -649,6 +650,17 @@ final class AutoBackupTests: XCTestCase {
         XCTAssertEqual(files.installs, 3)
     }
 
+    func testAnUnreadableListLeavesTheLastGoodFile() throws {
+        try store.setText("[1]", forKey: StoredKey.tasks.rawKey, origin: .web)
+        autoBackup.arm()
+        runWaiting()
+        let goodFile = files.text
+        try store.setText("{", forKey: StoredKey.tasks.rawKey, origin: .web)
+        runWaiting()
+        XCTAssertEqual(files.text, goodFile)
+        XCTAssertEqual(files.installs, 1)
+    }
+
     func testAFailedWriteLeavesTheLastGoodFileAndStoresNoTime() throws {
         try store.setText("[1]", forKey: StoredKey.tasks.rawKey, origin: .web)
         autoBackup.arm()
@@ -777,6 +789,9 @@ final class FirstRunBackupCheckTests: XCTestCase {
         files.text = #"{"version":1,"tasks":[],"dailies":[]}"#
         let noHabits = try XCTUnwrap(FirstRunBackupCheck(store: store, files: files).start())
         XCTAssertEqual(noHabits, FirstRunOutcome(entry: .onboarding, backup: BackupCheck.none))
+        files.text = #"{"version":1,"exportedAt":"2026-12-07T00:00:00.000Z","tasks":[],"habits":[],"dailies":[]}"#
+        let empty = try XCTUnwrap(FirstRunBackupCheck(store: store, files: files).start())
+        XCTAssertEqual(empty, FirstRunOutcome(entry: .onboarding, backup: BackupCheck.none), "an empty backup has nothing to restore")
         files.text = "not json"
         let notJson = try XCTUnwrap(FirstRunBackupCheck(store: store, files: files).start())
         XCTAssertEqual(notJson.entry, .onboarding)

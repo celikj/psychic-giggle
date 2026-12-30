@@ -91,6 +91,33 @@ final class PersistedStoreTests: XCTestCase {
         }
     }
 
+    func testA12InstallReadsAsItIsAndWritesBackTheSame() throws {
+        let old = try dump("preferences-1.2.json")
+        install(old)
+        for (key, text) in old {
+            let stored = try XCTUnwrap(StoredKey(rawValue: key), key)
+            XCTAssertEqual(try store.text(forKey: key), text, key)
+            try TaskKitAssertions.readsAndWritesBack(text, key: stored)
+        }
+        XCTAssertEqual(store.keys(), old.keys.sorted())
+
+        let schedules = try XCTUnwrap(store.list(ScheduledBlock.self, for: .schedules))
+        XCTAssertTrue(schedules.isFullyReadable)
+        XCTAssertEqual(schedules.items.map(\.snoozedUntil), ["2026-12-06T07:00:00.000Z", "forever", nil])
+        XCTAssertEqual(store.value(EmergencyPass.self, for: .emergencyPass)?.uses, 2)
+        XCTAssertEqual(store.value(SleepSettings.self, for: .sleep)?.blockId, "sleep-1")
+
+        try store.updateList(ScheduledBlock.self, for: .schedules) { _ in }
+        try store.updateList(ToDo.self, for: .tasks) { _ in }
+        try store.updateList(Daily.self, for: .dailies) { _ in }
+        try store.update(EmergencyPass.self, for: .emergencyPass) { _ in }
+        try store.update(SleepSettings.self, for: .sleep) { _ in }
+        for key in [StoredKey.schedules, .tasks, .dailies, .emergencyPass, .sleep] {
+            let written = try XCTUnwrap(store.text(forKey: key.rawKey))
+            XCTAssertTrue(TaskKitAssertions.meanTheSameJSON(written, try XCTUnwrap(old[key.rawKey])), key.rawKey)
+        }
+    }
+
     func testEveryKeyRoundTripsThroughTheStoreAndAnOlderBuildReadsItBack() throws {
         for name in TaskLockFixture.names {
             let key = try XCTUnwrap(TaskLockFixture.key(of: name), name)
