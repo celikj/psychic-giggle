@@ -145,6 +145,7 @@ public struct StatsTabScreen: View {
         }
         .tint(SettingsTheme.accent)
         .environment(\.barState, active ? bar : nil)
+        .environment(\.tabVisible, active)
         .keepsFresh($asOf, active: active)
         .onChange(of: active) { _, now in if !now { bar?.grow() } }
     }

@@ -88,8 +88,6 @@ public final class DailiesModel {
 
     private static let keysRead: Set<String> = Set([StoredKey.dailies, .tasks, .strict, .emergencyPass, .quickstartDailiesHidden, .notifPrompted].map(\.rawValue))
 
-    public static let undoSeconds: TimeInterval = 5
-
     public init(
         store: PersistedStore = .shared,
         telemetry: Telemetry = .shared,
@@ -247,7 +245,7 @@ public final class DailiesModel {
         haptics?.delete()
         guard let result = apply(.delete(id: daily.id)), let deleted = result.deleted else { return }
         pendingUndo = deleted
-        undoJob = ItemsJob(after: Self.undoSeconds) { [weak self] in self?.pendingUndo = nil }
+        undoJob = ItemsJob(after: UndoTime.current) { [weak self] in self?.pendingUndo = nil }
     }
 
     public func undoDelete() {

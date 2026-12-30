@@ -177,7 +177,7 @@ struct DailiesQuickStart: View {
             HStack {
                 ItemsSectionLabel(text: DailiesText.quickStart)
                 Spacer()
-                Button(DailiesText.hide) { model.hideQuickStart() }
+                Button { model.hideQuickStart() } label: { Text(DailiesText.hide).reachOutset() }
                     .font(.caption.weight(.semibold))
                     .textCase(.uppercase)
                     .foregroundStyle(Palette.textSecondary)
@@ -356,7 +356,12 @@ struct DailyEditorView: View {
                             .font(.caption.weight(.semibold))
                             .lineLimit(1)
                         Spacer()
-                        Button { model.removeBarcode() } label: { AppIcon.image("xmark") }
+                        Button { model.removeBarcode() } label: {
+                            AppIcon.image("xmark")
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                                .padding(-12)
+                        }
                             .buttonStyle(.plain)
                             .accessibilityLabel(DailiesText.removeBarcode)
                     }

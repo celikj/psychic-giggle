@@ -551,7 +551,7 @@ final class PaletteTests: XCTestCase {
             }
             XCTAssertGreaterThanOrEqual(ratio(PaletteToken.accent.light, background), 3.0)
         }
-        for fill in [PaletteToken.accent, .done, .danger] {
+        for fill in [PaletteToken.accent, .done, .danger, .sky, .purple] {
             XCTAssertGreaterThanOrEqual(ratio(PaletteToken.onAccent.light, fill.light), 4.5, "\(fill)")
             XCTAssertGreaterThanOrEqual(ratio(PaletteToken.onAccent.dark, fill.dark), 4.5, "\(fill) in dark")
         }
@@ -596,6 +596,9 @@ final class PaletteTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(ratio(screen, house), 7, "text on the house")
         XCTAssertGreaterThanOrEqual(ratio(house, screen), 7, "a button's text on the screen")
         XCTAssertGreaterThanOrEqual(ratio(screen, raised), 7, "text on a row")
+        func faded(_ top: UInt8, _ under: UInt8) -> UInt32 { UInt32((Double(top) * 0.6 + Double(under) * 0.4).rounded()) }
+        let terms = PaletteRGB(faded(screen.red, house.red) << 16 | faded(screen.green, house.green) << 8 | faded(screen.blue, house.blue))
+        XCTAssertGreaterThanOrEqual(ratio(terms, house), 4.5, "the paywall's terms on the house")
         XCTAssertNotEqual(house, raised, "a row must stand out from the house")
         func asDrawn(_ token: PaletteToken) -> PaletteRGB {
             let a = rgba(token.uiColor.resolvedColor(with: dark))
@@ -2356,6 +2359,93 @@ final class TabSlideTests: XCTestCase {
         XCTAssertTrue(scroll.isSmall)
         scroll.moved(to: 60, atTop: true)
         XCTAssertFalse(scroll.isSmall, "at the top the bar is always whole")
+    }
+}
+
+@MainActor
+final class AfterSheetTests: XCTestCase {
+    @MainActor
+    private final class Count {
+        var closes = 0
+        var runs = 0
+    }
+
+    func testWorkRunsAtOnceWithNoSheetUp() {
+        let after = AfterSheet()
+        let count = Count()
+        after.run(closing: { count.closes += 1 }) { count.runs += 1 }
+        XCTAssertEqual([count.closes, count.runs], [0, 1])
+    }
+
+    func testWorkWaitsForTheSheetToCloseAndRunsOnce() async throws {
+        let after = AfterSheet(patience: 0.05)
+        let count = Count()
+        after.opened()
+        after.run(closing: { count.closes += 1 }) { count.runs += 1 }
+        XCTAssertEqual([count.closes, count.runs], [1, 0])
+        after.closed()
+        XCTAssertEqual(count.runs, 1)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertEqual(count.runs, 1)
+        after.run(closing: { count.closes += 1 }) { count.runs += 1 }
+        XCTAssertEqual([count.closes, count.runs], [1, 2])
+    }
+
+    func testWorkStillRunsWhenTheSheetNeverSaysItClosed() async throws {
+        let after = AfterSheet(patience: 0.05)
+        let count = Count()
+        after.opened()
+        after.run(closing: {}) { count.runs += 1 }
+        XCTAssertEqual(count.runs, 0)
+        try await Task.sleep(for: .milliseconds(500))
+        XCTAssertEqual(count.runs, 1)
+    }
+}
+
+@MainActor
+final class TallStepLayoutTests: XCTestCase {
+    private func screens() -> [(String, AnyView)] {
+        [
+            ("streak intro", AnyView(StreakIntroScreen(state: .noStreak, streak: 0, onDone: { _ in }))),
+            ("waiting room", AnyView(WaitingRoomView(seconds: 30, finish: { _ in }))),
+            ("milestones", AnyView(MilestoneCelebration(kinds: Array(MilestoneKind.allCases.prefix(3)), onClose: {}))),
+        ]
+    }
+
+    private func scroll(in screen: AnyView, size: CGSize, type: DynamicTypeSize) async throws -> UIScrollView? {
+        let host = UIHostingController(rootView: screen.environment(\.dynamicTypeSize, type))
+        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        host.view.frame = window.bounds
+        host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(300))
+        host.view.layoutIfNeeded()
+        var found: [UIScrollView] = []
+        func walk(_ view: UIView) {
+            if let scroll = view as? UIScrollView { found.append(scroll) }
+            view.subviews.forEach(walk)
+        }
+        walk(host.view)
+        return found.max { $0.bounds.height < $1.bounds.height }
+    }
+
+    func testASmallPhoneWithLargeTypeScrollsAboveThePinnedButton() async throws {
+        let size = CGSize(width: 375, height: 667)
+        for (name, screen) in screens() {
+            let found = try await scroll(in: screen, size: size, type: .accessibility3)
+            let scroll = try XCTUnwrap(found, "\(name): nothing scrolls")
+            XCTAssertGreaterThan(scroll.contentSize.height, scroll.bounds.height, name)
+            XCTAssertLessThan(scroll.bounds.height, size.height - 60, "\(name): the button has no room of its own")
+        }
+    }
+
+    func testAnOrdinaryPhoneShowsItAllWithoutScrolling() async throws {
+        for (name, screen) in screens() {
+            guard let scroll = try await scroll(in: screen, size: CGSize(width: 393, height: 852), type: .large) else { continue }
+            XCTAssertLessThanOrEqual(scroll.contentSize.height, scroll.bounds.height + 1, name)
+        }
     }
 }
 

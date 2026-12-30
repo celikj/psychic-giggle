@@ -251,8 +251,8 @@ public struct StatsMonthlyHeatmap: View {
             .fill(fill(day.state))
             .overlay {
                 if day.state == .frozen {
-                    RoundedRectangle(cornerRadius: 4).strokeBorder(StatsTheme.accent.opacity(0.5), lineWidth: 1)
-                    Text(verbatim: "❄").font(.caption2).foregroundStyle(Palette.onAccent.opacity(0.8))
+                    RoundedRectangle(cornerRadius: 4).strokeBorder(Palette.sky, lineWidth: 1)
+                    Text(verbatim: "❄").font(.caption2).foregroundStyle(Palette.sky)
                 }
             }
             .aspectRatio(1, contentMode: .fit)
@@ -264,7 +264,7 @@ public struct StatsMonthlyHeatmap: View {
     private func fill(_ state: StatsRules.CellState) -> Color {
         switch state {
         case .done: return StatsTheme.accent
-        case .frozen: return StatsTheme.accent.opacity(0.4)
+        case .frozen: return Palette.sky.opacity(0.18)
         case .none: return Palette.mark
         }
     }
@@ -451,10 +451,12 @@ public struct ItemStatsSheet: View {
                 Text(StatsText.upsellTitle).font(.subheadline.weight(.semibold))
                 Text(StatsText.upsellBody).font(.caption).foregroundStyle(Palette.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(StatsText.seePremium) { model.seePremium() }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(Palette.accentText)
-                    .padding(.top, 4)
+                Button { model.seePremium() } label: {
+                    Text(StatsText.seePremium).reachOutset()
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Palette.accentText)
+                .padding(.top, 4)
             }
             Spacer(minLength: 0)
             Button { model.dismissUpsell() } label: {

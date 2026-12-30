@@ -128,6 +128,7 @@ The rows above from #80, #96, #107, #127 and #152 that name the old screens (Try
 - [ ] **Edit in place:** the editor replaces the row, the keyboard comes up, Return saves; the separate pencil control opens the same editor. (#91)
 - [ ] **Check off and uncheck** a to-do; the ring and the counts follow. (#91)
 - [ ] **Undo:** the delete's undo banner slides up and puts the item back. (#91, #103)
+- [ ] **Undo for both kinds:** delete a to-do, then a daily within five seconds, and the other way round. Both banners stand one above the other, each Undo brings back its own item, and pulling one down leaves the other. With VoiceOver on, the deletion and its Undo are spoken, and the banner stays about 20 seconds.
 - [ ] **Delete:** a plain swipe-left delete works; deleting an open locking to-do asks first. (#91)
 - [ ] **Strict Mode refusing:** with Strict Mode on and a locking item pending, deleting and unmarking are refused, and the dimmed control says why. (#91)
 - [ ] **Overdue to-dos:** one moves to today; "move all" moves the rest. (#91)
@@ -201,6 +202,7 @@ and its "This Week" card is the weekly card on Progress.
 - [ ] **The report's Close and "Not now" stay inert while the paywall's cover is up:** open the paywall from the report and tap Close or "Not now" during the paywall's dismissal. Nothing closes the report under a cover still attached; both work once the cover is gone. (#94, #100)
 - [ ] **Resident memory does not grow over ten reports and paywalls:** open and close the report and its paywall ten times; the app's memory (Xcode's gauge) stays flat, with no fixed growth per viewing. (#94, #100)
 - [ ] **The "This Week" card in Settings** is a button on a device (not in a browser build): same look as before, VoiceOver reads its label, a tap opens the report, Dark Mode included. (#94, #100)
+- [ ] **Progress left behind:** open Progress, go to Today, and watch CPU in Xcode: nothing on the hidden Progress tab keeps animating; back on Progress, Peek blinks again.
 
 ## 3. Blocking: the switch, shields, schedules, focus, the pass, midnight, widget, barcode
 
@@ -269,6 +271,7 @@ and its "This Week" card is the weekly card on Progress.
 - [ ] **Camera permission:** "Don't Allow" at the system prompt, or access denied in Settings, switches the cover to the camera-unavailable state and the typed row still works; on a fresh install, Allow at the first "Require a barcode scan" prompt starts the feed without closing the cover, Deny shows the unavailable state, and allowing later in Settings and returning starts the feed. (#99, #100)
 - [ ] **The typed row's keyboard** shows digits first, letters one key away; a Code 128 text can be typed when the camera is unavailable. (#100)
 - [ ] **Widget tap on a barcode daily** opens the scanner: at a cold start (presented once, not twice), with the app open, and from the background; a widget tap while the paywall is up, then dismissing it, presents the scanner once. (#99, #100)
+- [ ] **Widget tap on a barcode daily with Profile open:** Profile closes first, then the scanner opens once. Close the scanner by its X, by Cancel in the background and by a match: the next scan opens every time.
 - [ ] **Background and foreground with the cover up:** the camera stops and starts again; a permission prompt answered while the cover is up is handled. (#99)
 - [ ] **More codes:** a QR code and a Code 128 code, including one with inner spaces, read. (#99)
 - [ ] **The scanner's look:** the status bar reads as light content over the cover; the native tab is back after the cover closes; Dark Mode and the largest type size wrap text without breaking the viewfinder. (#99)
@@ -378,6 +381,8 @@ Deploy Schema Changes copies it to Production.
 - [ ] **Safe areas on a notched device and on an SE-sized screen** at every root, and the weekly report's cover on a notched device. (#91, #94)
 - [ ] **Rounded type** applies at every root, including the stats sheet's digits (the environment reaches into sheets), the routine builder and the dismiss-reason card. (#103, #107) Since P3-22 the first run sets no rounded root: its text is the system typeface, and its figures name rounded themselves. (#160)
 - [ ] **The largest accessibility size on five screens:** the Dailies editor, the Habits editor, the Blocker tab's schedule form, the block screen's message settings and the scanner's typed row. The title field, the label field, the message field and its "Write your own" row, the typed code and the scanner's OK grow with the text; nothing spills out of its box. (#107)
+- [ ] **A 4.7-inch phone at a large accessibility size:** the streak intro, the waiting room, the milestone sheet, the snooze picker and the paywall's reminder step. The text scrolls, the buttons stay pinned and reachable, and Skip stays on top of the streak intro. Holding the flame still lights it where the page scrolls. At the default size nothing scrolls.
+- [ ] **Labels on the coloured buttons, Dark and Light:** the schedule form's Save, the sleep lock's button, the scanner's OK and the Home Screen widget's Done read clearly; a disabled Save still looks disabled. Frozen days in the heatmap are blue, not a paler finished day.
 - [ ] **The tab bar in French and in German,** at the default size and at the largest: every label is whole — a label may take two lines, centred — and none is cut. (#107)
 - [ ] **Motion and feel, per flow:** the check-off and undo moments in all three item tabs; the unlock celebration (press spring, success haptic, gone at once when unchecked); the starter's Add; the scanner's wrong-code warning (red frame at the quick ease, one warning haptic) and a good read; the paywall and weekly report appearing and closing; the tab switch's cross-fade; the Tasks ring's sweep and settle; the Blocker unlock bar's fill. (#103)
 - [ ] **Reduce Motion on** (Settings – Accessibility – Motion): every screen above changes without animation — no spring, no transition; the calendar strip lands on the selected day without sliding; haptics still fire. (#103)
@@ -400,6 +405,7 @@ The app is renamed (decision D6); bundle IDs, the App Group and the stored keys 
 ### Reset app data, and a save the store refuses
 
 - [ ] **"Reset app data" asks first.** Settings › About shows the row "Reset app data" in red. Tapping it shows the question: what goes, that it can't be undone, that Premium isn't affected. Cancel changes nothing. (#107)
+- [ ] **"Reset app data" from Profile, what shows next:** Profile slides away, then the onboarding opens by itself, every time over five tries; Today never stays bare on the screen.
 - [ ] **"Reset app data", confirmed:** with to-dos, dailies, habits, schedules, a shield theme and a message set, confirm Reset. Every to-do, daily, habit, schedule and setting on the device is gone, the onboarding appears as at a fresh install, and Premium is unchanged. (#107)
 - [ ] **"Reset app data" with a shield up, a widget and reminders:** a task shield that was up lifts at once; the widget redraws with nothing left to do; the scheduled reminders are gone; the Blocker tab is back at its Screen Time step (the app selection itself stays). (#107)
 - [ ] **"Reset app data" after a refused backup question, then OK:** with an automatic backup on the device, launch with a cover up so the first-run question can't show (it is asked at the next foreground), confirm Reset, answer OK to the question. The backup is restored and the onboarding does not appear, neither now nor at the next foreground. (#112)
