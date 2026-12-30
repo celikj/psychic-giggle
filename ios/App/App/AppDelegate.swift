@@ -47,7 +47,6 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         Telemetry.shared.processEnteredForeground()
         Task { await PurchaseService.shared.appEnteredForeground() }
         Task { @MainActor in
-            WeeklyReportPresenter.checkDay7()
             StarterPresenter.presentIfDue()
             if let shell = NativeRouter.shell {
                 FirstRunLaunch.presentDueOnboarding(from: shell)
@@ -57,6 +56,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
+        Task { @MainActor in WeeklyReportPresenter.checkDay7() }
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
