@@ -107,9 +107,6 @@ public enum TasksText {
     static let tomorrowBody = String(localized: "today.tomorrow.body", defaultValue: "Your apps lock again tomorrow, until it's done.")
     static let tomorrowPlaceholder = String(localized: "today.tomorrow.placeholder", defaultValue: "One thing for tomorrow")
     static let tomorrowAdd = String(localized: "today.tomorrow.add", defaultValue: "Set for tomorrow")
-    static func tomorrowAgain(_ title: String) -> String {
-        String(localized: "today.tomorrow.again", defaultValue: "Same again: \(title)")
-    }
     static func tomorrowPlanned(_ title: String) -> String {
         String(localized: "today.tomorrow.planned", defaultValue: "Tomorrow, \"\(title)\" unlocks your apps.")
     }
@@ -243,7 +240,7 @@ public struct TodayScreen: View {
                     TomorrowCard(model: tasks)
                         .transition(.opacity.combined(with: .move(edge: .top)).orFadeIn(reduceMotion))
                 } else if tasks.isTodaySelected, tasks.allLockingDone, let planned = tasks.plannedTomorrow {
-                    TomorrowPlanned(title: planned)
+                    TomorrowPlanned(title: planned, canUndo: tasks.canUndoTomorrow) { tasks.undoTomorrow() }
                         .transition(.opacity)
                 }
                 if tasks.showsOverdue {
@@ -989,89 +986,6 @@ private struct SetupNudge: View {
             .foregroundStyle(colour)
             .frame(width: 44, height: 44)
             .contentShape(Rectangle())
-    }
-}
-
-private struct TomorrowCard: View {
-    @Bindable var model: TasksModel
-    @FocusState private var focused: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(TasksText.tomorrowTitle)
-                        .font(.headline)
-                        .accessibilityAddTraits(.isHeader)
-                    Text(TasksText.tomorrowBody)
-                        .font(.subheadline)
-                        .foregroundStyle(Palette.textSecondary)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Button {
-                    model.hideTomorrow()
-                } label: {
-                    AppIcon.image("xmark")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(Palette.textSecondary)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                        .padding(-10)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(TasksText.dismiss)
-            }
-            if let again = model.tomorrowSuggestion {
-                Button {
-                    model.planTomorrow(again)
-                } label: {
-                    Label(TasksText.tomorrowAgain(again), icon: "repeat")
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-            TextField(TasksText.tomorrowPlaceholder, text: $model.tomorrowTitle)
-                .focused($focused)
-                .submitLabel(.done)
-                .onSubmit { model.planTomorrow() }
-                .padding(.horizontal, 12)
-                .frame(minHeight: 44)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Palette.control))
-                .accessibilityLabel(TasksText.tomorrowPlaceholder)
-            if focused || model.canPlanTomorrow {
-                Button {
-                    model.planTomorrow()
-                } label: {
-                    Text(TasksText.tomorrowAdd).frame(maxWidth: .infinity)
-                }
-                .prominentButtonStyle()
-                .controlSize(.large)
-                .disabled(!model.canPlanTomorrow)
-            }
-        }
-        .padding(16)
-        .background(CardSurface(radius: 20))
-    }
-}
-
-private struct TomorrowPlanned: View {
-    let title: String
-
-    var body: some View {
-        Label(TasksText.tomorrowPlanned(title), icon: "lock.fill")
-            .font(.subheadline)
-            .foregroundStyle(Palette.textSecondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 4)
     }
 }
 

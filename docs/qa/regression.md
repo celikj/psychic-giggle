@@ -136,6 +136,7 @@ The rows above from #80, #96, #107, #127 and #152 that name the old screens (Try
 - [ ] **Overdue to-dos:** one moves to today; "move all" moves the rest. (#91)
 - [ ] **Drag to reorder** within a row's own group; a locking row cannot be dropped among the plain ones. (#91)
 - [ ] **Swipe right** toggles done, **swipe left** deletes. (#91)
+- [ ] **Tomorrow's lock (P3-58):** with today's locks open and nothing locking tomorrow, the card offers up to three to-dos: what was finished last with the lock on, then ready ideas. A swipe right or a tap sets one; Peek ducks into the lock while a swipe is far enough, and letting go short of that sets nothing. Then Peek sleeps beside "Tomorrow, … unlocks your apps." with UNDO, which takes only that to-do back and brings the card back. After midnight there is no UNDO. Writing your own and the X work as before. Nothing locks today. With Reduce Motion nothing slides; VoiceOver reads each as a button that sets it for tomorrow.
 - [ ] **The free limit.** A locking to-do over the limit opens the paywall and offers "Add without locking"; when the throttle holds the paywall back, the inline note appears in its place; "See Premium" opens the paywall. (#91)
 - [ ] **Ordering:** open locking to-dos sit at the top of the open group, then the other open ones, then completed ones. (#82)
 - [ ] **Feel of the Tasks tab:** the tick and delete haptics, the undo banner's slide spring, and the editor opening and closing feel as intended. (#103)
