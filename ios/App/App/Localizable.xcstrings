@@ -12181,6 +12181,41 @@
         }
       }
     },
+    "settings.reminders.blocked_and_off": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blocked: allow notifications in Settings › Notifications, then turn on Reminders here"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Engellendi: Önce Ayarlar › Bildirimler’den izin verin, sonra buradan Hatırlatmalar’ı açın"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt: Erlaube Mitteilungen unter Einstellungen › Mitteilungen und schalte dann hier Erinnerungen ein"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueadas: permite las notificaciones en Ajustes › Notificaciones y luego activa Recordatorios aquí"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquées : autorise les notifications dans Réglages › Notifications, puis active Rappels ici"
+          }
+        }
+      }
+    },
     "heads.up.before.timed.lockouts.and.a": {
       "extractionState": "manual",
       "localizations": {
@@ -12205,7 +12240,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avisos antes de los bloqueos y recordatorios si quedan tareas por la noche"
+            "value": "Avisos antes de los bloqueos con hora y un recordatorio si queda algo pendiente por la noche"
           }
         },
         "fr": {
@@ -18907,31 +18942,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Get a heads up before a lock"
+            "value": "Get a heads up before a timed lock"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kilitten önce haberiniz olsun"
+            "value": "Saatli kilitten önce haberiniz olsun"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Hinweis vor jeder Sperre"
+            "value": "Ein Hinweis vor einer geplanten Sperre"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un aviso antes de cada bloqueo"
+            "value": "Un aviso antes de un bloqueo con hora"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un rappel avant chaque verrou"
+            "value": "Un rappel avant un verrouillage prévu"
           }
         }
       }
@@ -18942,31 +18977,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "A reminder when a timed routine starts, so a lock never catches you off guard."
+            "value": "A reminder shortly before a timed routine locks your apps, and one in the evening if a locking item is still open."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zamanlı bir rutin başladığında bir hatırlatma, böylece hiçbir kilit sizi hazırlıksız yakalamaz."
+            "value": "Saatli bir rutin uygulamalarınızı kilitlemeden kısa süre önce bir hatırlatma, akşam hâlâ açık bir kilitleyen öğe varsa bir tane daha."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Erinnerung, wenn eine geplante Routine beginnt, damit dich keine Sperre überrascht."
+            "value": "Eine Erinnerung, kurz bevor eine Routine mit Uhrzeit deine Apps sperrt, und eine am Abend, wenn ein Eintrag mit App-Sperre noch offen ist."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un recordatorio cuando empiece una rutina programada, para que ningún bloqueo te pille desprevenido."
+            "value": "Un recordatorio poco antes de que una rutina con hora bloquee tus apps, y otro por la noche si queda pendiente un elemento que bloquea."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un rappel quand une routine programmée commence, pour qu’aucun verrou ne te prenne au dépourvu."
+            "value": "Un rappel peu avant qu’une routine avec une heure ne verrouille tes apps, et un autre le soir si un élément qui bloque est encore ouvert."
           }
         }
       }
