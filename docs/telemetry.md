@@ -309,6 +309,7 @@ install's first days went:
 | `tl_try_now` | `started` · `declined` · `locked_by_item` · `unavailable` | same moment (P1-14's `try_now`). First value wins |
 | `tl_first_shield` | `tasks` · `schedule` · `focus` | the install's first shield (`first_shield_applied`'s `context`), written when that event is sent and only then (the native build names it only when `first_shield_applied` went out in that call, as the web build did on `sent`). Installs whose first shield came before P1-17 never get it |
 | `tl_paywall_dismiss` | the `reason` values above | the dismiss question is answered or skipped |
+| `tl_acquisition_channel` | `app_store` · `social` · `video` · `friend` · `search` · `article` · `other` | the onboarding's "where did you hear about us" step is left with an answer, first runs only: the same moment and value as PostHog's `acquisition_channel`, so trials and revenue can be compared by channel. First value wins. Installs that answered before 1.3 never get it |
 
 Only these keys and values can be sent (anything else is dropped before the
 SDK call). Writes wait until RevenueCat is configured, never hold up the UI,

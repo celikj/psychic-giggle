@@ -97,7 +97,7 @@ The rows above from #80, #96, #107, #127 and #152 that name the old screens (Try
 - [ ] **The goal:** eight rows; several can be chosen; a chosen row turns to the light with an orange check; Continue stays disabled until one is chosen. Back returns to the welcome. (#160)
 - [ ] **The questions:** four answers as chips for the tasks left unfinished; the slider from 1 to 10 hours ticks at each half hour and its figure rolls; the occupation is optional; Continue stays disabled until the first question is answered; "I'm not sure" leaves and no time-won-back screen follows (Back from there returns to the questions). (#160)
 - [ ] **Time won back:** the figure counts up from 0 with one light tap; the line under it counts in the goal's own unit (workouts, study sessions, nights of sleep, hours); the small print names the minutes a day; with Reduce Motion the figure is there at once. (#160)
-- [ ] **Where did you hear about us:** answering and leaving sets `acquisition_channel` once in PostHog, on a first run only. (#160)
+- [ ] **Where did you hear about us:** answering and leaving sets `acquisition_channel` once in PostHog and `tl_acquisition_channel` once in RevenueCat, on a first run only. (#160)
 - [ ] **Screen Time:** Allow access shows Apple's prompt; a grant moves on by itself; a refusal shows why, with Try again and Continue. On a Mac: the notice and Continue. (#160)
 - [ ] **Premium right after Screen Time access,** once, closable; a subscriber, or a store that has not answered yet, sees none. (#160, #152)
 - [ ] **How locking works:** two cards; the first loops: the task is checked off, the lock opens, the light floods, "Open"; with Reduce Motion the end stays on show. (#160)

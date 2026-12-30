@@ -396,6 +396,7 @@ public final class OnboardingModel {
         guard state.phase == .plan(.attribution), let attribution, !replay, !attributionSent else { return }
         attributionSent = true
         telemetry.setPersonProperties(["acquisition_channel": attribution.rawValue], once: true)
+        services.setMilestones(["tl_acquisition_channel": attribution.rawValue])
     }
 
     private func saveProgress() {
