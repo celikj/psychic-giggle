@@ -20,13 +20,14 @@ struct ShellModels {
 @MainActor
 enum TasksEnvironment {
     static let haptics = UIKitHaptics()
+    static let paywallThrottle = TasksPaywallThrottle()
     private static var uninstallLockListener: PurchaseService.Listener?
     private static var premiumListener: PurchaseService.Listener?
     private static var headerPaywall: @MainActor () -> Void = {}
 
     static func makeModels(shell: ShellModel) -> ShellModels {
         let paywall = ShellPaywall()
-        let throttle = TasksPaywallThrottle()
+        let throttle = paywallThrottle
         let haptics = Self.haptics
         let openSettings = { shell.openProfile() }
         headerPaywall = { openPaywall(.header, paywall: paywall, throttle: throttle) }
@@ -90,8 +91,8 @@ enum TasksEnvironment {
 
     private static func openPaywall(_ source: TasksPaywallThrottle.Source, paywall: ShellPaywall, throttle: TasksPaywallThrottle) {
         let decision = throttle.request(source, trigger: .user, now: Date().timeIntervalSince1970 * 1000)
-        guard case let .open(throttled, sessionViews) = decision else { return }
-        paywall.presentUserPaywall(source: source, throttled: throttled, sessionViews: sessionViews) { outcome in
+        guard case let .open(throttled) = decision else { return }
+        paywall.presentUserPaywall(source: source, throttled: throttled) { outcome in
             if case .dismissed = outcome { throttle.dismissed(source, now: Date().timeIntervalSince1970 * 1000) }
         }
     }
@@ -105,6 +106,7 @@ enum TasksEnvironment {
             links: SettingsLinks(privacyPolicy: PaywallLinks.privacyPolicy, termsOfUse: PaywallLinks.termsOfUse, manageSubscription: URL(string: "https://apps.apple.com/account/subscriptions")!, updatePayment: SettingsLinks.applePaymentMethod),
             isPremium: { PurchaseService.shared.isPremium },
             billingIssue: { PurchaseService.shared.billingIssue },
+            premiumSource: { PurchaseService.shared.premiumSource },
             onShowPaywall: { openPaywall(.settings, paywall: paywall, throttle: throttle) },
             onShowIntro: {
                 guard let shell = NativeRouter.shell else { return }
@@ -112,9 +114,9 @@ enum TasksEnvironment {
             },
             onOpenWeeklyReport: { WeeklyReportPresenter.presentFromSettings(from: NativeRouter.shell) { _ in } },
             onReset: {
+                ReviewPrompter.shared.appDataReset()
                 guard let presenter = NativeRouter.shell else { return }
-                FirstRunLaunch.presentOnboardingAfterReset(from: presenter)
-                shell.profileShown = false
+                shell.whenProfileCloses { FirstRunLaunch.presentOnboardingAfterReset(from: presenter) }
                 let subscription = PurchaseService.shared.subscription
                 Task { await PurchaseService.shared.reminders.reconcile(subscription: subscription) }
             },
@@ -135,12 +137,13 @@ enum TasksEnvironment {
             },
             isPremium: { PurchaseService.shared.isPremium },
             onboardingVisible: { NativeOnboardingPresenter.isPresented || StarterPresenter.isPresented },
+            isActive: { UIApplication.shared.applicationState == .active },
             offer: { opened in
                 guard !NativeRouter.isPresented, !NativeOnboardingPresenter.isPresented else { return opened(false) }
                 let now = Date().timeIntervalSince1970 * 1000
                 let decision = throttle.request(.firstUnlock, trigger: .proactive, now: now)
-                guard case let .open(throttled, sessionViews) = decision else { return opened(false) }
-                paywall.presentFirstUnlock(throttled: throttled, sessionViews: sessionViews, onShown: { shown in
+                guard case let .open(throttled) = decision else { return opened(false) }
+                paywall.presentFirstUnlock(throttled: throttled, onShown: { shown in
                     if !shown { throttle.uncount(decision, for: .firstUnlock) }
                     opened(shown)
                 }) { outcome in
@@ -174,16 +177,15 @@ enum TasksEnvironment {
 
 @MainActor
 private final class ShellPaywall: TasksPaywall, ItemsPaywall {
-    func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
-        presentLimitPaywall(source: .locking, trigger: trigger, throttled: throttled, sessionViews: sessionViews, withoutLockingLabel: withoutLockingLabel, completion: completion)
+    func presentLimitPaywall(trigger: TasksPaywallThrottle.Trigger, throttled: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+        presentLimitPaywall(source: .locking, trigger: trigger, throttled: throttled, withoutLockingLabel: withoutLockingLabel, completion: completion)
     }
 
-    func presentLimitPaywall(source: TasksPaywallThrottle.Source, trigger: TasksPaywallThrottle.Trigger, throttled: Int, sessionViews: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    func presentLimitPaywall(source: TasksPaywallThrottle.Source, trigger: TasksPaywallThrottle.Trigger, throttled: Int, withoutLockingLabel: String?, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         var payload: [String: Any] = [
             "source": source.rawValue,
             "trigger": trigger.rawValue,
             "throttled": throttled,
-            "sessionViews": sessionViews,
         ]
         if let withoutLockingLabel {
             payload["withoutLocking"] = ["label": withoutLockingLabel]
@@ -191,33 +193,30 @@ private final class ShellPaywall: TasksPaywall, ItemsPaywall {
         present(payload, completion: completion)
     }
 
-    func presentFirstUnlock(throttled: Int, sessionViews: Int, onShown: @escaping @MainActor (Bool) -> Void, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    func presentFirstUnlock(throttled: Int, onShown: @escaping @MainActor (Bool) -> Void, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         let payload: [String: Any] = [
             "source": TasksPaywallThrottle.Source.firstUnlock.rawValue,
             "trigger": TasksPaywallThrottle.Trigger.proactive.rawValue,
             "throttled": throttled,
-            "sessionViews": sessionViews,
         ]
         present(payload, onShown: onShown, completion: completion)
     }
 
-    func presentUserPaywall(source: TasksPaywallThrottle.Source, throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    func presentUserPaywall(source: TasksPaywallThrottle.Source, throttled: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         let payload: [String: Any] = [
             "source": source.rawValue,
             "trigger": TasksPaywallThrottle.Trigger.user.rawValue,
             "throttled": throttled,
-            "sessionViews": sessionViews,
         ]
         present(payload, completion: completion)
     }
 
-    func presentStatsPaywall(itemType: String, throttled: Int, sessionViews: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
+    func presentStatsPaywall(itemType: String, throttled: Int, completion: @escaping @MainActor (TasksModel.PaywallOutcome?) -> Void) {
         let payload: [String: Any] = [
             "source": TasksPaywallThrottle.Source.stats.rawValue,
             "trigger": TasksPaywallThrottle.Trigger.user.rawValue,
             "itemType": itemType,
             "throttled": throttled,
-            "sessionViews": sessionViews,
         ]
         present(payload, completion: completion)
     }
@@ -255,10 +254,6 @@ private final class ShellTasksShell: TasksShell {
     func openBlockerTab() {
         shell.navigate(to: .blocks)
     }
-
-    func openStats() {
-        shell.navigate(to: .stats)
-    }
 }
 
 @MainActor
@@ -290,10 +285,10 @@ final class ShellBlockerScreenTime: BlockerScreenTime {
         #endif
     }
 
-    func chooseApps(type: BlockerRules.PickerType, completion: @escaping @MainActor (Int) -> Void) {
+    func chooseApps(type: BlockerRules.PickerType, addsOnly: Bool, completion: @escaping @MainActor (Int) -> Void) {
         #if canImport(FamilyControls)
         let key = type == .focus ? TaskLockShared.focusSelectionKey : TaskLockShared.selectionKey
-        ScreenTimeAccess.presentPicker(key: key, from: NativeRouter.shell) { count in
+        ScreenTimeAccess.presentPicker(key: key, addsOnly: addsOnly, from: NativeRouter.shell) { count in
             MainActor.assumeIsolated { completion(count) }
         }
         #else
@@ -309,8 +304,15 @@ final class ShellBlockerScreenTime: BlockerScreenTime {
         ShieldCoordinator.shared.startEmergencyPass(minutes: minutes)
     }
 
-    func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool {
-        (try? ShieldCoordinator.shared.startFocus(id: id, endsAt: endsAt, seedFromMain: tryNow)) != nil
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> BlockerFocusStart {
+        do {
+            try ShieldCoordinator.shared.startFocus(id: id, endsAt: endsAt, seedFromMain: tryNow)
+            return .started
+        } catch ShieldCoordinatorFailure.focusEndRefused("full") {
+            return .noRoom
+        } catch {
+            return .needsApps
+        }
     }
 
     func cancelFocus(id: String) {
@@ -326,7 +328,9 @@ final class ItemsDrivers {
     private var premiumListener: PurchaseService.Listener?
     private var lastPremium: Bool
     private var observers: [NSObjectProtocol] = []
+    private static let syncWaitSeconds = 10.0
     private var freezeDay = ""
+    private var freezeCheck: Task<Void, Never>?
     private var dayClock: Timer?
 
     init(shell: ShellModel, dailies: DailiesModel, firstUnlock: FirstUnlockWatch) {
@@ -377,6 +381,17 @@ final class ItemsDrivers {
     private func runFreezes() {
         let today = TasksFormat.localDay(Date())
         freezeDay = today
+        guard freezeCheck == nil, FreezeDriver.isDue(today: today, isPremium: PurchaseService.shared.isPremium) else { return }
+        freezeCheck = Task { [weak self] in
+            await CloudSync.shared.fetchLatest(within: Self.syncWaitSeconds)
+            self?.freezeCheck = nil
+            self?.spendFreezes()
+        }
+    }
+
+    private func spendFreezes() {
+        let today = TasksFormat.localDay(Date())
+        freezeDay = today
         let outcome = FreezeDriver.run(today: today, isPremium: PurchaseService.shared.isPremium)
         guard outcome.announces else { return }
         let note = StreakSavedText.note(count: outcome.applied.count, freezesLeft: outcome.freezesLeft)
@@ -396,7 +411,7 @@ final class ItemsDrivers {
             shell.openToday()
         }
         if let id = outcome.scanDailyId {
-            dailies.openScanner(forDailyId: id)
+            shell.whenProfileCloses { [dailies] in dailies.openScanner(forDailyId: id) }
         }
     }
 }
@@ -438,10 +453,6 @@ final class UIKitHaptics: TasksHaptics, BlockerHaptics {
 
     func success() {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
-    }
-
-    func hapticTick() {
-        tick()
     }
 
     func hapticWarning() {

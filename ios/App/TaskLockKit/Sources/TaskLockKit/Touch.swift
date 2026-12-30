@@ -74,6 +74,12 @@ public enum ToastPull {
     }
 }
 
+extension View {
+    func reachOutset(_ distance: CGFloat = 14) -> some View {
+        contentShape(Rectangle().inset(by: -distance))
+    }
+}
+
 public extension View {
     func pullDownToDismiss(_ dismiss: @escaping () -> Void) -> some View {
         modifier(PullDownToDismiss(dismiss: dismiss))

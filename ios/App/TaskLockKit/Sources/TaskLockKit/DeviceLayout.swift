@@ -24,6 +24,17 @@ public extension EnvironmentValues {
     }
 }
 
+private struct TabVisibleKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+public extension EnvironmentValues {
+    var tabVisible: Bool {
+        get { self[TabVisibleKey.self] }
+        set { self[TabVisibleKey.self] = newValue }
+    }
+}
+
 public enum ContentWidth {
     public static let wide: CGFloat = 820
     public static let cover: CGFloat = 640

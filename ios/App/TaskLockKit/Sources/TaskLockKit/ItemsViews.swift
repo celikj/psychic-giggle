@@ -189,6 +189,7 @@ struct ItemsWeekdayPicker: View {
                             .background(RoundedRectangle(cornerRadius: 10).fill(on ? color : Palette.control))
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(StatsFormat.weekdayNames()[day])
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
@@ -278,16 +279,24 @@ struct ItemsUndoToast: View {
         HStack(spacing: 12) {
             Text(message).font(.subheadline.weight(.semibold)).lineLimit(1)
             Spacer()
-            Button(undo, action: onUndo)
-                .font(.subheadline.weight(.bold))
-                .foregroundStyle(Palette.accentText)
-                .accessibilityLabel(label(message))
+            Button(action: onUndo) {
+                Text(undo)
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(Palette.accentText)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(label(message))
         }
-        .padding(12)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
         .background(RoundedRectangle(cornerRadius: 14).fill(Palette.card).shadow(color: .black.opacity(0.15), radius: 8, y: 4))
         .padding(.horizontal, 16)
         .padding(.bottom, 12)
         .pullDownToDismiss(onDismiss)
+        .onChange(of: message, initial: true) { _, now in
+            Spoken.say("\(now). \(undo)")
+        }
         .transition(.move(edge: .bottom).combined(with: .opacity).orFade(reduceMotion))
     }
 }

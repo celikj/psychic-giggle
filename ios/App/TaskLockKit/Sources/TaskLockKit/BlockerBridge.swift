@@ -71,7 +71,7 @@ public enum BlockerBridge {
             }
             let started = try BlockerRules.startFocus(durationMinutes: minutes, source: tryNow ? "try_now" : nil, in: store, now: now, id: newId())
             telemetry.track(started.events)
-            let ok = shield.startFocus(id: started.session.id, endsAt: started.session.endsAt, tryNow: tryNow)
+            let ok = shield.startFocus(id: started.session.id, endsAt: started.session.endsAt, tryNow: tryNow) == .started
             if !ok { telemetry.track(try BlockerRules.cancelFocus(reason: .startFailed, in: store, now: now)) }
             return .started(ok)
         case let .cancelFocus(reason):

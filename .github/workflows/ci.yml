@@ -86,20 +86,24 @@ jobs:
       # and nothing else in CI would notice. PlistBuddy is macOS's, so the mode
       # is tested here and nowhere else: a fake archive with an empty key must
       # fail the script, the same archive with a key must pass, and without the
-      # flag the first passes too, as no existing caller changes.
+      # flag the first passes too, as no existing caller changes. An Aptabase
+      # key the app's client would not accept fails too: it turns Aptabase off
+      # without a word.
       - name: IPA verifier's SDK key mode
         run: |
           make_ipa() {
             rm -rf fake && mkdir -p fake/Payload/App.app
             cat > fake/Payload/App.app/Info.plist <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
-          <plist version="1.0"><dict><key>RevenueCatAPIKey</key><string>$1</string></dict></plist>
+          <plist version="1.0"><dict><key>RevenueCatAPIKey</key><string>$1</string><key>AptabaseAppKey</key><string>${3:-}</string></dict></plist>
           PLIST
             rm -f "$2"
             (cd fake && zip -qr "../$2" Payload)
           }
           make_ipa "" empty.ipa
           make_ipa "not-a-key-only-for-this-test" filled.ipa
+          make_ipa "not-a-key-only-for-this-test" aptabase.ipa "A-EU-0000000000"
+          make_ipa "not-a-key-only-for-this-test" malformed.ipa "A-XX-0000000000"
           echo "--- an empty key, with the flag: must fail"
           if scripts/verify-ipa-entitlements.sh --require-sdk-keys empty.ipa; then
             echo "::error::The verifier let an archive with an empty RevenueCatAPIKey through"
@@ -107,6 +111,13 @@ jobs:
           fi
           echo "--- a filled key, with the flag: must pass"
           scripts/verify-ipa-entitlements.sh --require-sdk-keys filled.ipa
+          echo "--- an Aptabase key of the right form: must pass"
+          scripts/verify-ipa-entitlements.sh --require-sdk-keys aptabase.ipa
+          echo "--- an Aptabase key the client would not accept: must fail"
+          if scripts/verify-ipa-entitlements.sh --require-sdk-keys malformed.ipa; then
+            echo "::error::The verifier let an archive with a malformed AptabaseAppKey through"
+            exit 1
+          fi
           echo "--- the empty one without the flag: must pass, as no existing caller changes"
           scripts/verify-ipa-entitlements.sh empty.ipa
 

@@ -18,6 +18,7 @@ import WidgetKit
 enum ShieldCoordinatorFailure: LocalizedError {
     case missingFocusSession
     case focusSelectionEmpty
+    case focusEndRefused(String)
     case midnightSchedule(String)
     case missingShieldSnapshot
     case shieldSnapshotUnreadable
@@ -26,6 +27,7 @@ enum ShieldCoordinatorFailure: LocalizedError {
         switch self {
         case .missingFocusSession: return "Missing focus session id or endsAt."
         case .focusSelectionEmpty: return "Pick at least one app for focus sessions first."
+        case .focusEndRefused(let reason): return "Could not schedule the end of the focus session. (\(reason))"
         case .missingShieldSnapshot: return "Missing shield snapshot."
         case .midnightSchedule(let reason): return "Could not schedule the midnight re-lock. (\(reason))"
         case .shieldSnapshotUnreadable: return "Shield snapshot could not be read or stored."
@@ -141,9 +143,10 @@ final class ShieldCoordinator {
         for time in desiredTimes.subtracting(currentTimes) {
             guard let comps = TaskLockShared.hourMinute(from: time) else { continue }
             let activity = DeviceActivityName(TaskLockShared.timedActivityName(for: time))
+            let end = TaskLockShared.timedWindowEnd(hour: comps.hour, minute: comps.minute)
             let schedule = DeviceActivitySchedule(
                 intervalStart: DateComponents(hour: comps.hour, minute: comps.minute),
-                intervalEnd: DateComponents(hour: 23, minute: 59),
+                intervalEnd: DateComponents(hour: end.hour, minute: end.minute),
                 repeats: true
             )
             do { try center.startMonitoring(activity, during: schedule) } catch { refused("timed", error) }
@@ -155,49 +158,55 @@ final class ShieldCoordinator {
         #endif
     }
 
-    func updateScheduledBlocks(enabled: Bool, blocks: [[String: Any]]) -> Bool {
-        #if canImport(FamilyControls) && canImport(DeviceActivity)
-        let center = DeviceActivityCenter()
-
+    #if canImport(DeviceActivity)
+    private func blockSchedules(_ blocks: [[String: Any]]) -> [DeviceActivityName: DeviceActivitySchedule] {
         var desired: [DeviceActivityName: DeviceActivitySchedule] = [:]
-        if enabled {
-            for block in blocks {
-                guard let id = block["id"] as? String,
-                      (block["enabled"] as? Bool) ?? true,
-                      let startTime = block["startTime"] as? String,
-                      let endTime = block["endTime"] as? String,
-                      let start = TaskLockShared.hourMinute(from: startTime),
-                      let end = TaskLockShared.hourMinute(from: endTime) else { continue }
-                let days = (block["days"] as? [Int]) ?? []
-                let startMinutes = start.hour * 60 + start.minute
-                let endMinutes = end.hour * 60 + end.minute
-                for day in days {
-                    let name = DeviceActivityName(TaskLockShared.schedActivityName(for: id, day: day))
-                    var startComps = DateComponents()
-                    startComps.weekday = day + 1
-                    startComps.hour = start.hour
-                    startComps.minute = start.minute
-                    var endComps = DateComponents()
-                    endComps.weekday = TaskLockShared.blockEndWeekday(day: day, startMinutes: startMinutes, endMinutes: endMinutes)
-                    endComps.hour = end.hour
-                    endComps.minute = end.minute
-                    desired[name] = DeviceActivitySchedule(intervalStart: startComps, intervalEnd: endComps, repeats: true)
-                }
+        for block in blocks {
+            guard let id = block["id"] as? String,
+                  (block["enabled"] as? Bool) ?? true,
+                  let startTime = block["startTime"] as? String,
+                  let endTime = block["endTime"] as? String,
+                  let start = TaskLockShared.hourMinute(from: startTime),
+                  let end = TaskLockShared.hourMinute(from: endTime) else { continue }
+            let days = (block["days"] as? [Int]) ?? []
+            let startMinutes = start.hour * 60 + start.minute
+            let endMinutes = end.hour * 60 + end.minute
+            for day in days {
+                let name = DeviceActivityName(TaskLockShared.schedActivityName(for: id, day: day))
+                var startComps = DateComponents()
+                startComps.weekday = day + 1
+                startComps.hour = start.hour
+                startComps.minute = start.minute
+                var endComps = DateComponents()
+                endComps.weekday = TaskLockShared.blockEndWeekday(day: day, startMinutes: startMinutes, endMinutes: endMinutes)
+                endComps.hour = end.hour
+                endComps.minute = end.minute
+                desired[name] = DeviceActivitySchedule(intervalStart: startComps, intervalEnd: endComps, repeats: true)
             }
         }
+        return desired
+    }
 
-        let currentSched = center.activities.filter { $0.rawValue.hasPrefix(TaskLockShared.scheduledBlockActivityPrefix) }
-        let desiredNames = Set(desired.keys)
-        let toStop = currentSched.filter { !desiredNames.contains($0) }
-        if !toStop.isEmpty { center.stopMonitoring(toStop) }
-        for (name, schedule) in desired where !center.activities.contains(name) {
+    private func stopOldBlockSchedules(_ desired: [DeviceActivityName: DeviceActivitySchedule], approved: Bool) {
+        let center = DeviceActivityCenter()
+        let old = center.activities.filter { name in
+            guard name.rawValue.hasPrefix(TaskLockShared.scheduledBlockActivityPrefix) else { return false }
+            guard let wanted = desired[name] else { return true }
+            guard approved, let registered = center.schedule(for: name) else { return false }
+            return !TaskLockShared.sameWeeklyTime(registered.intervalStart, wanted.intervalStart)
+                || !TaskLockShared.sameWeeklyTime(registered.intervalEnd, wanted.intervalEnd)
+        }
+        if !old.isEmpty { center.stopMonitoring(old) }
+    }
+
+    private func startNewBlockSchedules(_ desired: [DeviceActivityName: DeviceActivitySchedule]) {
+        let center = DeviceActivityCenter()
+        let registered = Set(center.activities)
+        for (name, schedule) in desired where !registered.contains(name) {
             do { try center.startMonitoring(name, during: schedule) } catch { refused("block", error) }
         }
-        return true
-        #else
-        return false
-        #endif
     }
+    #endif
 
     func updateCalendarWindows(_ windows: [CalendarWindow], now: Date) -> Bool {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
@@ -256,17 +265,18 @@ final class ShieldCoordinator {
         }
     }
 
-    private func startMonitoringFirst(_ name: DeviceActivityName, family: String, during schedule: DeviceActivitySchedule) {
+    private func startMonitoringFirst(_ name: DeviceActivityName, family: String, during schedule: DeviceActivitySchedule) -> String? {
         let center = DeviceActivityCenter()
         var windows = Self.oneShotWindowsLatestFirst()[...]
         while true {
             do {
                 try center.startMonitoring(name, during: schedule)
-                return
+                return nil
             } catch {
                 guard Self.isFull(error), let window = windows.popFirst() else {
-                    reportScheduleFailure(family, reason: Self.failureReason(error))
-                    return
+                    let reason = Self.failureReason(error)
+                    reportScheduleFailure(family, reason: reason)
+                    return reason
                 }
                 center.stopMonitoring([window])
             }
@@ -290,18 +300,19 @@ final class ShieldCoordinator {
               Self.selectionCount(selection) > 0 else {
             throw ShieldCoordinatorFailure.focusSelectionEmpty
         }
-        TaskLockShared.setShield(.focus, on: true, selection: selection)
-        if TaskLockShared.isShielding(.focus) { firstShieldApplied("focus", tryNow: seedFromMain) }
-
         let activity = DeviceActivityName(TaskLockShared.focusActivityName(for: id))
         if let endDate = Self.dateFromJS(endsAt) {
             let cal = Calendar.current
             let startComps = cal.dateComponents([.hour, .minute, .second], from: Date())
             let endComps = cal.dateComponents([.hour, .minute, .second], from: endDate)
             let schedule = DeviceActivitySchedule(intervalStart: startComps, intervalEnd: endComps, repeats: false)
-            startMonitoringFirst(activity, family: "focus", during: schedule)
+            if let reason = startMonitoringFirst(activity, family: "focus", during: schedule), reason != "interval" {
+                throw ShieldCoordinatorFailure.focusEndRefused(reason)
+            }
         }
         TaskLockShared.stopFocusActivities(keeping: activity)
+        TaskLockShared.setShield(.focus, on: true, selection: selection)
+        if TaskLockShared.isShielding(.focus) { firstShieldApplied("focus", tryNow: seedFromMain) }
         Self.shieldsChanged()
         #endif
     }
@@ -324,14 +335,17 @@ final class ShieldCoordinator {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
         TaskLockShared.clearShield(.tasks)
         TaskLockShared.clearShield(.schedule)
-        if minutes >= 15 {
+        TaskLockShared.savePassEnd(nil)
+        if minutes >= TaskLockShared.shortestWindowMinutes {
             let cal = Calendar.current
             let now = Date()
             let end = now.addingTimeInterval(Double(minutes) * 60)
             let startComps = cal.dateComponents([.hour, .minute, .second], from: now)
             let endComps = cal.dateComponents([.hour, .minute, .second], from: end)
             let schedule = DeviceActivitySchedule(intervalStart: startComps, intervalEnd: endComps, repeats: false)
-            startMonitoringFirst(DeviceActivityName(TaskLockShared.emergencyActivityName), family: "pass", during: schedule)
+            if startMonitoringFirst(DeviceActivityName(TaskLockShared.emergencyActivityName), family: "pass", during: schedule) == nil {
+                TaskLockShared.savePassEnd(end)
+            }
         }
         Self.shieldsChanged()
         #endif
@@ -631,7 +645,11 @@ final class ShieldCoordinator {
     #endif
 
     private func syncRepeatingSchedules(blocks: [[String: Any]], store: PersistedStore, now: Date, enabled: Bool, authorization: ScreenTimeAuthorization) {
-        _ = updateScheduledBlocks(enabled: true, blocks: blocks)
+        #if canImport(DeviceActivity)
+        let desired = blockSchedules(blocks)
+        stopOldBlockSchedules(desired, approved: authorization == .approved)
+        defer { startNewBlockSchedules(desired) }
+        #endif
         guard ShieldSync.shouldSyncNativeSchedules(storeReady: true, enabledReady: true, enabled: enabled, authorization: authorization) else {
             if enabled, authorization == .notDetermined { retrySync() }
             return
@@ -760,6 +778,9 @@ final class ShieldCoordinator {
         let store = PersistedStore.shared
         let now = Date()
         LockCountdownDriver.sync(store: store, now: now)
+        if !BlockerRules.emergencyActive(store.value(EmergencyPass.self, for: .emergencyPass), nowMs: now.timeIntervalSince1970 * 1000) {
+            TaskLockShared.savePassEnd(nil)
+        }
         guard let deadline = BlockerRules.nextDeadline(
             session: store.value(FocusSession.self, for: .focus),
             emergencyPass: store.value(EmergencyPass.self, for: .emergencyPass),

@@ -645,6 +645,36 @@ final class ItemDriversTests: XCTestCase {
         XCTAssertFalse(note.body.isEmpty)
     }
 
+    func testAFreezeIsDueOnlyWhileTheDayIsMissing() throws {
+        let missed = ##"[{"id":"d1","title":"Read","emoji":"📖","targetDays":[0,1,2,3,4,5,6],"isLocking":false,"completedDates":["2026-12-05"]}]"##
+        try store.setText(missed, forKey: StoredKey.dailies.rawKey, origin: .web)
+        XCTAssertTrue(FreezeDriver.isDue(store: store, today: "2026-12-07", isPremium: false))
+        XCTAssertEqual(try store.text(forKey: StoredKey.dailies.rawKey), missed, "asking spends nothing")
+        XCTAssertNil(try store.text(forKey: StoredKey.freezesUsed.rawKey))
+
+        try store.setText(missed.replacingOccurrences(of: #""2026-12-05"]"#, with: #""2026-12-05","2026-12-06"]"#), forKey: StoredKey.dailies.rawKey, origin: .native)
+        XCTAssertFalse(FreezeDriver.isDue(store: store, today: "2026-12-07", isPremium: false), "the other device's completion arrived")
+        XCTAssertEqual(FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: false).applied, [])
+        XCTAssertEqual(events, [])
+
+        try store.setText(missed, forKey: StoredKey.dailies.rawKey, origin: .native)
+        XCTAssertEqual(FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: false).applied.count, 1, "offline, it is spent as before")
+        XCTAssertFalse(FreezeDriver.isDue(store: store, today: "2026-12-07", isPremium: false))
+    }
+
+    @MainActor
+    func testABoundedWaitEndsWithTheWorkOrTheLimitWhicheverIsFirst() async {
+        var done = false
+        await BoundedWait.run(seconds: 30) { done = true }
+        XCTAssertTrue(done)
+        var late = false
+        await BoundedWait.run(seconds: 0.05) {
+            try? await Task.sleep(for: .seconds(20))
+            late = true
+        }
+        XCTAssertFalse(late)
+    }
+
     func testAFreshInstallGetsItsFreezeBackTheNextMonth() throws {
         try store.setText(##"[{"id":"d1","title":"Read","emoji":"📖","targetDays":[0,1,2,3,4,5,6],"isLocking":false,"completedDates":["2026-12-05"]}]"##, forKey: StoredKey.dailies.rawKey, origin: .web)
         let december = FreezeDriver.run(store: store, telemetry: telemetry, today: "2026-12-07", isPremium: false)
@@ -1041,6 +1071,16 @@ final class BlockerWriterTests: XCTestCase {
         XCTAssertNil(try BlockerRules.enableAfterFirstSelection(count: 4, hadSelection: true, in: store))
         XCTAssertEqual(try text(.screenTimeEnabled), "false")
         XCTAssertEqual(try BlockerRules.enableAfterFirstSelection(count: 4, hadSelection: false, in: store), BlockerRules.Event(event: .blockingEnabled, props: ["source": .string("auto")]))
+
+        let afterReset = BlockerRules.Event(event: .blockingEnabled, props: ["source": .string("auto")])
+        store.reset(origin: .native)
+        XCTAssertNil(try BlockerRules.enableForFirstItem(selectionCount: 0, in: store), "no apps, nothing to lock")
+        XCTAssertEqual(try BlockerRules.enableForFirstItem(selectionCount: 4, in: store), afterReset)
+        XCTAssertEqual(store.value(Bool.self, for: .screenTimeEnabled), true)
+        XCTAssertNil(try BlockerRules.enableForFirstItem(selectionCount: 4, in: store), "once")
+        try BlockerRules.setEnabled(false, source: nil, in: store)
+        XCTAssertNil(try BlockerRules.enableForFirstItem(selectionCount: 4, in: store), "a switch turned off stays off")
+        try BlockerRules.setEnabled(true, source: nil, in: store)
         XCTAssertEqual(try text(.screenTimeEnabled), "true")
     }
 
@@ -1232,9 +1272,9 @@ private final class RecordingFocusShield: BlockerFocusShield {
     var cancels: [String] = []
     var refuses = false
 
-    func startFocus(id: String, endsAt: String, tryNow: Bool) -> Bool {
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> BlockerFocusStart {
         starts.append(Start(id: id, endsAt: endsAt, tryNow: tryNow))
-        return !refuses
+        return refuses ? .needsApps : .started
     }
 
     func cancelFocus(id: String) {

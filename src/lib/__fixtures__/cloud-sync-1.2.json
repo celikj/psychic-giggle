@@ -1,0 +1,158 @@
+{
+  "enabled": true,
+  "account": "_account",
+  "itemsAt": 0,
+  "ledger": {
+    "entries": {
+      "todo.a1f0d2c4-6b7e-4f8a-9c1d-2e3f4a5b6c7d": {
+        "kind": "todo",
+        "id": "a1f0d2c4-6b7e-4f8a-9c1d-2e3f4a5b6c7d",
+        "baseModifiedAt": 1765000000000,
+        "localModifiedAt": 1765100000000,
+        "pendingSave": true,
+        "pendingDelete": false,
+        "base": {
+          "id": "a1f0d2c4-6b7e-4f8a-9c1d-2e3f4a5b6c7d",
+          "title": "Send the old invoice",
+          "completed": false,
+          "date": "2026-12-05",
+          "priority": "medium",
+          "isLocking": true
+        },
+        "systemFields": "c3lu",
+        "local": {
+          "id": "a1f0d2c4-6b7e-4f8a-9c1d-2e3f4a5b6c7d",
+          "title": "Send the invoice",
+          "completed": false,
+          "date": "2026-12-05",
+          "priority": "medium",
+          "isLocking": true
+        }
+      },
+      "todo.b2e1f3a5-7c8d-4e0b-a2f4-5d6e7f8a9b0c": {
+        "kind": "todo",
+        "id": "b2e1f3a5-7c8d-4e0b-a2f4-5d6e7f8a9b0c",
+        "baseModifiedAt": 1765000000000,
+        "localModifiedAt": 1765100000000,
+        "pendingSave": false,
+        "pendingDelete": false,
+        "base": {
+          "id": "b2e1f3a5-7c8d-4e0b-a2f4-5d6e7f8a9b0c",
+          "title": "Book the dentist",
+          "completed": true,
+          "date": "2026-12-04",
+          "priority": "low",
+          "isLocking": false
+        },
+        "systemFields": "c3lu",
+        "local": {
+          "id": "b2e1f3a5-7c8d-4e0b-a2f4-5d6e7f8a9b0c",
+          "title": "Book the dentist",
+          "completed": true,
+          "date": "2026-12-04",
+          "priority": "low",
+          "isLocking": false
+        }
+      },
+      "todo.deleted-1": {
+        "kind": "todo",
+        "id": "deleted-1",
+        "baseModifiedAt": 1765000000000,
+        "localModifiedAt": 1765100000000,
+        "pendingSave": false,
+        "pendingDelete": true,
+        "base": {
+          "id": "deleted-1",
+          "title": "Return the parcel",
+          "completed": false,
+          "date": "2026-12-04",
+          "priority": "low",
+          "isLocking": false
+        },
+        "systemFields": "c3lu"
+      },
+      "daily.d1a0c2e4-6f8b-4a3d-9b5e-7c9d0e1f2a3b": {
+        "kind": "daily",
+        "id": "d1a0c2e4-6f8b-4a3d-9b5e-7c9d0e1f2a3b",
+        "baseModifiedAt": 1765000000000,
+        "localModifiedAt": 1765100000000,
+        "pendingSave": false,
+        "pendingDelete": false,
+        "base": {
+          "id": "d1a0c2e4-6f8b-4a3d-9b5e-7c9d0e1f2a3b",
+          "title": "Brush teeth",
+          "emoji": "🪥",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "time": "21:30",
+          "isLocking": true,
+          "completedDates": [
+            "2026-12-03",
+            "2026-12-04"
+          ],
+          "frozenDates": [
+            "2026-12-02"
+          ]
+        },
+        "systemFields": "c3lu",
+        "local": {
+          "id": "d1a0c2e4-6f8b-4a3d-9b5e-7c9d0e1f2a3b",
+          "title": "Brush teeth",
+          "emoji": "🪥",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "time": "21:30",
+          "isLocking": true,
+          "completedDates": [
+            "2026-12-03",
+            "2026-12-04"
+          ],
+          "frozenDates": [
+            "2026-12-02"
+          ]
+        }
+      },
+      "habit.e4d3f5b7-9c1e-4d6a-8e8b-2f4a5b6c7d8e": {
+        "kind": "habit",
+        "id": "e4d3f5b7-9c1e-4d6a-8e8b-2f4a5b6c7d8e",
+        "baseModifiedAt": 0,
+        "localModifiedAt": 1765100000000,
+        "pendingSave": true,
+        "pendingDelete": false,
+        "local": {
+          "id": "e4d3f5b7-9c1e-4d6a-8e8b-2f4a5b6c7d8e",
+          "title": "Meditate",
+          "emoji": "🧘",
+          "completedDates": [
+            "2026-12-03",
+            "2026-12-04"
+          ],
+          "color": "#FF6B35",
+          "targetDays": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      }
+    }
+  }
+}

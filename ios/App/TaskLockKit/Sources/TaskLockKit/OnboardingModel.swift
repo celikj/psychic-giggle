@@ -32,6 +32,7 @@ public final class OnboardingRatingModel {
     public private(set) var step: OnboardingRatingStep = .enjoying
     public var feedback = ""
     @ObservationIgnored private var answered = false
+    @ObservationIgnored private var outcomeSent = false
 
     public let appName: String
     private let version: String
@@ -70,9 +71,15 @@ public final class OnboardingRatingModel {
     }
 
     public func rate() {
-        guard step == .appStore else { return }
-        requestReview()
+        guard step == .appStore, !outcomeSent else { return }
+        send(requestReview() ? .rated : .requestFailed)
         close()
+    }
+
+    private func send(_ outcome: OnboardingRatingOutcome) {
+        guard step == .appStore, !outcomeSent else { return }
+        outcomeSent = true
+        telemetry.track(.onboardingRatingOutcome, ["outcome": .string(outcome.rawValue)])
     }
 
     public func sendFeedback() {
@@ -88,8 +95,17 @@ public final class OnboardingRatingModel {
     }
 
     public func skip() {
-        guard step == .enjoying else { return close() }
-        answer(.notNow)
+        leave(.notNow)
+    }
+
+    public func disappeared() {
+        leave(.closed)
+    }
+
+    private func leave(_ outcome: OnboardingRatingOutcome) {
+        guard step != .enjoying else { return answer(.notNow) }
+        send(outcome)
+        close()
     }
 }
 
@@ -120,6 +136,7 @@ public final class OnboardingModel {
     public private(set) var selectionCount = 0
     public private(set) var requesting = false
     public private(set) var earlyAuthResult: ScreenTimeAuthResult?
+    public private(set) var accessUnanswered = false
 
     public var itemTitle = ""
     public var itemDaily = false
@@ -151,6 +168,8 @@ public final class OnboardingModel {
     @ObservationIgnored private var firstItem: FirstRunRecord.FirstItem = .none
     @ObservationIgnored private var firstItemKind: FirstRunRecord.ItemKind?
     @ObservationIgnored private var lockUp = false
+    @ObservationIgnored private var accessRequest = 0
+    @ObservationIgnored private var choosing = false
 
     public static let estimateRange = 60.0...600.0
     public static let estimateStep = 30.0
@@ -173,6 +192,12 @@ public final class OnboardingModel {
             occupation = saved.answers.occupation
             age = saved.answers.age
             attribution = saved.answers.attribution
+            if let item = saved.item, let source = FirstRunRecord.FirstItem(rawValue: item.source) {
+                firstItem = source
+                firstItemKind = FirstRunRecord.ItemKind(rawValue: item.kind)
+                itemTitle = item.title
+                lockVerified = item.locked
+            }
             resumed = true
         } else {
             state = OnboardingFlow.start(mode)
@@ -308,7 +333,7 @@ public final class OnboardingModel {
         if next.skippedPlan, next.phase == .plan(.screenTimePermission), services.isMac || services.authorization == .approved {
             next = OnboardingFlow.advance(next, .next)
         }
-        if case .paywall = next.phase, !services.paywallApplies {
+        if case .paywall = next.phase, !services.paywallApplies || refusedAccess {
             next = OnboardingFlow.advance(next, .paywallDone)
         }
         if next.phase == .plan(.projection), estimatedDailyMinutes == nil {
@@ -324,6 +349,10 @@ public final class OnboardingModel {
             next = OnboardingFlow.advance(next, .notificationsDone)
         }
         return next
+    }
+
+    private var refusedAccess: Bool {
+        !services.isMac && services.authorization != .approved && earlyAuthResult?.outcome == .denied
     }
 
     private func reportStep(afterAResume: Bool = false) {
@@ -405,7 +434,12 @@ public final class OnboardingModel {
             OnboardingProgress.clear(in: store)
             return
         }
-        OnboardingProgress.write(OnboardingProgress(mode: .firstRun, skippedPlan: state.skippedPlan, step: step, answers: answers), in: store)
+        OnboardingProgress.write(OnboardingProgress(mode: .firstRun, skippedPlan: state.skippedPlan, step: step, answers: answers, item: savedItem), in: store)
+    }
+
+    private var savedItem: OnboardingProgress.Item? {
+        guard firstItem != .none, let firstItemKind else { return nil }
+        return OnboardingProgress.Item(source: firstItem.rawValue, kind: firstItemKind.rawValue, title: itemTitle, locked: lockVerified)
     }
 
     private var answers: OnboardingAnswers {
@@ -420,21 +454,53 @@ public final class OnboardingModel {
     private func refreshStatus() {
         authorization = services.authorization
         selectionCount = services.selectionCount
+        if authorization == .approved { accessUnanswered = false }
     }
+
+    public func becameActive() {
+        guard started, state.step != nil else { return }
+        refreshStatus()
+    }
+
+    public static var accessAnswerLimit: TimeInterval = 45
 
     public func requestAccess() async {
         guard !requesting else { return }
+        accessRequest += 1
+        let request = accessRequest
+        let askedAt = state.step
         requesting = true
-        defer { requesting = false }
-        let early = state.phase == .plan(.screenTimePermission)
-        let result = await services.requestAccess()
-        refreshStatus()
-        if early {
-            earlyAuthResult = result
-            if result.outcome == .granted { apply(.next) }
-        } else {
-            apply(.authResult(result))
+        accessUnanswered = false
+        let limit = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(Self.accessAnswerLimit))
+            guard !Task.isCancelled else { return }
+            self?.stopWaiting(for: request)
         }
+        let result = await services.requestAccess()
+        limit.cancel()
+        accessAnswered(result, request: request, askedAt: askedAt)
+    }
+
+    private func stopWaiting(for request: Int) {
+        guard requesting, request == accessRequest else { return }
+        requesting = false
+        accessUnanswered = true
+    }
+
+    private func accessAnswered(_ result: ScreenTimeAuthResult, request: Int, askedAt: OnboardingStep?) {
+        refreshStatus()
+        let newest = request == accessRequest
+        guard newest || result.outcome == .granted else { return }
+        accessRequest += newest ? 0 : 1
+        requesting = false
+        accessUnanswered = false
+        let onItsScreen = state.step == askedAt
+        if onItsScreen, case .firstItem = state.phase {
+            apply(.authResult(result))
+            return
+        }
+        earlyAuthResult = result
+        if onItsScreen, state.phase == .plan(.screenTimePermission), result.outcome == .granted { apply(.next) }
     }
 
     public var authResult: ScreenTimeAuthResult? {
@@ -443,7 +509,7 @@ public final class OnboardingModel {
     }
 
     public var accessRequired: Bool {
-        mode == .firstRun && !services.isMac && !accessOutOfReach && !accessDeclined
+        mode == .firstRun && !services.isMac && !accessOutOfReach && !accessDeclined && !accessUnanswered
     }
 
     public var accessDeclined: Bool {
@@ -456,7 +522,7 @@ public final class OnboardingModel {
     }
 
     public var accessOutOfReach: Bool {
-        guard let result = authResult, result.outcome == .failed else { return false }
+        guard let result = authResult, authorization != .approved, result.outcome == .failed else { return false }
         return result.code == "restricted" || result.code == "conflict"
     }
 
@@ -464,7 +530,14 @@ public final class OnboardingModel {
         !accessRequired || (authorization == .approved && selectionCount > 0)
     }
 
+    public var refusedResult: ScreenTimeAuthResult? {
+        authorization == .approved ? nil : authResult
+    }
+
     public func chooseApps() async {
+        guard !choosing else { return }
+        choosing = true
+        defer { choosing = false }
         let picker = OnboardingStep.appSelection
         telemetry.track(.onboardingStepViewed, [
             "step": .number(Double(picker.position)),
@@ -573,6 +646,7 @@ public final class OnboardingModel {
             }
             if services.taskShieldUp {
                 lockVerified = true
+                saveProgress()
                 return
             }
         }
@@ -594,9 +668,11 @@ public final class OnboardingModel {
         case locked(title: String)
         case listed(title: String)
         case noItem
+        case needsSetup(chooseApps: Bool)
     }
 
     public var closing: Closing {
+        if !services.isMac, !canLockNow { return .needsSetup(chooseApps: services.authorization == .approved) }
         let title = itemTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard firstItem != .none, !title.isEmpty else { return .noItem }
         return lockVerified ? .locked(title: title) : .listed(title: title)

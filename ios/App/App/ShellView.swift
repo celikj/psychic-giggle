@@ -11,7 +11,10 @@ enum ShellText {
     }
 
     static func badge(_ label: String, _ lockingLeft: Int) -> String {
-        String(localized: "shell.blocker.badge", defaultValue: "\(label), \(lockingLeft) locking items left")
+        if lockingLeft == 1 {
+            return String(localized: "shell.blocker.badge_one", defaultValue: "\(label), \(lockingLeft) locking item left")
+        }
+        return String(localized: "shell.blocker.badge", defaultValue: "\(label), \(lockingLeft) locking items left")
     }
 }
 
@@ -153,7 +156,7 @@ struct ShellView: View {
         .animation(Motion.fade, value: content)
         .milestoneCelebration(models.engagement)
         .streakIntro(models.streakIntro)
-        .sheet(isPresented: Binding(get: { shell.profileShown }, set: { shell.profileShown = $0 })) {
+        .sheet(isPresented: Binding(get: { shell.profileShown }, set: { shell.profileShown = $0 }), onDismiss: { shell.profileClosed() }) {
             SettingsScreen(model: models.settings) { shell.profileShown = false }
                 .toggleStyle(HapticSwitchStyle())
         }

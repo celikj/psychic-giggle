@@ -196,7 +196,8 @@ an edge breaks a dashboard's history, so add a new property instead.
 | `review_prompt_requested` | `trigger` (`unlock_day` · `first_lock`) | the app handed iOS its App Store review request and native reported it made (P3-08's fix round; the web layer sent it until then). iOS decides whether the prompt shows and never says. Since P3-20 the request is made from the rating sheet's "Rate on the App Store" button (after 4 or 5 stars). Since P3-22 also from the first run's rating ask (`first_lock`), by Ali's choice, outside the unlock-day rules; once per version holds there too |
 | `prerating_answered` | `rating` (1 to 5) | the rating sheet (P3-20) was answered with a number of stars, once per sheet. 4 or 5 go on to the App Store request, 1 to 3 to the feedback step. Never the feedback's text |
 | `prerating_dismissed` | `step` (`rating` · `feedback` · `thanks_rating` · `thanks_comment`), `rating` (when one was chosen) | the rating sheet was closed (swiped down, or "Not now") before it was finished. A sheet finished (feedback sent, the App Store request made and the last step closed) sends nothing more |
-| `onboarding_rating_answered` | `answer` (`yes` · `not_really` · `not_now`) | the first run's rating ask (P3-22) was answered, once per first run: "yes" goes on to the App Store request (the same `review_prompt_requested`, with `trigger: first_lock`), "not_really" to a note to the developer by mail, and "not_now" is "Not now" or the sheet swiped away before an answer. It comes right after the user saw the lock work. Never the note's text |
+| `onboarding_rating_answered` | `answer` (`yes` · `not_really` · `not_now`) | the first run's rating ask (P3-22) was answered, once per first run: "yes" goes on to the App Store request (the same `review_prompt_requested`, with `trigger: first_lock`), "not_really" to a note to the developer by mail, and "not_now" is "Not now" or the sheet swiped away before an answer. It comes at the lock check: the app had verified that a shield was up for the first item, and the user then tapped the step's button. Nothing shows whether they tried a blocked app. Never the note's text |
+| `onboarding_rating_outcome` | `outcome` (`rated` · `not_now` · `closed` · `request_failed`) | how the step after a "yes" to that ask ended (from 1.3 on), once per first run: `rated` the user tapped "Rate on the App Store" and iOS took the request (`review_prompt_requested` goes with it; whether iOS showed its prompt is never known), `request_failed` they tapped it and no request was made (no active window, or this version was already asked), `not_now` they tapped "Not now", `closed` they swiped the sheet away. Its own event, because `onboarding_rating_answered` is sent at the first answer and keeps its meaning. After "not_really" or "not_now" there is none |
 | `weekly_report_viewed` | `trigger` (`day7` · `user`), `attempts`, `offer` | the native weekly report appeared (P2-06b), each time it appears |
 | `billing_issue_viewed` | `state` (`grace` · `lapsed`) | Settings' billing banner appeared (a renewal payment failed), once per app session (#137) |
 | `billing_issue_fix_tapped` | `state` (`grace` · `lapsed`) | the banner's "Update Payment" was tapped, before Apple's payment page opens (#137) |
@@ -368,9 +369,13 @@ below describe the web SDK; this is where the client differs:
   `Tablet` or `Desktop`), `country` (the two-letter region set in the
   device's settings, not a location: PostHog is still told not to derive one
   from the IP), `$timezone`,
-  `$lib` and `$lib_version` (the client's name and version), `$insert_id` (so a
-  resent event is not counted twice), `$is_identified`, `$geoip_disable` (always
+  `$lib` and `$lib_version` (the client's name and version), `$insert_id`, `$is_identified`, `$geoip_disable` (always
   `true`), and while the install is anonymous `$process_person_profile: false`.
+  Beside the properties, each event has a top-level `uuid`, the same value as
+  its `$insert_id` and kept when the request is sent again. PostHog drops a
+  repeated event by that `uuid`; until 1.3 the client sent `$insert_id` alone,
+  which does not do it, so a request PostHog had stored without answering could
+  be counted twice.
   On `$identify` only: `$anon_distinct_id`. Every `app_open` is followed by a
   `$screen` event with `$screen_name: app` and the same app properties (PostHog
   only, not Aptabase): PostHog's product analytics overview counts page and
@@ -785,10 +790,11 @@ Onboarding step positions are one-based and stable when a screen is skipped.
 | 25 |  |  | `first_item` | |  |
 | 26 |  |  | `try_now` | |  |
 
-- P3-24 turned `questions` into three pages (no new step views; the screen time is a range, the occupation a pick from a list, both saved in their old fields) and added `sleep` (the nightly sleep lock, `sleep_lock_changed` with `source: onboarding`) and `uninstall_lock` ("Prevent uninstall while blocking", `uninstall_lock_changed`) after `first_lock_check`, before `notifications`. Both are first-run steps with no Back, passed over without a step view when nothing can be locked (a Mac, no access or no apps) or the setting is already on. They are numbered 14 and 15, after `widget`, so the positions before them stay comparable; funnels order the run by name. A first run on a device that can block cannot leave `screen_time_permission` or `first_item` without Screen Time access and chosen apps.
+- P3-24 turned `questions` into three pages (no new step views; the screen time is a range, the occupation a pick from a list, both saved in their old fields) and added `sleep` (the nightly sleep lock, `sleep_lock_changed` with `source: onboarding`) and `uninstall_lock` ("Prevent uninstall while blocking", `uninstall_lock_changed`) after `first_lock_check`, before `notifications`. Both are first-run steps with no Back, passed over without a step view when nothing can be locked (a Mac, no access or no apps) or the setting is already on. They are numbered 14 and 15, after `widget`, so the positions before them stay comparable; funnels order the run by name. A first run on a device that can block asks for Screen Time access and chosen apps on `screen_time_permission` and `first_item`; after a refusal, or when iOS has not answered within 45 seconds, it can go on without blocking.
 - P3-22 rebuilt the flow in Opal 3.145's onboarding structure, twelve screens, and moved the model and the screens into `TaskLockKit` (`OnboardingFlow`, `OnboardingModel`, `OnboardingScreens`): the questions in order are `welcome` (the tagline types itself), `get_done` (what you would like to get done), `questions` (three on one screen: the tasks left unfinished in a week, the screen time estimate, the occupation), `projection` (the time you could win back this year: a tenth of the estimate, as days), `attribution`, `screen_time_permission`; then (first runs only) `paywall`, now right after Screen Time access and before anything is set up (Ali: "as Opal does it", 2026-12-20), `how_it_works`, `first_item` (the first locking task, with the picker; `app_selection` is sent when the picker opens), `first_lock_check` (the user tries a blocked app), `notifications` and `widget`. `get_done`, `questions`, `first_lock_check` and `widget` are names since P3-22 (the last was P3-12's); `install_reason`, `age`, `screen_time_estimate`, `building`, `good_news`, `saving`, `commitment` and `facts` left the onboarding. A replay has no paywall, no lock check, no reminders and no widget, and ends after the apps. `projection` is not shown without an estimate. The answers add no properties; the goal, the unfinished count and the occupation stay on the device. The rating ask after the lock check is `onboarding_rating_answered`.
-- Since P3-22 a first run saves its screen (`tl_onboarding_progress`) and returns there after a kill: the first step view after that carries `resumed: true`. It never returns to the paywall (it goes on from `how_it_works`) or to the lock check (from `notifications`).
+- Since P3-22 a first run saves its screen (`tl_onboarding_progress`) and returns there after a kill: the first step view after that carries `resumed: true`. It never returns to the paywall (it goes on from `how_it_works`) or to the lock check (from `sleep`; from `notifications` until 1.2).
 - P3-16 gave the flow the other app's structure: 17 steps, one question or idea each, no reply lines. Access is asked early (`screen_time_permission`, which can be passed); `app_selection` is the old `setup` (the picker, and access when still missing), renamed so funnels do not mix the two. `saving` (what the app gives back) and `paywall` are new. `paywall` and `notifications` are first-run steps with no Back; `paywall` is passed over without a step view for a subscriber or before the store has answered, and its cover is the paywall with `source: onboarding`, `trigger: proactive`, now in the middle of the flow instead of after it. `distractions`, `priority`, `identity`, `goal`, `personal_plan`, `screen_time_intro`, `block_wizard`, `sleep`, `streaks`, `milestone`, `widget` and `try_now` are gone from the onboarding (their features stay in the app); a first run now always ends with `try_now: unavailable`.
+- Since 1.3 `paywall` is also passed over, without a step view, right after the user refused Screen Time access (`screen_time_auth_denied`); a Mac, a device where access is out of reach and access given afterwards keep it.
 - P3-12 (the opening structure) moved the older native steps' positions; their names are unchanged. The native `welcome` is a new opening screen, not React's `welcome`: compare across versions by `name` together with `build`.
 - `building` moves on by itself after a few seconds; Back from `personal_plan` passes over it. `notifications` is a first-run step only, and is passed over without a step view when reminders are already on or iOS has them turned off. Its answer is `notification_permission_result` with `source: onboarding`. The steps after `setup` (`block_wizard` to `widget`) are first-run steps only and have no Back; `block_wizard` and `sleep` are passed over without a step view after Set up later, since they need chosen apps. Each wizard's block is a `scheduled_block_changed` (`action: added`). The opening's restore link sends `restore_started`, then `restore_completed` or `restore_failed` as the paywall's does.
 
@@ -810,15 +816,22 @@ Paywall properties (P1-12, `src/lib/paywallTiming.ts`):
   earlier builds also has `habit` (now `stats` with `item_type: habit`).
 - `trigger`: `limit` (stopped at a free limit) · `user` (a deliberate tap on
   an upgrade control) · `proactive` (offered by the app).
+- For an hour after the onboarding's offer closes, a request with `trigger: proactive` is held back whatever its source.
 - `throttled`: how many requests from this source were held back since its
   last view (per-trigger throttle).
-- `session_views`: paywall views earlier in this session, any source.
+- `session_views`: paywalls that appeared earlier in this app session, any
+  source. A session here is the life of the app's process: coming back from the
+  background goes on counting, a cold start begins at 0. From 1.3 on it is
+  counted in one place, when a paywall appears (`PaywallSessionViews`), so the
+  onboarding's and the weekly report's paywalls count and carry it too; before,
+  theirs always read 0 and raised no other paywall's count, so compare it
+  across versions with care.
 - A first-unlock paywall whose cover the app could not present (another
-  cover was up) is no view: its counted view and the held-back count it
-  cleared are given back (`TasksPaywallThrottle.uncount`, #100), so the next
-  allowed `first_unlock` paywall reports both `throttled` and `session_views`
-  as if the refused one had never been asked for. The tabs' own asks do not
-  give theirs back (`docs/qa/regression.md`, Known gaps).
+  cover was up) is no view: it never raises `session_views`, whatever its
+  source, and the held-back count a refused `first_unlock` ask cleared is given
+  back (`TasksPaywallThrottle.uncount`, #100), so the next allowed one reports
+  `throttled` as if the refused one had never been asked for. The tabs' own
+  asks do not give theirs back (`docs/qa/regression.md`, Known gaps).
 - `item_type`: `daily` · `habit`, for `source = stats`.
 
 `user_set` is `false` only for a default the user didn't touch: on
@@ -857,7 +870,7 @@ Reading `first_shield_applied` across versions:
 | --- | --- | --- |
 | `notification_permission_result` | `result` (`granted`/`denied`/`prompt`/`error`), `prior` (permission before asking), `source` (`prompt`/`settings`/`today`, the one-time suggestion on Today since 1.3/`trial_reminder`, the paywall's reminder ask since P2-05b; `onboarding`, the first run's reminders step) | reminders were turned on, or the native paywall asked for its day-5 trial reminder, and iOS answered. Only `prior = prompt` means the system dialog was shown; with any other `prior` iOS answered without asking |
 | `focus_started` | `duration_min` (`25`/`50`/`90`; `30`/`45`/`60` for the first run's lock), `source` (`try_now` for that lock, absent otherwise) | a focus session is started |
-| `focus_ended` | `reason` (`cancelled`/`start_failed`/`completed`), `duration_min`; `elapsed` (time-in-foreground buckets) when cancelled or failed | the session is cancelled, native refused to start it (no focus apps chosen), or it ran its full length (reported when it ends with the app open, otherwise at the next launch; only for sessions started by 1.1 or later) |
+| `focus_ended` | `reason` (`cancelled`/`start_failed`/`completed`), `duration_min`; `elapsed` (time-in-foreground buckets) when cancelled or failed | the session is cancelled, native refused to start it (no focus apps chosen or, since 1.3, iOS has no schedule left to end it with), or it ran its full length (reported when it ends with the app open, otherwise at the next launch; only for sessions started by 1.1 or later) |
 | `scheduled_block_changed` | `action` (`added`/`edited`/`enabled`/`disabled`/`deleted`; `snoozed`/`unsnoozed` since P3-20, a block put on a break or brought back), `blocks` (`0`/`1`/`2`/`3+`, after the change) | a scheduled block is changed |
 | `strict_mode_changed` | `enabled` | Strict Mode is switched on or off |
 | `emergency_pass_used` | `strict_mode` (armed at the time) | the day's Emergency Pass is used |
