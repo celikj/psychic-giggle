@@ -1,1 +1,1 @@
-habitude,routine,productivité,blocage,distraction,détox,série,ménage,téléphone,limite,liste
+habitude,routine,productivité,blocage,distraction,détox,série,ménage,téléphone,concentration
