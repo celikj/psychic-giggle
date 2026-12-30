@@ -95,7 +95,7 @@ public final class PreRatingModel {
 
     public func sendFeedback() {
         guard step == .feedback, canSend else { return }
-        let subject = String(localized: "prerating.mail.subject", defaultValue: "Feedback on \(appName)")
+        let subject = PreRatingText.mailSubject(appName)
         if let url = PreRatingRules.mailURL(to: supportEmail, subject: subject, body: PreRatingRules.mailBody(feedback: feedback, rating: rating, version: version)) {
             openURL(url)
         }

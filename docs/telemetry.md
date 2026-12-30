@@ -198,6 +198,10 @@ an edge breaks a dashboard's history, so add a new property instead.
 | `prerating_dismissed` | `step` (`rating` · `feedback` · `thanks_rating` · `thanks_comment`), `rating` (when one was chosen) | the rating sheet was closed (swiped down, or "Not now") before it was finished. A sheet finished (feedback sent, the App Store request made and the last step closed) sends nothing more |
 | `onboarding_rating_answered` | `answer` (`yes` · `not_really` · `not_now`) | the first run's rating ask (P3-22) was answered, once per first run: "yes" goes on to the App Store request (the same `review_prompt_requested`, with `trigger: first_lock`), "not_really" to a note to the developer by mail, and "not_now" is "Not now" or the sheet swiped away before an answer. It comes at the lock check: the app had verified that a shield was up for the first item, and the user then tapped the step's button. Nothing shows whether they tried a blocked app. Never the note's text |
 | `onboarding_rating_outcome` | `outcome` (`rated` · `not_now` · `closed` · `request_failed`) | how the step after a "yes" to that ask ended (from 1.3 on), once per first run: `rated` the user tapped "Rate on the App Store" and iOS took the request (`review_prompt_requested` goes with it; whether iOS showed its prompt is never known), `request_failed` they tapped it and no request was made (no active window, or this version was already asked), `not_now` they tapped "Not now", `closed` they swiped the sheet away. Its own event, because `onboarding_rating_answered` is sent at the first answer and keeps its meaning. After "not_really" or "not_now" there is none |
+| `feedback_prompt_viewed` | `prompt` | the feedback question appeared, once per install and `prompt` id. See [Feedback prompt and push](#feedback-prompt-and-push) |
+| `feedback_prompt_answered` | `prompt`, `answer` (`works_well` · `hard_to_use` · `not_blocking` · `missing_feature` · `other`) | one of the fixed answers was tapped. Never the note's text |
+| `feedback_prompt_dismissed` | `prompt` | the question was closed without an answer |
+| `push_opened` | none | a notification sent by PostHog (not a local reminder) was tapped |
 | `weekly_report_viewed` | `trigger` (`day7` · `user`), `attempts`, `offer` | the native weekly report appeared (P2-06b), each time it appears |
 | `billing_issue_viewed` | `state` (`grace` · `lapsed`) | Settings' billing banner appeared (a renewal payment failed), once per app session (#137) |
 | `billing_issue_fix_tapped` | `state` (`grace` · `lapsed`) | the banner's "Update Payment" was tapped, before Apple's payment page opens (#137) |
@@ -347,6 +351,43 @@ every name and prop in this document applies to both. What PostHog adds is a
 stable per-install identity, so funnels across days and retention can be
 read per person, which Aptabase's daily-rotating anonymous id can't do.
 
+### Feedback prompt and push
+
+Ali picks people by hand in PostHog's static cohort `Feedback targets`. One
+list serves both channels.
+
+- **In the app.** The flag `feedback-prompt` targets the cohort.
+  `FeedbackPresenter` asks PostHog's `/flags` for this one flag once per opening
+  of the app, 3 seconds after it comes to the front. Every install asks, chosen
+  or not, because only PostHog knows the cohort. A question that can't be shown
+  yet waits in memory; the next opening asks again, and its answer replaces the
+  waiting question, so switching the flag off withdraws it. The flag's
+  payload is `{"id": "feedback-1", "text": {"en": {"title": "", "body": ""}}}`,
+  with one entry per language; a missing language falls back to `en`, and a
+  missing text to the app's own. Each `id` (lower case letters, digits and `-`)
+  shows once per install, so a new round needs a new `id`.
+- **When it appears** (`FeedbackMoment`). When the screen has not been touched
+  for 4 seconds, no form or text field is in use, nothing else is open (sheet,
+  scanner, paywall, celebration, Undo) and the first run is finished. Never while
+  apps are locked, a focus session runs or an emergency pass is counting down,
+  and not within 10 minutes of a paywall, a report or another question, the same
+  quiet time the rating sheet keeps. A pause was chosen over the moment after an
+  unlock: that one belongs to the rating sheet, and people whose lock never works
+  would never be asked. Touches are only watched while a question is waiting.
+  Someone who has just tapped a PostHog notification came to answer, so for them
+  the lock and the 10 minutes don't count, and one untouched second is enough.
+- **Push.** The APNs token goes to PostHog's `/api/push_subscriptions/` under the
+  same distinct_id, only while notifications are allowed. It is checked once per
+  opening: removed after notifications are turned off, and sent again weekly. A
+  token PostHog refuses is held back for a day (`tasklock.messaging.refused` in
+  `UserDefaults`); a request that got no answer, a 429 or a 5xx is tried again at
+  the next opening. The app never asks for the permission because of this.
+  PostHog keeps a token only if an APNs channel for `com.celikj.tasklock`
+  (Production) is already connected.
+- **The note** goes through the mail app, as the rating sheet's does: rule 5
+  keeps typed text out of telemetry.
+- Neither runs in a Debug build, which has no PostHog person. Use TestFlight.
+
 ### Setup
 
 **Since P2-08b, on a device PostHog gets its events from `PostHogClient`**
@@ -426,11 +467,17 @@ Aptabase: **filter `distribution = appstore`** for customers.
 
 **What is switched off**: autocapture (clicks, inputs, DOM text), rage and
 dead clicks, pageviews and page leaves, session recording, surveys, product
-tours, heatmaps, web experiments, exception and performance capture, feature
-flags and remote config (so nothing is fetched besides event batches, and
-nothing can be switched on from the project settings), and loading any
-script from PostHog. Text and attributes are masked should anything read the
-page.
+tours, heatmaps, web experiments, exception and performance capture, remote
+config, and loading any script from PostHog. Text and attributes are masked
+should anything read the page. Nothing here can be switched on from the
+project settings.
+
+**What is fetched**: one thing. Since the feedback prompt, the app reads the
+single feature flag `feedback-prompt`, once per opening (see
+[Feedback prompt and push](#feedback-prompt-and-push)). The request carries the
+project key, the distinct_id and `geoip_disable`, and the answer can only decide
+whether that question is shown and with which words. No other flag is asked for,
+and no flag changes what the app collects.
 
 **The allowlist (`before_send`)** is what guarantees what leaves the device.
 The SDK's `property_denylist` only covers event properties, but posthog-js
