@@ -882,7 +882,7 @@ Reading `first_shield_applied` across versions:
 | --- | --- | --- |
 | `sync_enabled` | none | the user turned the iCloud Sync switch on in Settings (Backup & Data) |
 | `sync_disabled` | none | the user turned it off there. A "Reset app data" or an iCloud data deletion in iOS Settings also turns sync off on the device, and sends nothing |
-| `sync_error` | `kind` (`quota` / `account` / `zone` / `write` / `other`) | a sync failure, once per kind per app session (`CloudSync.trackError`): `quota` iCloud is full, `account` no usable iCloud account, `zone` the record zone was missing, `write` the stored list could not be written (not a list), `other` any other CloudKit error. Never the error's message, a record, an item or a count |
+| `sync_error` | `kind` (`quota` / `account` / `zone` / `write` / `other`), `code` (from 1.3 on; absent for `write`) | a sync failure, once per kind and code per app session (`CloudSync.trackError`): `quota` iCloud is full, `account` no usable iCloud account, `zone` the record zone was missing, `write` the stored list could not be written (not a list), `other` any other CloudKit error. `code` is the number of the `CKError.Code`: `12` (`invalidArguments`) on every install that has items means the record type or a field is missing in CloudKit's Production schema. From 1.3 on, the network and busy errors CKSyncEngine retries by itself are not sent. Never the error's message, a record, an item or a count |
 
 The sync carries the user's items through the user's own iCloud private
 database; none of it reaches telemetry. Sync is on by default, so these
