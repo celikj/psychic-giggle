@@ -305,6 +305,7 @@ private func reminderLabel(_ message: ReminderMessage) -> String {
     switch message {
     case .lead: return "lead"
     case .eveningNudge: return "evening"
+    case .nextEvening: return "next evening"
     case .emergencyPassEnded: return "pass"
     case .scheduleSoon: return "schedule soon"
     case .scheduleStarted: return "schedule started"
@@ -401,14 +402,15 @@ final class ReminderSchedulerTests: XCTestCase {
         XCTAssertNotNil(center.pending["abc"])
         let hash = ReminderRules.hashId("d1")
         let leads = (0...6).map { "\(hash * 10 + $0)" }
-        XCTAssertEqual(pending.map(\.identifier), leads + [ReminderRules.eveningNudgeId])
-        XCTAssertEqual(scheduler.pending.map(\.identifier), leads + [ReminderRules.eveningNudgeId])
-        XCTAssertEqual(center.added.map(\.content.title), Array(repeating: "lead", count: 7) + ["evening"])
-        XCTAssertEqual(center.added.map(\.identifier), leads + [ReminderRules.eveningNudgeId])
-        for (shifted, request) in zip(0..., pending) where request.message != .eveningNudge {
+        XCTAssertEqual(pending.map(\.identifier), leads + [ReminderRules.eveningNudgeId, ReminderRules.nextEveningId])
+        XCTAssertEqual(scheduler.pending.map(\.identifier), leads + [ReminderRules.eveningNudgeId, ReminderRules.nextEveningId])
+        XCTAssertEqual(center.added.map(\.content.title), Array(repeating: "lead", count: 7) + ["evening", "next evening"])
+        XCTAssertEqual(center.added.map(\.identifier), leads + [ReminderRules.eveningNudgeId, ReminderRules.nextEveningId])
+        for (shifted, request) in zip(0..., pending) where ![.eveningNudge, .nextEvening].contains(request.message) {
             XCTAssertEqual(request.trigger, .weekly(weekday: shifted + 1, hour: 8, minute: 45))
         }
-        XCTAssertEqual(pending.last?.trigger, .at(clock.now.addingTimeInterval(3600)))
+        XCTAssertEqual(pending.dropLast().last?.trigger, .at(clock.now.addingTimeInterval(3600)))
+        XCTAssertEqual(pending.last?.trigger, .at(clock.now.addingTimeInterval(25 * 3600)))
         XCTAssertEqual(scheduler.permission, .granted)
         XCTAssertTrue(sink.events.isEmpty, "a sync sends nothing")
     }
@@ -443,7 +445,7 @@ final class ReminderSchedulerTests: XCTestCase {
         _ = await scheduler.sync()
         XCTAssertEqual(center.cancels.count, 2)
         XCTAssertEqual(Set(center.cancels[1]), ids)
-        XCTAssertEqual(center.added.count, 16)
+        XCTAssertEqual(center.added.count, 18)
         XCTAssertEqual(Set(center.pending.keys), ids, "the same identifiers replace the same slots: no duplicates pile up")
     }
 
@@ -471,7 +473,7 @@ final class ReminderSchedulerTests: XCTestCase {
         center.status = .granted
         try store.setText(#"[{"id":"t1","title":"T","completed":false,"date":"2026-12-07","priority":"medium","isLocking":true}]"#, forKey: StoredKey.tasks.rawKey, origin: .web)
         var pending = await scheduler.sync()
-        XCTAssertEqual(pending.map(\.identifier), [ReminderRules.eveningNudgeId])
+        XCTAssertEqual(pending.map(\.identifier), [ReminderRules.eveningNudgeId, ReminderRules.nextEveningId])
         try store.setText(#"[{"id":"t1","title":"T","completed":true,"date":"2026-12-07","priority":"medium","isLocking":true}]"#, forKey: StoredKey.tasks.rawKey, origin: .web)
         pending = await scheduler.sync()
         XCTAssertTrue(pending.isEmpty)
@@ -504,10 +506,51 @@ final class ReminderSchedulerTests: XCTestCase {
         XCTAssertFalse(pending.contains { $0.identifier == ReminderRules.eveningNudgeId }, "done before the evening")
         try store.setText(routine(time: "09:00"), forKey: StoredKey.dailies.rawKey, origin: .web)
         pending = await scheduler.sync()
-        XCTAssertEqual(pending.last?.trigger, .at(clock.now.addingTimeInterval(12 * 3600)))
+        XCTAssertEqual(pending.first { $0.identifier == ReminderRules.eveningNudgeId }?.trigger, .at(clock.now.addingTimeInterval(12 * 3600)))
         setClock(20)
         pending = await scheduler.sync()
         XCTAssertFalse(pending.contains { $0.identifier == ReminderRules.eveningNudgeId }, "the hour has passed")
+    }
+
+    private func toDo(_ date: String, completed: Bool = false, locking: Bool = true) -> String {
+        #"[{"id":"t1","title":"T","completed":\#(completed),"date":"\#(date)","priority":"medium","isLocking":\#(locking)}]"#
+    }
+
+    func testOneNeutralNoteWaitsForTheNextEveningAndGoesWithTheLock() async throws {
+        setClock(21)
+        try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
+        center.status = .granted
+        let cases = [
+            ("2026-12-07", false, true, true), ("2026-12-08", false, true, true), ("2026-12-09", false, true, false),
+            ("2026-12-07", true, true, false), ("2026-12-08", true, true, false), ("2026-12-07", false, false, false),
+        ]
+        for (date, completed, locking, noted) in cases {
+            try store.setText(toDo(date, completed: completed, locking: locking), forKey: StoredKey.tasks.rawKey, origin: .web)
+            let pending = await scheduler.sync()
+            XCTAssertEqual(pending.map(\.identifier), noted ? [ReminderRules.nextEveningId] : [], "\(date) \(completed) \(locking)")
+            XCTAssertEqual(Set(center.pending.keys), noted ? [ReminderRules.nextEveningId] : [], "\(date) \(completed) \(locking)")
+        }
+        try store.setText(toDo("2026-12-07"), forKey: StoredKey.tasks.rawKey, origin: .web)
+        var pending = await scheduler.sync()
+        XCTAssertEqual(pending.first?.trigger, .at(clock.now.addingTimeInterval(23 * 3600)))
+        try NotificationPreferences.write(NotificationPreferences.read(in: store).setting(.routines, on: false), in: store)
+        pending = await scheduler.sync()
+        XCTAssertTrue(pending.isEmpty, "the kind is off")
+    }
+
+    func testAChangedRoutineTakesTheNextEveningsNoteAway() async throws {
+        setClock(21)
+        try store.setText("true", forKey: StoredKey.notificationsEnabled.rawKey, origin: .web)
+        center.status = .granted
+        for (days, time, noted) in [("1,2", "09:00", true), ("1", "09:00", false), ("2", "20:30", false), ("2", "20:00", true)] {
+            try store.setText(#"[{"id":"d1","title":"Read","emoji":"📖","targetDays":[\#(days)],"time":"\#(time)","isLocking":true,"completedDates":["2026-12-07"]}]"#, forKey: StoredKey.dailies.rawKey, origin: .web)
+            let pending = await scheduler.sync()
+            XCTAssertEqual(pending.contains { $0.identifier == ReminderRules.nextEveningId }, noted, "\(days) \(time)")
+        }
+        try store.setText("[]", forKey: StoredKey.dailies.rawKey, origin: .web)
+        let pending = await scheduler.sync()
+        XCTAssertTrue(pending.isEmpty)
+        XCTAssertTrue(center.pending.isEmpty)
     }
 
     func testTheNotificationsPageTurnsKindsOnAndOff() async throws {
@@ -533,10 +576,10 @@ final class ReminderSchedulerTests: XCTestCase {
         center.status = .granted
         center.refuseNext = true
         let pending = await scheduler.sync()
-        XCTAssertEqual(pending.count, 7, "the first request was refused, the rest went on")
-        XCTAssertEqual(scheduler.pending.count, 7)
-        _ = await scheduler.sync()
+        XCTAssertEqual(pending.count, 8, "the first request was refused, the rest went on")
         XCTAssertEqual(scheduler.pending.count, 8)
+        _ = await scheduler.sync()
+        XCTAssertEqual(scheduler.pending.count, 9)
     }
 
     func testTheStartReadsThePermissionAndEveryChangeOfAKeyThePlanReadsSyncs() async throws {
@@ -551,8 +594,8 @@ final class ReminderSchedulerTests: XCTestCase {
         XCTAssertEqual(center.reads, 2)
         center.status = .granted
         try store.setText(Self.daily, forKey: StoredKey.dailies.rawKey, origin: .web)
-        await waitUntil { self.scheduler.pending.count == 8 }
-        XCTAssertEqual(scheduler.pending.count, 8)
+        await waitUntil { self.scheduler.pending.count == 9 }
+        XCTAssertEqual(scheduler.pending.count, 9)
         try store.setText("true", forKey: StoredKey.strict.rawKey, origin: .web)
         let before = center.reads
         for _ in 0..<50 { await Task.yield() }

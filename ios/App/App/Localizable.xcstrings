@@ -10746,6 +10746,76 @@
         }
       }
     },
+    "reminder.next_evening.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anything left for today?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bugüne kalan bir şey var mı?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist für heute noch etwas offen?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Queda algo para hoy?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il reste quelque chose pour aujourd’hui ?"
+          }
+        }
+      }
+    },
+    "reminder.next_evening.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check off what's done, or add the next thing that unlocks your apps."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitenleri işaretleyin ya da uygulamalarınızı açacak bir sonraki işi ekleyin."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hake ab, was erledigt ist, oder füge das Nächste hinzu, das deine Apps entsperrt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marca lo que ya hiciste o añade lo próximo que desbloquea tus apps."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coche ce qui est fait ou ajoute la prochaine chose qui déverrouille tes apps."
+          }
+        }
+      }
+    },
     "emergency.pass.ended": {
       "extractionState": "manual",
       "localizations": {

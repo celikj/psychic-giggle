@@ -119,9 +119,10 @@ public final class ReminderScheduler {
         let zone = timeZone()
         let tasks = store.list(ToDo.self, for: .tasks)?.items ?? []
         let dailies = store.list(Daily.self, for: .dailies)?.items ?? []
+        let today = TasksFormat.localDay(date, timeZone: zone)
+        let weekday = TasksFormat.weekday(date, timeZone: zone)
         let evening = TaskRules.lockState(
-            tasks: tasks, dailies: dailies,
-            today: TasksFormat.localDay(date, timeZone: zone), weekday: TasksFormat.weekday(date, timeZone: zone),
+            tasks: tasks, dailies: dailies, today: today, weekday: weekday,
             nowMinutes: ReminderRules.eveningNudgeHour * 60
         )
         let plan = ReminderRules.plan(ReminderRules.Input(
@@ -132,7 +133,8 @@ public final class ReminderScheduler {
             schedules: store.list(ScheduledBlock.self, for: .schedules)?.items ?? [],
             focus: store.value(FocusSession.self, for: .focus),
             habits: [],
-            tasks: tasks
+            tasks: tasks,
+            hasOpenLockNextEvening: ReminderRules.hasOpenLockNextEvening(tasks: tasks, dailies: dailies, today: today, weekday: weekday)
         ))
         var added: [ReminderRequest] = []
         for request in plan {

@@ -12,6 +12,8 @@
   "you.ve.got.locking.items.open.tonight": {
     "web": "you.ve.got.locking.items.open.tonight"
   },
+  "reminder.next_evening.title": {"tr": "Bugüne kalan bir şey var mı?", "de": "Ist für heute noch etwas offen?", "es": "¿Queda algo para hoy?", "fr": "Il reste quelque chose pour aujourd’hui ?"},
+  "reminder.next_evening.body": {"tr": "Bitenleri işaretleyin ya da uygulamalarınızı açacak bir sonraki işi ekleyin.", "de": "Hake ab, was erledigt ist, oder füge das Nächste hinzu, das deine Apps entsperrt.", "es": "Marca lo que ya hiciste o añade lo próximo que desbloquea tus apps.", "fr": "Coche ce qui est fait ou ajoute la prochaine chose qui déverrouille tes apps."},
   "emergency.pass.ended": {
     "web": "emergency.pass.ended"
   },
