@@ -806,7 +806,7 @@ Onboarding step positions are one-based and stable when a screen is skipped.
 Paywall properties (P1-12, `src/lib/paywallTiming.ts`):
 
 - `source`: `locking` · `daily` (a free limit) · `settings` (Settings, or a
-  Premium block screen extra) · `header` ("Get Premium" at the top of a tab) · `stats` (the item stats soft upsell) ·
+  Premium block screen extra, or "See Premium" on Block statistics) · `header` ("Get Premium" at the top of a tab) · `stats` (the item stats soft upsell) ·
   `first_unlock` (offered once after the first unlock, D11) · `weekly_report`
   (the native weekly report's offer button, or "See Premium" on its locked
   chart; P2-06b. `proactive` from the day-7 report, `user` from a report
