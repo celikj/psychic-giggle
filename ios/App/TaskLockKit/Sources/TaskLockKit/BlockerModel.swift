@@ -75,10 +75,6 @@ public enum BlockerScreenRules {
         (line: !enabled ? .off : blocking ? .lockedNow : .unlockedAllDone, pill: blocking ? .locked : .unlocked)
     }
 
-    public static func advancedOpenByDefault(strictEnabled: Bool, blockCount: Int) -> Bool {
-        strictEnabled || blockCount > 0
-    }
-
     public static func authProblemKind(last: ScreenTimeAuthResult?, authorization: ScreenTimeAuthorization) -> AuthProblem? {
         if let last, last.outcome != .granted { return .result }
         if authorization == .denied { return .denied }
@@ -141,7 +137,6 @@ public final class BlockerModel {
     public private(set) var weekday: Int
     public private(set) var nowMinutes: Int
     public private(set) var now: Date
-    public private(set) var showAdvanced: Bool
     public private(set) var confirmation: Confirmation?
     public private(set) var alert: Alert?
     public private(set) var lastAuth: ScreenTimeAuthResult?
@@ -211,9 +206,7 @@ public final class BlockerModel {
         weekday = TasksFormat.weekday(date, timeZone: timeZone())
         nowMinutes = TasksFormat.minutesOfDay(date, timeZone: timeZone())
         status = screenTime?.status() ?? .unavailable
-        showAdvanced = false
         readStore()
-        resetAdvanced()
         snooze.apply = { [weak self] action in self?.request(.schedule(action)) }
         snooze.waits = { [weak self] action in self?.passes(.schedule(action)) == false }
         observation = store.observe { [weak self] change in
@@ -246,12 +239,7 @@ public final class BlockerModel {
     }
 
     public func appear() {
-        resetAdvanced()
         checkTheTime()
-    }
-
-    private func resetAdvanced() {
-        showAdvanced = BlockerScreenRules.advancedOpenByDefault(strictEnabled: strictEnabled, blockCount: scheduledBlocks.count)
     }
 
     public func checkTheTime() {
@@ -285,7 +273,6 @@ public final class BlockerModel {
     public func isDone(_ daily: Daily) -> Bool { (daily.completedDates ?? []).contains(today) }
 
     public var todaysTasks: [ToDo] { tasks.filter { $0.date == today } }
-    public var completedToday: Int { todaysTasks.filter(\.completed).count }
 
     public var lockingItems: [BlockerScreenRules.LockingItem] { BlockerScreenRules.lockingItemsToday(tasks: tasks, dailies: dailies, today: today, lock: lock, isDone: isDone) }
     public var progress: BlockerScreenRules.Progress { BlockerScreenRules.lockingProgress(lockingItems) }
@@ -496,11 +483,6 @@ public final class BlockerModel {
 
     private func setStrict(_ value: Bool) {
         if let event = try? BlockerRules.setStrict(value, in: store) { telemetry.track(event) }
-    }
-
-    public func toggleAdvanced() {
-        haptics?.hapticTick()
-        showAdvanced.toggle()
     }
 
     public var activeScheduleIds: [String] { BlockerRules.activeScheduleIds(scheduledBlocks, now: now, timeZone: timeZone()) }

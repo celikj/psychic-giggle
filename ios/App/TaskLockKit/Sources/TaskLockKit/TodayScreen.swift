@@ -10,7 +10,6 @@ public enum TasksText {
     static func count(_ done: Int, _ total: Int) -> String {
         String(localized: "tasks.header.count", defaultValue: "\(done) / \(total) tasks complete")
     }
-    static let stats = String(localized: "tasks.header.stats", defaultValue: "View your stats")
 
     static let nudgeTitle = String(localized: "tasks.nudge.title", defaultValue: "Finish setup to start blocking")
     static let nudgeAllow = String(localized: "tasks.nudge.allow", defaultValue: "Allow Screen Time access on the Blocks tab")
@@ -32,9 +31,6 @@ public enum TasksText {
     static let emptyTitle = String(localized: "tasks.empty.title", defaultValue: "No tasks yet")
     static let emptyBody = String(localized: "tasks.empty.body", defaultValue: "Tap + to add your first task")
 
-    static func reorder(_ title: String) -> String {
-        String(localized: "tasks.row.reorder", defaultValue: "Reorder \"\(title)\"")
-    }
     static func markAsDone(_ title: String) -> String {
         String(localized: "tasks.row.mark_done", defaultValue: "Mark \"\(title)\" as done")
     }
@@ -44,7 +40,6 @@ public enum TasksText {
     static func edit(_ title: String) -> String {
         String(localized: "tasks.row.edit", defaultValue: "Edit \"\(title)\"")
     }
-    static let lock = String(localized: "tasks.row.lock", defaultValue: "Lock")
     static let locking = String(localized: "tasks.row.locking", defaultValue: "Locking")
     static func editTask(_ title: String) -> String {
         String(localized: "tasks.row.edit_button", defaultValue: "Edit task \"\(title)\"")

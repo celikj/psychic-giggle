@@ -2,7 +2,6 @@ import SwiftUI
 
 public enum SettingsText {
     public static let title = String(localized: "profile.title", defaultValue: "Profile")
-    public static let dataOwnership = String(localized: "settings.data.ownership", defaultValue: "Your data, your device")
 
     public static let subscription = String(localized: "subscription", defaultValue: "Subscription")
     public static let active = String(localized: "active.unlimited.locking.tasks.and.routines", defaultValue: "Active: unlimited locking tasks and routines")
@@ -20,12 +19,9 @@ public enum SettingsText {
     public static let updatePayment = String(localized: "settings.billing.update_payment", defaultValue: "Update Payment")
     public static let activePaymentRetry = String(localized: "settings.billing.active_retrying", defaultValue: "Active for now. Apple is retrying the renewal payment.")
 
-    public static let thisWeek = String(localized: "this.week", defaultValue: "This Week")
     public static let weeklyReportOpen = String(localized: "weekly.report.open", defaultValue: "See your weekly report")
-    public static let streakInsurance = String(localized: "streak.insurance", defaultValue: "Streak Insurance")
     public static let streakFreezes = String(localized: "streak.freezes", defaultValue: "Streak Freezes")
     public static let rescues = String(localized: "automatically.rescues.a.missed.day", defaultValue: "Automatically rescues a missed day")
-    public static let remaining = String(localized: "remaining", defaultValue: "Remaining")
 
     public static let blockScreen = String(localized: "block.screen", defaultValue: "Block Screen")
     public static func preview(_ name: String) -> String {
@@ -58,7 +54,6 @@ public enum SettingsText {
         }
     }
 
-    public static let gettingStarted = String(localized: "getting.started", defaultValue: "Getting Started")
     public static let replayTheIntro = String(localized: "replay.the.intro", defaultValue: "Replay the intro")
     public static let seeTheWalkthrough = String(localized: "see.the.welcome.walkthrough.again", defaultValue: "See the welcome walkthrough again")
     public static let notifications = String(localized: "notifications", defaultValue: "Notifications")
@@ -114,8 +109,6 @@ public enum SettingsText {
     }
 
     public static let about = String(localized: "about", defaultValue: "About")
-    public static let staysOnDevice = String(localized: "your.data.stays.on.this.device", defaultValue: "Your data stays on this device")
-    public static let storedOnly = String(localized: "tasks.dailies.habits.and.streaks.are.stored", defaultValue: "Tasks, dailies, and streaks are stored only on your device and are never uploaded. They leave it only when you choose to export a backup.")
     public static func privacyUsage(_ appName: String) -> String {
         String(localized: "privacy.usage.events", defaultValue: "To improve \(appName), the app sends usage events (like “a task was completed”) with a random ID for this install. They never include what you type, which apps you block, or your name or email.")
     }
