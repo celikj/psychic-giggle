@@ -7,7 +7,7 @@
   "apps.lock.again.at": { "web": "apps.lock.again.at" },
   "great.job.your.apps.are.open": { "web": "great.job.your.apps.are.open" },
   "no.locking.items.today.add.a.locking": { "web": "no.locking.items.today.add.a.locking" },
-  "progress.toward.unlock": { "web": "progress.toward.unlock" },
+  "progress.toward.unlock": { "tr": "Kilidin açılmasına doğru ilerleme", "de": "Fortschritt bis zur Freigabe", "es": "Progreso para desbloquear", "fr": "Progression vers le déblocage" },
   "emergency.pass.active.apps.lock.again.in": { "web": "emergency.pass.active.apps.lock.again.in" },
   "emergency.pass.used.today.back.tomorrow": { "web": "emergency.pass.used.today.back.tomorrow" },
   "emergency.pass.daily": { "web": "emergency.pass.daily" },

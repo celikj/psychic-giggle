@@ -621,6 +621,28 @@ final class TasksModelTests: XCTestCase {
         XCTAssertEqual(model.tasks.first { $0.title == "Then" }?.isLocking, true)
     }
 
+    func testFinishingTheOpenLockingToDoFreesItsPlaceForAnotherOnTheSameDay() throws {
+        try seed([task("one", date: today, locking: true)])
+        let model = makeModel()
+
+        model.toggle(model.tasks[0])
+        XCTAssertEqual(model.tasks.first?.completed, true)
+
+        model.startAdding()
+        model.setEditorTitle("Second")
+        model.toggleEditorLocking()
+        XCTAssertFalse(model.atLockingLimit)
+        model.submitEditor()
+        XCTAssertEqual(paywall.requests, [])
+        XCTAssertEqual(model.tasks.first { $0.title == "Second" }?.isLocking, true)
+
+        model.startAdding()
+        model.setEditorTitle("Third")
+        model.toggleEditorLocking()
+        XCTAssertTrue(model.atLockingLimit)
+        model.cancelEditing()
+    }
+
     func testAPremiumUserIsNeverOverTheLimit() throws {
         premium = true
         try seed([task("one", date: today, locking: true), task("two", date: today, locking: true)])

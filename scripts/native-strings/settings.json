@@ -366,7 +366,7 @@
     "fr": "Le pass d’urgence se termine dans {minutes} min"
   },
   "reminder.pass.soon_body": {
-    "tr": "Ardından uygulamalarınız, kilitli öğeleriniz bitene kadar yeniden kilitlenir.",
+    "tr": "Ardından uygulamalarınız, kilitleyen öğeleriniz bitene kadar yeniden kilitlenir.",
     "de": "Danach sind deine Apps wieder gesperrt, bis deine sperrenden Aufgaben erledigt sind.",
     "es": "Después tus apps se bloquean de nuevo hasta que termines tus tareas de bloqueo.",
     "fr": "Ensuite, tes apps se verrouillent à nouveau jusqu’à ce que tes tâches de verrouillage soient faites."

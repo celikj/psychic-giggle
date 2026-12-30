@@ -2113,25 +2113,25 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "kilitleme"
+            "value": "Kilitleyen"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "die App-Sperre"
+            "value": "Mit App-Sperre"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "el bloqueo"
+            "value": "Con bloqueo"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "le blocage"
+            "value": "Avec blocage"
           }
         }
       }
@@ -3123,6 +3123,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@, %2$lld locking items left"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld kilitleyen öğe kaldı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, offene Einträge mit App-Sperre: %2$lld"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, elementos con bloqueo pendientes: %2$lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, éléments avec blocage restants : %2$lld"
+          }
+        }
+      }
+    },
+    "shell.blocker.badge_one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@, %2$lld locking item left"
           }
         },
         "tr": {
@@ -5333,7 +5368,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seri koruması kullanıldı. Bu ay %1$@."
+            "value": "Seri koruması kullanıldı, %1$@."
           }
         },
         "de": {
@@ -5345,13 +5380,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una protección mantuvo tu racha: %1$@."
+            "value": "Una protección mantuvo tu racha (%1$@)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Une protection a sauvé ta série. Il te reste : %1$@."
+            "value": "Une protection a sauvé ta série (%1$@)."
           }
         }
       }
@@ -5403,7 +5438,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld seri koruması kullanıldı. Kalan: %2$@."
+            "value": "%1$lld seri koruması kullanıldı, %2$@."
           }
         },
         "de": {
@@ -5415,13 +5450,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se usaron %1$lld protecciones: %2$@."
+            "value": "Se usaron %1$lld protecciones (%2$@)."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$lld protections ont été utilisées. Il te reste : %2$@."
+            "value": "%1$lld protections ont été utilisées (%2$@)."
           }
         }
       }
@@ -7468,7 +7503,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bugüne kadar: yaklaşık %1$@ kez"
+            "value": "Bugün şu ana kadar: yaklaşık %1$@ kez"
           }
         },
         "de": {
@@ -7503,7 +7538,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bugüne kadar: yaklaşık %1$@ kez"
+            "value": "Bugün şu ana kadar: yaklaşık %1$@ kez"
           }
         },
         "de": {
@@ -8238,7 +8273,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kilidin açılmasına kalan ilerleme"
+            "value": "Kilidin açılmasına doğru ilerleme"
           }
         },
         "de": {
@@ -17653,7 +17688,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ardından uygulamalarınız, kilitli öğeleriniz bitene kadar yeniden kilitlenir."
+            "value": "Ardından uygulamalarınız, kilitleyen öğeleriniz bitene kadar yeniden kilitlenir."
           }
         },
         "de": {
@@ -27278,7 +27313,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Düzenle'e, ardından Widget Ekle'ye dokunun"
+            "value": "Düzenle'ye, ardından Widget Ekle'ye dokunun"
           }
         },
         "de": {
@@ -27447,31 +27482,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The free plan locks with one task a day and one daily. Premium has no limit."
+            "value": "The free plan locks with one open task per day and one daily. Premium has no limit."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ücretsiz planda günde bir görev ve bir günlük görev kilitler. Premium'da sınır yok."
+            "value": "Ücretsiz planda günde bir açık görev ve bir günlük görev kilitler. Premium'da sınır yok."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im kostenlosen Plan sperren eine Aufgabe am Tag und eine tägliche Aufgabe. Premium hat kein Limit."
+            "value": "Im kostenlosen Plan sperren eine offene Aufgabe pro Tag und eine tägliche Aufgabe. Premium hat kein Limit."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El plan gratis bloquea con una tarea al día y una diaria. Premium no tiene límite."
+            "value": "El plan gratis bloquea con una tarea pendiente al día y una diaria. Premium no tiene límite."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’offre gratuite bloque avec une tâche par jour et une quotidienne. Premium est sans limite."
+            "value": "L’offre gratuite bloque avec une tâche en attente par jour et une quotidienne. Premium est sans limite."
           }
         }
       }
@@ -32213,7 +32248,7 @@
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "kez Peek sizi bu hafta durdurdu"
+            "value": "Peek’in sizi bu hafta durdurma sayısı"
           }
         },
         "de": {
@@ -32226,6 +32261,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "veces te frenó Peek esta semana"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fois où Peek t’a arrêté cette semaine"
+          }
+        }
+      }
+    },
+    "tabs.progress.held_back_one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "time Peek held you back this week"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peek’in sizi bu hafta durdurma sayısı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mal hat Peek dich diese Woche gestoppt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vez te frenó Peek esta semana"
           }
         },
         "fr": {
@@ -33327,31 +33397,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Close the last way out"
+            "value": "Protect Screen Time access"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Son kaçış yolunu kapatın"
+            "value": "Ekran Süresi erişimini koruyun"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Den letzten Ausweg schließen"
+            "value": "Bildschirmzeit-Zugriff schützen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cierra la última salida"
+            "value": "Protege el acceso a Tiempo de uso"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ferme la dernière issue"
+            "value": "Protège l’accès à Temps d’écran"
           }
         }
       }
@@ -33362,31 +33432,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Put a passcode on Screen Time access"
+            "value": "Have iOS ask for a passcode before it is turned off"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ekran Süresi erişimine şifre koyun"
+            "value": "Kapatılmadan önce iOS parola sorsun"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schütze den Bildschirmzeit-Zugriff mit einem Code"
+            "value": "iOS fragt nach einem Code, bevor er ausgeschaltet wird"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pon un código al acceso a Tiempo de uso"
+            "value": "Haz que iOS pida un código antes de desactivarlo"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Protège l’accès à Temps d’écran par un code"
+            "value": "iOS demande un code avant de le désactiver"
           }
         }
       }
@@ -33397,31 +33467,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Turning off Screen Time access in iOS Settings ends every lock. A Screen Time passcode closes that door too."
+            "value": "Turning off Screen Time access in iOS Settings ends every lock. A Screen Time passcode protects that setting, and only that setting."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS Ayarları’ndan Ekran Süresi erişimini kapatmak bütün kilitleri bitirir. Ekran Süresi parolası bu kapıyı da kapatır."
+            "value": "iOS Ayarları’ndan Ekran Süresi erişimini kapatmak bütün kilitleri bitirir. Ekran Süresi parolası bu ayarı korur, yalnızca bu ayarı."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wer in den iOS-Einstellungen den Bildschirmzeit-Zugriff ausschaltet, beendet jede Sperre. Ein Bildschirmzeit-Code schließt auch diese Tür."
+            "value": "Wer in den iOS-Einstellungen den Bildschirmzeit-Zugriff ausschaltet, beendet jede Sperre. Ein Bildschirmzeit-Code schützt diese Einstellung, und nur diese."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Desactivar el acceso a Tiempo de uso en los Ajustes de iOS termina todos los bloqueos. Un código de Tiempo de uso cierra también esa puerta."
+            "value": "Desactivar el acceso a Tiempo de uso en los Ajustes de iOS termina todos los bloqueos. Un código de Tiempo de uso protege ese ajuste, y solo ese."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Désactiver l’accès à Temps d’écran dans les Réglages iOS met fin à tous les blocages. Un code Temps d’écran ferme aussi cette porte."
+            "value": "Désactiver l’accès à Temps d’écran dans les Réglages iOS met fin à tous les blocages. Un code Temps d’écran protège ce réglage, et seulement celui-ci."
           }
         }
       }
