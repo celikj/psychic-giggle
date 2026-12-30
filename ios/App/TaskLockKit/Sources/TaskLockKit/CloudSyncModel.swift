@@ -24,6 +24,11 @@ public enum SyncItemKind: String, CaseIterable, Codable, Sendable {
         self.init(key: key)
     }
 
+    public static func storedItems(_ text: String?) -> [JSONValue]? {
+        guard let text, case .array(let items)? = JSONValue.parse(text) else { return nil }
+        return items
+    }
+
     public func reads(_ value: JSONValue) -> Bool {
         guard case .object = value, let data = try? JSONEncoder().encode(value) else { return false }
         let decoder = JSONDecoder()
@@ -132,8 +137,9 @@ public struct SyncLedger: Codable, Equatable {
         public var pendingSave: Bool
         public var pendingDelete: Bool
         public var systemFields: Data?
+        public var sent: JSONValue?
 
-        public init(kind: SyncItemKind, id: String, base: JSONValue? = nil, baseModifiedAt: Double = 0, local: JSONValue?, localModifiedAt: Double, pendingSave: Bool, pendingDelete: Bool = false, systemFields: Data? = nil) {
+        public init(kind: SyncItemKind, id: String, base: JSONValue? = nil, baseModifiedAt: Double = 0, local: JSONValue?, localModifiedAt: Double, pendingSave: Bool, pendingDelete: Bool = false, systemFields: Data? = nil, sent: JSONValue? = nil) {
             self.kind = kind
             self.id = id
             self.base = base
@@ -143,13 +149,26 @@ public struct SyncLedger: Codable, Equatable {
             self.pendingSave = pendingSave
             self.pendingDelete = pendingDelete
             self.systemFields = systemFields
+            self.sent = sent
         }
     }
 
+    public static let currentVersion = 2
+
+    public private(set) var version: Int?
     public var entries: [String: Entry]
 
     public init(entries: [String: Entry] = [:]) {
+        version = SyncLedger.currentVersion
         self.entries = entries
+    }
+
+    public mutating func upgrade() {
+        guard version == nil else { return }
+        for (name, entry) in entries where entry.base == nil && entry.pendingSave {
+            entries[name]?.sent = entry.local
+        }
+        version = SyncLedger.currentVersion
     }
 }
 
@@ -198,6 +217,22 @@ public struct SyncReconciler: Equatable {
 
     public init(ledger: SyncLedger = SyncLedger()) {
         self.ledger = ledger
+        self.ledger.upgrade()
+    }
+
+    public var hasHistory: Bool {
+        ledger.entries.values.contains { $0.base != nil }
+    }
+
+    public mutating func willSend(_ recordName: String) {
+        guard let entry = ledger.entries[recordName], entry.pendingSave, entry.base == nil else { return }
+        ledger.entries[recordName]?.sent = entry.local
+    }
+
+    public mutating func sendEverythingAgain() {
+        for (name, entry) in ledger.entries where entry.local != nil {
+            ledger.entries[name]?.pendingSave = true
+        }
     }
 
     @discardableResult
@@ -222,11 +257,13 @@ public struct SyncReconciler: Equatable {
             pending.append(.save(name))
         }
         for (name, entry) in ledger.entries where entry.kind == kind && !present.contains(name) && entry.local != nil {
-            if entry.base == nil {
+            guard let known = entry.base ?? entry.sent else {
                 ledger.entries[name] = nil
                 continue
             }
             var deleted = entry
+            deleted.base = known
+            deleted.sent = nil
             deleted.local = nil
             deleted.localModifiedAt = now
             deleted.pendingSave = false
@@ -312,6 +349,7 @@ public struct SyncReconciler: Equatable {
         guard var entry = ledger.entries[recordName] else { return false }
         if entry.pendingSave, entry.local != nil {
             entry.base = nil
+            entry.sent = nil
             entry.systemFields = nil
             ledger.entries[recordName] = entry
             return true
@@ -328,6 +366,7 @@ public struct SyncReconciler: Equatable {
         entry.base = payload
         entry.baseModifiedAt = modifiedAt
         entry.systemFields = systemFields
+        entry.sent = nil
         if entry.local == payload { entry.pendingSave = false }
         ledger.entries[recordName] = entry
         return entry.pendingSave || entry.pendingDelete
@@ -341,6 +380,7 @@ public struct SyncReconciler: Equatable {
     public mutating func recordWasMissing(_ recordName: String) {
         guard var entry = ledger.entries[recordName] else { return }
         entry.base = nil
+        entry.sent = nil
         entry.systemFields = nil
         ledger.entries[recordName] = entry
     }
@@ -355,6 +395,7 @@ public struct SyncReconciler: Equatable {
             }
             var owed = entry
             owed.base = nil
+            owed.sent = nil
             owed.systemFields = nil
             owed.pendingSave = true
             owed.pendingDelete = false

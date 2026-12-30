@@ -351,19 +351,35 @@ public struct OnboardingMilestones: Equatable, Hashable {
 
 public struct OnboardingProgress: Codable, Equatable, Hashable, Sendable {
     public static let version = 1
-    static let fieldNames = ["v", "mode", "skippedPlan", "step", "answers"]
+    static let fieldNames = ["v", "mode", "skippedPlan", "step", "answers", "item"]
+
+    public struct Item: Codable, Equatable, Hashable, Sendable {
+        public var source: String
+        public var kind: String
+        public var title: String
+        public var locked: Bool
+
+        public init(source: String, kind: String, title: String, locked: Bool) {
+            self.source = source
+            self.kind = kind
+            self.title = title
+            self.locked = locked
+        }
+    }
 
     public var mode: OnboardingMode
     public var skippedPlan: Bool
     public var step: OnboardingStep
     public var answers: OnboardingAnswers
+    public var item: Item?
     public var unknownFields: [String: JSONValue]
 
-    public init(mode: OnboardingMode, skippedPlan: Bool, step: OnboardingStep, answers: OnboardingAnswers) {
+    public init(mode: OnboardingMode, skippedPlan: Bool, step: OnboardingStep, answers: OnboardingAnswers, item: Item? = nil) {
         self.mode = mode
         self.skippedPlan = skippedPlan
         self.step = step
         self.answers = answers
+        self.item = item
         unknownFields = [:]
     }
 
@@ -383,6 +399,7 @@ public struct OnboardingProgress: Codable, Equatable, Hashable, Sendable {
         skippedPlan = Lenient.boolean(c, AnyKey("skippedPlan")) ?? false
         step = savedStep
         answers = try c.optional("answers", as: OnboardingAnswers.self) ?? OnboardingAnswers()
+        item = try? c.optional("item", as: Item.self)
         unknownFields = try c.unknownMembers(excluding: Self.fieldNames)
     }
 
@@ -393,6 +410,7 @@ public struct OnboardingProgress: Codable, Equatable, Hashable, Sendable {
         try c.put(skippedPlan, "skippedPlan")
         try c.put(step.rawValue, "step")
         try c.put(answers, "answers")
+        try c.putIfPresent(item, "item")
         try c.putUnknownMembers(unknownFields, excluding: Self.fieldNames)
     }
 
@@ -419,6 +437,13 @@ public enum OnboardingRatingAnswer: String, Equatable, CaseIterable, Sendable {
     case yes
     case notReally = "not_really"
     case notNow = "not_now"
+}
+
+public enum OnboardingRatingOutcome: String, Equatable, CaseIterable, Sendable {
+    case rated
+    case notNow = "not_now"
+    case closed
+    case requestFailed = "request_failed"
 }
 
 public enum OnboardingRatingRules {
@@ -450,9 +475,9 @@ public enum OnboardingFlow {
             phase = .howItWorks
         case .appSelection, .firstItem:
             phase = .firstItem(result: nil)
-        case .firstLockCheck, .notifications:
+        case .notifications:
             phase = .notifications
-        case .sleep:
+        case .firstLockCheck, .sleep:
             phase = .sleep
         case .uninstallLock:
             phase = .uninstallLock

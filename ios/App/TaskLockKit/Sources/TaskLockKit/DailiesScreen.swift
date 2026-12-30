@@ -10,16 +10,7 @@ public enum DailiesText {
     }()
 
     static func time(_ time: String) -> String { ItemsFormat.time(time, locale: locale) }
-    static func percent(_ percent: Int) -> String { TasksFormat.percent(percent, locale: locale) }
 
-    static let title = String(localized: "dailies.title", defaultValue: "Dailies")
-    static let subtitleEmpty = String(localized: "dailies.subtitle.empty", defaultValue: "Repeating routines, on the days you choose")
-    static func subtitle(_ doneCount: Int, _ length: Int, _ pct: String) -> String {
-        String(localized: "dailies.subtitle.count", defaultValue: "\(doneCount) of \(length) done today · \(pct)")
-    }
-
-    static let emptyTitle = String(localized: "dailies.empty.title", defaultValue: "No dailies yet")
-    static let emptyBody = String(localized: "dailies.empty.body", defaultValue: "Routines that can lock your apps until done. Add a time, or require a barcode scan as proof.")
     static let notScheduled = String(localized: "dailies.section.not_scheduled", defaultValue: "Not scheduled today")
     static let quickStart = String(localized: "dailies.quick_start.title", defaultValue: "Quick start")
     static let hide = String(localized: "dailies.quick_start.hide", defaultValue: "Hide")
@@ -44,8 +35,6 @@ public enum DailiesText {
     static func locksFrom(_ value: String) -> String {
         String(localized: "dailies.row.locks_from", defaultValue: "Locks from \(value)")
     }
-    static let locksAllDay = String(localized: "dailies.row.locks_all_day", defaultValue: "Locks all day")
-    static let scanToCheck = String(localized: "dailies.row.scan_to_check", defaultValue: "Scan to check")
     static func stats(_ title: String) -> String {
         String(localized: "dailies.row.stats", defaultValue: "View stats for \"\(title)\"")
     }
@@ -110,6 +99,7 @@ public enum DailiesText {
     static let errorTitle = String(localized: "tasks.alert.error_title", defaultValue: "Something went wrong")
     static let strictDelete = String(localized: "tasks.alert.strict_delete", defaultValue: "Strict Mode is active. You can't delete a locking item until your tasks are done or until midnight.")
     static let strictRemoveLocking = String(localized: "tasks.alert.strict_remove_locking", defaultValue: "Strict Mode is active. You can't remove the locking flag until your tasks are done.")
+    static let strictPutOff = String(localized: "dailies.alert.strict_put_off", defaultValue: "Strict Mode is active. You can't move this daily to later or off today until it's done.")
     static let couldNotSave = String(localized: "onboarding.first_item.failed", defaultValue: "That couldn't be saved. Please try again.")
     public static let listNotReadable = String(localized: "save.list_unreadable.message", defaultValue: "One item in this list is in a format this version can't read, so the list can't be changed. Import a backup, or reset the app data in Profile.")
     public static let openSettings = String(localized: "save.list_unreadable.open_settings", defaultValue: "Open Profile")
@@ -176,7 +166,7 @@ struct DailiesQuickStart: View {
             HStack {
                 ItemsSectionLabel(text: DailiesText.quickStart)
                 Spacer()
-                Button(DailiesText.hide) { model.hideQuickStart() }
+                Button { model.hideQuickStart() } label: { Text(DailiesText.hide).reachOutset() }
                     .font(.caption.weight(.semibold))
                     .textCase(.uppercase)
                     .foregroundStyle(Palette.textSecondary)
@@ -234,7 +224,7 @@ struct DailyAlerts: ViewModifier {
     private func alertTitle(_ alert: DailiesModel.Alert) -> String {
         switch alert {
         case .couldNotSave, .listNotReadable: return DailiesText.errorTitle
-        case .strictBlocksDelete, .strictBlocksRemovingLocking: return DailiesText.strictTitle
+        case .strictBlocksDelete, .strictBlocksRemovingLocking, .strictBlocksPuttingOff: return DailiesText.strictTitle
         }
     }
 
@@ -242,6 +232,7 @@ struct DailyAlerts: ViewModifier {
         switch alert {
         case .strictBlocksDelete: return DailiesText.strictDelete
         case .strictBlocksRemovingLocking: return DailiesText.strictRemoveLocking
+        case .strictBlocksPuttingOff: return DailiesText.strictPutOff
         case .couldNotSave: return DailiesText.couldNotSave
         case .listNotReadable: return DailiesText.listNotReadable
         }
@@ -354,7 +345,12 @@ struct DailyEditorView: View {
                             .font(.caption.weight(.semibold))
                             .lineLimit(1)
                         Spacer()
-                        Button { model.removeBarcode() } label: { AppIcon.image("xmark") }
+                        Button { model.removeBarcode() } label: {
+                            AppIcon.image("xmark")
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                                .padding(-12)
+                        }
                             .buttonStyle(.plain)
                             .accessibilityLabel(DailiesText.removeBarcode)
                     }

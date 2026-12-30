@@ -153,7 +153,8 @@ enum WeeklyReportPresenter {
     private static var waitingForEntitlement = false
 
     static func checkDay7() {
-        guard let presenter = NativeRouter.shell, presenter.presentedViewController == nil,
+        guard UIApplication.shared.applicationState == .active,
+              let presenter = NativeRouter.shell, presenter.presentedViewController == nil,
               !NativeRouter.isPresented, !NativeOnboardingPresenter.isPresented else { return }
         let store = PersistedStore.shared
         let service = PurchaseService.shared
@@ -172,7 +173,9 @@ enum WeeklyReportPresenter {
                 storeFlag: { try Day7ReportShown.markShown(in: PersistedStore.shared) },
                 present: { _ in
                     present(entry: .day7, input: report, isPremium: false, from: presenter) { appeared in
-                        if !appeared { logger.warning("The day-7 report was not presented after its flag was stored.") }
+                        guard !appeared else { return }
+                        try? Day7ReportShown.takeBack(in: PersistedStore.shared)
+                        logger.warning("The day-7 report was not presented, so it stays due.")
                     }
                 }
             )
@@ -239,7 +242,7 @@ enum WeeklyReportPresenter {
                 if resolution.outcome == .failed { done(false) }
             }
         }
-        reportListener = service.listen { [weak model] in model?.premiumArrived() }
+        reportListener = service.listen { [weak model] in model?.planChanged(isPremium: service.isPremium) }
         NativeRouter.present(host, from: presenter) { shown in
             guard shown else {
                 settle(false)

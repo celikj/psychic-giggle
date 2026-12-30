@@ -58,6 +58,7 @@ public final class SettingsModel {
     private let telemetry: Telemetry
     private let isPremium: @MainActor () -> Bool
     private let billingIssue: @MainActor () -> BillingIssueState
+    private let premiumSourceNow: @MainActor () -> PremiumSource
     @ObservationIgnored private var billingIssueViewSent = false
     private let now: @Sendable () -> Date
     private let timeZone: @Sendable () -> TimeZone
@@ -85,6 +86,7 @@ public final class SettingsModel {
         links: SettingsLinks,
         isPremium: @escaping @MainActor () -> Bool,
         billingIssue: @escaping @MainActor () -> BillingIssueState = { .none },
+        premiumSource: @escaping @MainActor () -> PremiumSource = { .subscription },
         now: @escaping @Sendable () -> Date = { Date() },
         timeZone: @escaping @Sendable () -> TimeZone = { .current },
         onShowPaywall: @escaping @MainActor () -> Void = {},
@@ -105,6 +107,7 @@ public final class SettingsModel {
         self.links = links
         self.isPremium = isPremium
         self.billingIssue = billingIssue
+        premiumSourceNow = premiumSource
         self.now = now
         self.timeZone = timeZone
         self.onShowPaywall = onShowPaywall
@@ -148,6 +151,8 @@ public final class SettingsModel {
     public var isPremiumUser: Bool { isPremium() }
 
     public var billingIssueState: BillingIssueState { billingIssue() }
+
+    public var premiumSource: PremiumSource { premiumSourceNow() }
 
     public var inventory: FreezeInventory { SettingsRules.freezeInventory(isPremium: isPremium(), freezesUsed: freezesUsed) }
 

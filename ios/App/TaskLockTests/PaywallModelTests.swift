@@ -13,6 +13,7 @@ final class PaywallModelTests: XCTestCase {
     private var center: RecordingReminderCenter!
     private var reminders: TrialReminderScheduler!
     private var fake: FakePaywallStore!
+    private var views: PaywallSessionViews!
     private var resolutions: [PaywallActions.Resolution] = []
 
     override func setUp() {
@@ -41,6 +42,8 @@ final class PaywallModelTests: XCTestCase {
         reminders = TrialReminderScheduler(store: storeForScheduler, center: centerForScheduler, telemetry: telemetryForScheduler, now: { clock.now }) { _, timeline in
             TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: nil)
         }
+        views = PaywallSessionViews()
+        XCTAssertEqual(views.appeared(), 0)
         fake = FakePaywallStore()
         fake.packages = [monthly, annual()]
         resolutions = []
@@ -104,8 +107,8 @@ final class PaywallModelTests: XCTestCase {
         let telemetry = self.telemetry!
         let clock = self.clock!
         let model = PaywallModel(
-            request: PaywallModel.Request(source: source, trigger: trigger, itemType: itemType, throttled: 2, sessionViews: 1, withoutLockingLabel: withoutLocking),
-            store: fake, reminders: reminders, telemetry: telemetry, now: { clock.now }
+            request: PaywallModel.Request(source: source, trigger: trigger, itemType: itemType, throttled: 2, withoutLockingLabel: withoutLocking),
+            store: fake, reminders: reminders, telemetry: telemetry, views: views, now: { clock.now }
         )
         model.onClose = { [weak self] resolution in
             self?.resolutions.append(resolution)
@@ -191,6 +194,28 @@ final class PaywallModelTests: XCTestCase {
         model.appear()
         for _ in 0..<20 { await Task.yield() }
         XCTAssertEqual(fake.fetches, 1)
+    }
+
+    func testAppearReadsThePlansOnceMoreWhenOnlyTheLifetimePlanLoaded() async {
+        fake.missesCurrentPlans = true
+        let model = makeModel()
+        XCTAssertEqual(model.plans, .ready, "The plan that loaded stays for sale")
+        model.appear()
+        model.appear()
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertEqual(fake.fetches, 1)
+    }
+
+    func testSessionViewsCountsTheCoversThatAppearedWhateverTheirSource() {
+        for source in ["onboarding", "weekly_report", "locking", "first_unlock"] {
+            let model = makeModel(source: source)
+            model.appear()
+            model.appear()
+            _ = makeModel(source: "daily")
+        }
+        XCTAssertEqual(events, Array(repeating: "paywall_viewed", count: 4))
+        XCTAssertEqual(sink.events.map { $0.props["session_views"] }, [.number(1), .number(2), .number(3), .number(4)])
+        XCTAssertEqual(views.count, 5)
     }
 
     func testAPurchaseThatStartsATrialShowsTheConfirmationAndDoneConverts() async {
@@ -460,12 +485,12 @@ final class PaywallModelTests: XCTestCase {
 
     func testTheRequestIsThePayloadWithoutItsFunction() {
         let payload: [String: Any] = [
-            "source": "stats", "trigger": "user", "itemType": "habit", "throttled": 0, "sessionViews": 3,
+            "source": "stats", "trigger": "user", "itemType": "habit", "throttled": 1,
             "withoutLocking": ["label": "Add “Read” without locking"],
         ]
         XCTAssertEqual(
             PaywallModel.Request(payload: payload),
-            PaywallModel.Request(source: "stats", trigger: "user", itemType: "habit", throttled: 0, sessionViews: 3, withoutLockingLabel: "Add “Read” without locking")
+            PaywallModel.Request(source: "stats", trigger: "user", itemType: "habit", throttled: 1, withoutLockingLabel: "Add “Read” without locking")
         )
         let noSource: [String: Any] = ["trigger": "user"]
         XCTAssertNil(PaywallModel.Request(payload: noSource))
@@ -680,6 +705,7 @@ private final class FakePaywallStore: PaywallStore {
     var isPremium = false
     var plan = "free"
     var packages: [PaywallPackage] = []
+    var missesCurrentPlans = false
     var offeringsFailed = false
     var offeringsError: String?
     var offeringsLoading = false
@@ -735,10 +761,17 @@ private final class RecordingReminderCenter: ReminderCenter {
 
     func authorizationStatus() async -> TrialReminder.Permission { status }
 
-    func cancelReminder() async {}
+    private var pending = false
+
+    func hasPendingReminder() async -> Bool { pending }
+
+    func cancelReminder() async { pending = false }
 
     @discardableResult
-    func scheduleReminder(_ content: TrialReminderContent, at remindAt: Double) async -> Bool { true }
+    func scheduleReminder(_ content: TrialReminderContent, at remindAt: Double) async -> Bool {
+        pending = true
+        return true
+    }
 
     func requestAuthorization() async -> TrialReminder.Permission? {
         authorizationRequests += 1
