@@ -35,6 +35,7 @@ struct ShieldSnapshot: Decodable {
     let schedules: [Schedule]?
     let strict: Bool?
     let style: Style?
+    let hat: String?
 
     static func decode(_ data: Data) -> ShieldSnapshot? {
         guard let snapshot = try? JSONDecoder().decode(ShieldSnapshot.self, from: data) else { return nil }

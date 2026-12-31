@@ -187,6 +187,12 @@ and its "This Week" card is the weekly card on Progress.
 - [ ] **Pages go back with a swipe (P3-62):** every page of Blocks, Progress and Profile goes back from the left edge; on iOS 26 also from the middle of the page.
 - [ ] **A daily with a barcode tapped on the widget while the paywall or the weekly report is open:** the scanner opens once it is closed. (P3-62)
 
+### The January hat
+
+- [ ] **Set the phone's date to a January day and open the app:** Peek wears the hat on Today, in the header button, in the profile, on the widget and on the block screen; the Milestones page lists "Christmas hat" with the row "Peek wears". On 31 December and on a first opening in February without a routine kept in January there is no hat.
+- [ ] **The hat's sheet** comes once, only when nothing is locked and nothing else is open: not over a focus session, an emergency pass, the first run, a paywall or the keyboard.
+- [ ] **On 1 February** the streak's clothes are back in the app, the widget and the block screen without opening the app; "Peek wears" puts the hat back on in all three. With VoiceOver the row reads its name and its value.
+
 ### Streaks and freezes
 
 - [ ] **A missed day rescued by an automatic freeze:** the native note appears once, also when Premium arrives after the fact. (#93)

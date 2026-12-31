@@ -26,11 +26,12 @@ struct TomorrowCard: View {
     @Bindable var model: TasksModel
     @FocusState private var focused: Bool
     @State private var armed = false
+    @Environment(\.shellChrome) private var chrome
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .top, spacing: 12) {
-                HouseLock(size: 48, mood: armed ? .almost : .open)
+                HouseLock(size: 48, mood: armed ? .almost : .open, wear: chrome?.wear ?? .nothing)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(TasksText.tomorrowTitle)
                         .font(.headline)
@@ -176,10 +177,11 @@ struct TomorrowPlanned: View {
     let onUndo: () -> Void
 
     @State private var closed = false
+    @Environment(\.shellChrome) private var chrome
 
     var body: some View {
         HStack(spacing: 12) {
-            HouseLock(size: 48, mood: closed ? .asleep : .open)
+            HouseLock(size: 48, mood: closed ? .asleep : .open, wear: chrome?.wear ?? .nothing)
             Text(TasksText.tomorrowPlanned(title))
                 .font(.subheadline)
                 .foregroundStyle(Palette.textSecondary)
