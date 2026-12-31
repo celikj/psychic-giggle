@@ -42,7 +42,7 @@ describe('the App Info.plist', () => {
     }
 
     it('are the App\'s alone, and the English one names the app through the build setting', () => {
-      expect([...usageKeys].sort()).toEqual(['NSCalendarsFullAccessUsageDescription', 'NSCameraUsageDescription']);
+      expect([...usageKeys].sort()).toEqual(['NSCalendarsFullAccessUsageDescription', 'NSCameraUsageDescription', 'NSUserTrackingUsageDescription']);
       for (const key of usageKeys) expect(app[key].startsWith('$(APP_DISPLAY_NAME) ')).toBe(true);
     });
 
@@ -83,8 +83,8 @@ describe('the App Info.plist', () => {
     });
   });
 
-  it('ships the four provider keys as literal entries that are empty until a build is made', () => {
-    for (const key of ['AptabaseAppKey', 'PostHogKey', 'PostHogHost', 'RevenueCatAPIKey']) {
+  it('ships the five provider keys as literal entries that are empty until a build is made', () => {
+    for (const key of ['AptabaseAppKey', 'PostHogKey', 'PostHogHost', 'RevenueCatAPIKey', 'TenjinSDKKey']) {
       expect(app[key], key).toBe('');
     }
   });

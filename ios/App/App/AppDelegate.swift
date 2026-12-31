@@ -40,6 +40,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         telemetry.processLaunched(inForeground: application.applicationState != .background)
         CrashReports.shared.start()
         Task { @MainActor in
+            AdAttribution.shared.start(sdkKey: Self.infoPlistString("TenjinSDKKey"))
             _ = PurchaseService.shared.configure(apiKey: Self.infoPlistString("RevenueCatAPIKey"))
             RevenueAttributes.connect()
         }
@@ -51,6 +52,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func applicationDidEnterBackground(_ application: UIApplication) {
         FeedbackPresenter.shared.stop()
+        AdAttribution.shared.appEnteredBackground()
         guard StorageGate.shared.isOpen else { return }
         Telemetry.shared.processEnteredBackground()
     }
@@ -70,6 +72,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func applicationDidBecomeActive(_ application: UIApplication) {
         FeedbackPresenter.shared.start()
+        AdAttribution.shared.appBecameActive()
         guard StorageGate.shared.check() else { return }
         AccessGate.shared.appBecameActive()
         AccessWall.presentIfDue()

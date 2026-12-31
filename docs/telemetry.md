@@ -1014,6 +1014,9 @@ App Privacy → Data Types, for this version:
   isn't stored either.
 - **Tracking**: still **no**. Nothing is combined with other companies' data
   for advertising, and no data broker is involved; no ATT prompt is needed.
+  That holds for everything on this page. Counting installs from ads is separate
+  from telemetry and off by default; a build that has it on answers differently, see
+  [ad-measurement.md](ad-measurement.md).
 - The privacy policy (PRIVACY.md and the hosted page) names PostHog as a
   processor and describes the identifiers. The in-app Settings note and the
   App Store description no longer say "anonymous" (P1-18); they ship with

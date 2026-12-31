@@ -137,6 +137,7 @@ The rows above from #80, #96, #107, #127 and #152 that name the old screens (Try
 - [ ] **Drag to reorder** within a row's own group; a locking row cannot be dropped among the plain ones. (#91)
 - [ ] **Swipe right** toggles done, **swipe left** deletes. (#91) The open check's ring fills with the finger and closes where letting go checks it off. (P3-57)
 - [ ] **The first check-off (P3-57):** until anything was ever checked off, the first open locking row on today says "Swipe right when it's done." and slides a little to the right by itself, three times at most, never checking itself. Touching the row stops it; the first check-off, by swipe or by the circle, ends it for good; an open form hides it. A row that needs a scan never shows it. With Reduce Motion only the words show; VoiceOver's check button is unchanged.
+- [ ] **Tomorrow's lock (P3-58):** with today's locks open and nothing locking tomorrow, the card offers up to three to-dos: what was finished last with the lock on, then ready ideas. A swipe right or a tap sets one; Peek ducks into the lock while a swipe is far enough, and letting go short of that sets nothing. Then Peek sleeps beside "Tomorrow, … unlocks your apps." with UNDO, which takes only that to-do back and brings the card back. After midnight there is no UNDO. Writing your own and the X work as before. Nothing locks today. With Reduce Motion nothing slides; VoiceOver reads each as a button that sets it for tomorrow.
 - [ ] **The free limit.** A locking to-do over the limit opens the paywall and offers "Add without locking"; when the throttle holds the paywall back, the inline note appears in its place; "See Premium" opens the paywall. (#91)
 - [ ] **Ordering:** open locking to-dos sit at the top of the open group, then the other open ones, then completed ones. (#82)
 - [ ] **Feel of the Tasks tab:** the tick and delete haptics, the undo banner's slide spring, and the editor opening and closing feel as intended. (#103)
@@ -452,7 +453,8 @@ of section 4 as failed for the sandbox's timing. (#74, #107)
 ### The sandbox basics
 
 - [ ] **RevenueCat's side after the native configure:** in RevenueCat's dashboard the test purchase's `platformFlavor` reads as the iOS default, not `capacitor`, so charts split by platform flavour split at this update (an open question for Ali, ADR 0001 section 12). (#74, #107)
-- [ ] **No tracking prompt:** the App Store build shows no App Tracking Transparency prompt, while RevenueCat's AdServices attribution is still collected. (#74, #107)
+- [ ] **No tracking prompt without the key:** a build made without `TENJIN_SDK_KEY` shows no App Tracking Transparency prompt, while RevenueCat's AdServices attribution is still collected. (#74, #107)
+- [ ] **Tracking prompt with the key** (docs/ad-measurement.md): on a fresh install no prompt in setup, over a paywall or while locked; it comes once, a few seconds after the first unlock's screens are closed (ten minutes after a paywall). Ask App Not to Track: nothing changes in the app and Tenjin shows no install. Allow: Tenjin shows one install and `setup_finished`. An install updated from an older version is never asked.
 - [ ] **The RevenueCat anonymous app user ID is the same** before and after the app configures RevenueCat natively (log it on an upgraded install). (#74, #90)
 - [ ] **A sandbox trial:** the confirmation's dates match what App Store shows; `trial_started` arrives; the day-5 reminder decision runs (section 4). (#74, #90)
 - [ ] **A cancelled purchase is silent:** no error surfaces. (#74, #90)
