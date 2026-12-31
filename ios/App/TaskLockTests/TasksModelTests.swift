@@ -2316,6 +2316,7 @@ final class BlockerModelTests: XCTestCase {
         model.chooseMainApps()
         model.chooseFocusApps()
         XCTAssertEqual(screenTime.pickersThatOnlyAdd, [true, false], "an app can be added to the locked list, not taken off it")
+        XCTAssertTrue(model.keepsApps, "nor from the replayed intro")
         sink.events.removeLast(2)
 
         model.toggleStrict()
@@ -2328,6 +2329,7 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertFalse(model.strict.isActive)
         model.chooseMainApps()
         XCTAssertEqual(screenTime.pickersThatOnlyAdd.last, false)
+        XCTAssertFalse(model.keepsApps)
         sink.events.removeLast()
         model.toggleStrict()
         XCTAssertEqual(try text(.strict), "false")
@@ -2675,6 +2677,7 @@ final class BlockerModelTests: XCTestCase {
         let model = makeModel()
         XCTAssertFalse(model.strict.isActive, "no task is open")
         XCTAssertTrue(model.strictHolds)
+        XCTAssertTrue(model.keepsApps)
 
         let attempts: [@MainActor () -> Void] = [
             { model.toggleSchedule("a") }, { model.deleteSchedule("a") }, { model.askDeleteSchedule("a") }, { model.pauseSchedule("a") },
@@ -2753,6 +2756,7 @@ final class BlockerModelTests: XCTestCase {
         clock.advance(minutes: 90)
         model.checkTheTime()
         XCTAssertFalse(model.nightIsLocked)
+        XCTAssertFalse(model.keepsApps)
         model.saveSleep(off, label: "Sleep")
         XCTAssertFalse(model.sleep.enabled)
         XCTAssertEqual(stored, [])
@@ -2816,6 +2820,15 @@ final class BarcodeScannerModelTests: XCTestCase {
         XCTAssertNil(model.expected)
         model.read("0400638133393")
         XCTAssertEqual(answers, ["400638133393"])
+    }
+
+    func testATypedCodeHoldsThePullUntilItIsGone() {
+        let model = model(.register)
+        var held: [Bool] = []
+        model.onTyped = { held.append($0) }
+        model.setTypedCode("40")
+        model.setTypedCode("")
+        XCTAssertEqual(held, [true, false])
     }
 
     func testCloseIsTheAnswerNilOnce() {

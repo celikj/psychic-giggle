@@ -2542,6 +2542,44 @@ final class TallStepLayoutTests: XCTestCase {
 }
 
 @MainActor
+final class PullDownCoverTests: XCTestCase {
+    func testAPullTellsTheScreenOnce() throws {
+        var pulls = 0
+        let host = PullDownHost(Color.red) { pulls += 1 }
+        XCTAssertEqual(host.modalPresentationStyle, .pageSheet)
+        XCTAssertEqual(host.sheetPresentationController?.prefersGrabberVisible, true)
+        XCTAssertFalse(host.isPulledDown)
+        let sheet = try XCTUnwrap(host.presentationController)
+        host.presentationControllerDidDismiss(sheet)
+        host.presentationControllerDidDismiss(sheet)
+        XCTAssertTrue(host.isPulledDown)
+        XCTAssertEqual(pulls, 1)
+    }
+
+    func testWhatFollowsAClosedScreenRunsOnce() {
+        var runs = 0
+        let gone = OnceGone { runs += 1 }
+        gone()
+        gone()
+        XCTAssertEqual(runs, 1)
+    }
+
+    func testAShownCoverListensForThePullAndIsFoundUnderneath() async throws {
+        let root = UIViewController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        window.rootViewController = root
+        window.isHidden = false
+        defer { window.isHidden = true }
+        XCTAssertFalse(root.isUnderPullDownCover)
+        let host = PullDownHost(Color.red) {}
+        root.present(host, animated: false)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertTrue(host.presentationController?.delegate === host)
+        XCTAssertTrue(root.isUnderPullDownCover)
+    }
+}
+
+@MainActor
 final class ShellLayoutTests: XCTestCase {
     private let suite = "ShellLayoutTests"
     private var defaults: UserDefaults!

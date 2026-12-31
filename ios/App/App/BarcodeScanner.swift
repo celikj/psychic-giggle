@@ -50,7 +50,7 @@ final class NativeBarcodeScanner: DailiesScanner {
     }
 
     private static func presenterOnScreen() -> UIViewController? {
-        guard let presenter = NativeRouter.presenter(), presenter.view.window != nil else { return nil }
+        guard let presenter = NativeRouter.presenter(), presenter.view.window != nil, !presenter.isUnderPullDownCover else { return nil }
         return presenter
     }
 
@@ -63,6 +63,7 @@ final class NativeBarcodeScanner: DailiesScanner {
             host = plainCover(model)
         }
         cover = host
+        model.onTyped = { [weak host] typed in host?.isModalInPresentation = typed }
         model.onAnswered = { [weak host] in
             if let host { NativeRouter.didDismiss(host) }
             if cover === host { cover = nil }
@@ -76,15 +77,14 @@ final class NativeBarcodeScanner: DailiesScanner {
 
     private static func plainCover(_ model: BarcodeScannerModel) -> UIViewController {
         model.cameraBecameUnavailable()
-        let host = UIHostingController(rootView: BarcodeScannerScreen(model: model))
-        host.modalPresentationStyle = .fullScreen
+        let host = PullDownHost(BarcodeScannerScreen(model: model)) { [weak model] in model?.close() }
         host.overrideUserInterfaceStyle = .dark
         return host
     }
 }
 
 @MainActor
-private final class ScannerCover: UIViewController, DataScannerViewControllerDelegate {
+private final class ScannerCover: UIViewController, PullDownCover, DataScannerViewControllerDelegate, UIAdaptivePresentationControllerDelegate {
     private let model: BarcodeScannerModel
     private let camera: DataScannerViewController
     private let screen: UIHostingController<BarcodeScannerScreen>
@@ -105,7 +105,8 @@ private final class ScannerCover: UIViewController, DataScannerViewControllerDel
         )
         screen = UIHostingController(rootView: BarcodeScannerScreen(model: model))
         super.init(nibName: nil, bundle: nil)
-        modalPresentationStyle = .fullScreen
+        asPullDownSheet()
+        presentationController?.delegate = self
         overrideUserInterfaceStyle = .dark
         camera.delegate = self
         if !DataScannerViewController.isAvailable {
@@ -143,14 +144,19 @@ private final class ScannerCover: UIViewController, DataScannerViewControllerDel
         child.didMove(toParent: self)
     }
 
+    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
+        model.close()
+    }
+
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        presentationController?.delegate = self
         onScreen = true
         start()
     }
 
-    override func viewDidDisappear(_ animated: Bool) {
-        super.viewDidDisappear(animated)
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
         onScreen = false
         stop()
     }

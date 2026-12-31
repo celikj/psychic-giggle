@@ -160,6 +160,7 @@ struct ShellView: View {
         .sheet(isPresented: Binding(get: { shell.profileShown }, set: { shell.profileShown = $0 }), onDismiss: { shell.profileClosed() }) {
             SettingsScreen(model: models.settings) { shell.profileShown = false }
                 .toggleStyle(HapticSwitchStyle())
+                .staysASheetInLandscape()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             models.engagement.foreground()
