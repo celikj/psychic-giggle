@@ -69,7 +69,6 @@
   "today.tomorrow.body": {"tr": "Uygulamalarınız yarın yeniden kilitlenir, bu iş bitene kadar.", "de": "Morgen sind deine Apps wieder gesperrt, bis es erledigt ist.", "es": "Mañana tus apps se bloquean de nuevo, hasta que lo termines.", "fr": "Demain, tes apps se verrouillent à nouveau, jusqu’à ce que ce soit fait."},
   "today.tomorrow.placeholder": {"tr": "Yarın için tek bir iş", "de": "Eine Sache für morgen", "es": "Una cosa para mañana", "fr": "Une chose pour demain"},
   "today.tomorrow.add": {"tr": "Yarına ekle", "de": "Für morgen festlegen", "es": "Fijar para mañana", "fr": "Prévoir pour demain"},
-  "today.tomorrow.again": {"tr": "Yine aynısı: {title}", "de": "Noch einmal: {title}", "es": "Lo mismo otra vez: {title}", "fr": "La même chose : {title}"},
   "today.tomorrow.planned": {"tr": "Yarın uygulamalarınızı “{title}” açacak.", "de": "Morgen öffnet „{title}“ deine Apps.", "es": "Mañana, «{title}» desbloqueará tus apps.", "fr": "Demain, « {title} » déverrouillera tes apps."},
   "today.hero.left": {"tr": "{lockingLeft} iş kaldı", "de": "Noch {lockingLeft}", "es": "Quedan {lockingLeft}", "fr": "Plus que {lockingLeft}"},
   "today.hero.left_one": {"tr": "1 iş kaldı", "de": "Noch 1", "es": "Queda 1", "fr": "Plus que 1"},
