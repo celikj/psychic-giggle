@@ -6,38 +6,46 @@ final class SwipeTests: XCTestCase {
     private func say(_ line: String) {
         lines.append(line)
         print("[swipe] \(line)")
-        NSLog("[swipe] %@", line)
     }
 
-    private func drag(_ app: XCUIApplication, from: CGVector, to: CGVector) {
-        app.coordinate(withNormalizedOffset: from).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: to), withVelocity: 900, thenHoldForDuration: 0)
-    }
-
-    private func link(_ app: XCUIApplication, _ words: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", words)).firstMatch
+    private func drag(_ app: XCUIApplication, _ y: CGFloat, hold: TimeInterval, speed: CGFloat, from: CGFloat = 0.3) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: from, dy: y)).press(forDuration: hold, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: y)), withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0)
     }
 
     private func pages(tab: String, _ names: [(String, String)]) {
+        let app = XCUIApplication()
+        app.launchEnvironment["TAB"] = tab
+        app.launch()
+        sleep(2)
         for (words, bar) in names {
-            for (kind, from) in [("edge", CGVector(dx: 0.0, dy: 0.45)), ("content", CGVector(dx: 0.3, dy: 0.45)), ("content-low", CGVector(dx: 0.3, dy: 0.72))] {
-                let app = XCUIApplication()
-                app.launchEnvironment["TAB"] = tab
-                app.launch()
-                let row = link(app, words)
-                guard row.waitForExistence(timeout: 15) else { say("\(tab)/\(words) \(kind): no such row. \(app.buttons.allElementsBoundByIndex.map(\.label))"); continue }
-                if !row.isHittable { app.swipeUp() }
+            var results: [String] = []
+            for way in ["a", "b", "c", "d", "e", "f", "g"] {
+                let row = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", words)).firstMatch
+                if !row.waitForExistence(timeout: 3) || !row.isHittable { app.swipeUp(); sleep(1) }
+                guard row.exists else { say("\(tab)/\(words): no such row"); break }
                 row.tap()
                 let title = app.navigationBars[bar]
-                guard title.waitForExistence(timeout: 5) else { say("\(tab)/\(words) \(kind): page did not open, bars \(app.navigationBars.allElementsBoundByIndex.map(\.identifier))"); continue }
-                sleep(1)
-                drag(app, from: from, to: CGVector(dx: 0.95, dy: from.dy))
-                sleep(1)
-                say("\(tab)/\(words) \(kind): \(title.exists ? "STAYED" : "left")")
+                guard title.waitForExistence(timeout: 4) else { say("\(tab)/\(words): not opened, bars \(app.navigationBars.allElementsBoundByIndex.map(\.identifier))"); break }
+                usleep(900_000)
+                switch way {
+                case "a": drag(app, 0.45, hold: 0, speed: 900)
+                case "b": drag(app, 0.45, hold: 0, speed: 2500)
+                case "c": drag(app, 0.45, hold: 0, speed: 300)
+                case "d": drag(app, 0.75, hold: 0, speed: 900)
+                case "e": drag(app, 0.9, hold: 0, speed: 900)
+                case "f": app.swipeRight()
+                default: drag(app, 0.25, hold: 0, speed: 900)
+                }
+                usleep(1_000_000)
+                results.append(way + (title.exists ? "-" : "+"))
+                if title.exists { title.buttons.firstMatch.tap(); usleep(800_000) }
             }
+            say("\(tab)/\(words): \(results.joined(separator: " "))")
         }
     }
 
     func testPushedPages() {
+        pages(tab: "control", [("List", "List"), ("Scroll", "Scroll"), ("Short", "Short"), ("Cards", "Cards")])
         pages(tab: "blocks", [("Focus", "Focus Session"), ("Sleep", "Sleep lock"), ("Scheduled", "Scheduled Blocks"), ("Strict", "Strict Mode"), ("Calendar", "Calendar lock"), ("Waiting", "Waiting room")])
         pages(tab: "stats", [("Screen time", "Screen time"), ("held you back", "Block statistics"), ("milestones earned", "Milestones")])
         pages(tab: "profile", [("Notifications", "Notifications"), ("Backup", "Backup & Data"), ("About", "About")])

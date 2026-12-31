@@ -46,7 +46,7 @@ struct RootHost: UIViewControllerRepresentable {
 final class Root: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
-        let host = UIHostingController(rootView: ShellLike())
+        let host = ProcessInfo.processInfo.environment["TAB"] == "control" ? UIHostingController(rootView: AnyView(Control())) : UIHostingController(rootView: AnyView(ShellLike()))
         addChild(host)
         host.view.frame = view.bounds
         host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
@@ -78,5 +78,31 @@ struct ShellLike: View {
             SettingsScreen(model: Models.shared.settings) { profile = false }
         }
         .toggleStyle(HapticSwitchStyle())
+    }
+}
+
+struct Control: View {
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 30) {
+                ForEach(["List", "Scroll", "Short", "Cards"], id: \.self) { name in
+                    NavigationLink("Open " + name, value: name)
+                }
+            }
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: String.self) { name in
+                Group {
+                    switch name {
+                    case "List": List(0..<40, id: \.self) { Text("Row \($0)") }
+                    case "Scroll": ScrollView { VStack { ForEach(0..<40, id: \.self) { Text("Row \($0)").frame(maxWidth: .infinity, minHeight: 50) } } }
+                    case "Short": ScrollView { Text("Short").frame(maxWidth: .infinity) }
+                    default: ScrollView { VStack(spacing: 14) { ForEach(0..<4, id: \.self) { Button("Card \($0)") {}.frame(maxWidth: .infinity, minHeight: 160).background(.gray) } } }
+                    }
+                }
+                .navigationTitle(name)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(.visible, for: .navigationBar)
+            }
+        }
     }
 }
