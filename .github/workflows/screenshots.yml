@@ -83,7 +83,7 @@ jobs:
               -scheme TaskLockTests \
               -configuration Debug \
               -destination "id=$udid" \
-              -only-testing:TaskLockTests/ScreenshotTests \
+              -only-testing:TaskLockTests/ScreenshotTests/testTheJanuaryHat \
               test
           done
           ls -la "$TEST_RUNNER_SCREENSHOT_DIR"
@@ -96,7 +96,7 @@ jobs:
 
   store:
     name: Draw the App Store set
-    if: github.event_name == 'push' || inputs.set == 'all' || inputs.set == 'store'
+    if: false
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -169,7 +169,7 @@ jobs:
 
   raw:
     name: Draw the app's own screens (${{ matrix.locale }}, iOS ${{ matrix.ios }})
-    if: github.event_name == 'push' || inputs.set == 'all' || inputs.set == 'raw'
+    if: false
     # macos-15 has both an Xcode with the iOS 26 SDK, which the app needs to build, and an iOS 18 runtime to draw on.
     runs-on: macos-15
     timeout-minutes: 30
@@ -236,7 +236,7 @@ jobs:
 
   layout:
     name: Every tab under the bar, five languages
-    if: github.event_name == 'push' || inputs.set == 'all' || inputs.set == 'layout'
+    if: false
     runs-on: macos-latest
     timeout-minutes: 30
     steps:

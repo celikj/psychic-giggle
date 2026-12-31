@@ -1,6 +1,6 @@
 import CloudKit
 import SwiftUI
-import TaskLockKit
+@testable import TaskLockKit
 import UIKit
 import XCTest
 
@@ -769,6 +769,7 @@ final class ScreenshotTests: XCTestCase {
                     }
                 }
                 HStack { ForEach(moods.suffix(3), id: \.self) { HouseLock(size: 104, mood: $0, wear: .hat) } }
+                HStack { ForEach([LockMood.locked, .almost, .strict], id: \.self) { Image(uiImage: PeekPicture.image(mood: $0, wear: .hat, colors: PeekColors(body: PaletteToken.peek.uiColor), height: 88)) } }.padding().background(Color.black)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Palette.groupedPage)
