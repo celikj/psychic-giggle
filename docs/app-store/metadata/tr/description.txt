@@ -23,8 +23,8 @@ KENDİ ŞARTLARINIZLA ODAKLANIN
 GİZLİLİK ÖNCE GELİR
 Engelleme, Apple'ın Screen Time altyapısıyla çalışır; bu yüzden Steadlock hangi uygulamaları seçtiğinizi veya onlarda ne yaptığınızı asla öğrenmez. Görevleriniz ve rutinleriniz iPhone'unuzda ve iCloud Eşzamanlama açıkken kendi iCloud hesabınızda saklanır. Uygulamayı geliştirmek için her yükleme için rastgele bir kimlikle kullanım verisi toplarız; asla yazdıklarınızı veya engellediğiniz uygulamaları toplamayız. Gizlilik Politikası tam olarak neyin gönderildiğini açıklar.
 
-ÜCRETSİZ BAŞLAYIN
-Steadlock ücretsizdir; günde bir açık kilitleyen görev ve bir kilitleyen rutin içerir. Görevi bitirince yenisini ekleyebilirsiniz. Premium bu sınırları kaldırır, silme kilidini içerir ve ayda bir yerine üç seri koruması verir; aylık ve yıllık abonelikler ile hiç yenilenmeyen tek seferlik ömür boyu satın alma seçeneği vardır. Uygun yeni aboneler önce yıllık planı ücretsiz deneyebilir. Abonelikler, mevcut dönemin sonundan en az 24 saat önce iptal edilmedikçe otomatik olarak yenilenir; Apple kimlik ayarlarınızdan yönetebilirsiniz.
+PREMIUM'U ÜCRETSİZ DENEYİN
+Premium ile her görev ve rutin uygulamalarınızı kilitleyebilir; silme kilidini ve ayda üç seri korumasını da içerir. Uygun yeni aboneler yıllık planın ücretsiz denemesiyle başlayabilir: siz onaylamadan önce uygulama denemenin süresini, sonraki fiyatı ve ne zaman yenileneceğini gösterir. Kurulumdan sonra Steadlock'u kullanmak Premium gerektirebilir: aylık veya yıllık abonelik ya da hiç yenilenmeyen tek seferlik ömür boyu satın alma. Abonelikler, mevcut dönemin sonundan en az 24 saat önce iptal edilmedikçe otomatik olarak yenilenir; Apple kimlik ayarlarınızdan yönetebilirsiniz.
 
 Kullanım Koşulları: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Gizlilik Politikası: https://celikj.github.io/tasklock-legal/privacy-policy.html

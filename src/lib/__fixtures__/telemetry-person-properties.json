@@ -5,6 +5,12 @@
       "trial",
       "premium"
     ],
+    "paywall_group": [
+      "existing",
+      "free",
+      "hard",
+      "unassigned"
+    ],
     "onboarding": [
       "completed",
       "skipped"

@@ -182,6 +182,11 @@ extension TaskLockShared {
         store.application.denyAppRemoval = nil
     }
 
+    static func openEverything() {
+        saveUninstallLock(false)
+        for context in ShieldContext.allCases { clearShield(context) }
+    }
+
     static func applyUninstallLock() {
         let wanted = uninstallLockWanted()
         for context in ShieldContext.allCases {

@@ -15,5 +15,6 @@
   "intent.add.parameter.title": { "tr": "Başlık", "de": "Titel", "es": "Título", "fr": "Titre" },
   "intent.add.parameter.locking": { "tr": "Uygulamalarımı Kilitler", "de": "Sperrt meine Apps", "es": "Bloquea mis apps", "fr": "Bloque mes apps" },
   "intent.status.short": { "tr": "Ne Kaldı", "de": "Was noch fehlt", "es": "Qué queda", "fr": "Ce qui reste" },
-  "intent.add.short": { "tr": "Görev Ekle", "de": "Aufgabe hinzufügen", "es": "Añadir tarea", "fr": "Ajouter une tâche" }
+  "intent.add.short": { "tr": "Görev Ekle", "de": "Aufgabe hinzufügen", "es": "Añadir tarea", "fr": "Ajouter une tâche" },
+  "intent.status.needs_premium": { "tr": "Premium başlayana kadar kilitleriniz kapalı. Başlatmak için uygulamayı açın.", "de": "Deine Sperren sind aus, bis Premium startet. Öffne die App, um es zu starten.", "es": "Tus bloqueos están apagados hasta que empiece Premium. Abre la app para empezarlo.", "fr": "Tes blocages sont désactivés tant que Premium n’a pas commencé. Ouvre l’app pour le démarrer." }
 }

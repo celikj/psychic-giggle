@@ -23,8 +23,8 @@ CONCENTRACIÓN EN TUS TÉRMINOS
 PRIVACIDAD DESDE EL DISEÑO
 El bloqueo funciona con el framework Screen Time de Apple, así que Steadlock nunca sabe qué apps elegiste ni qué haces en ellas. Tus tareas y rutinas se guardan en tu iPhone y, con la sincronización con iCloud activada, en tu propia cuenta de iCloud. Para mejorar la app recogemos datos de uso con un ID aleatorio por instalación, nunca lo que escribes ni qué apps bloqueas; la Política de Privacidad explica exactamente qué se envía.
 
-EMPIEZA GRATIS
-Steadlock es gratis, con una tarea pendiente con bloqueo al día y una rutina diaria con bloqueo. Al terminar la tarea puedes añadir otra. Premium quita esos límites, incluye el bloqueo de borrado y te da tres protecciones de racha al mes en vez de una, con suscripciones mensuales y anuales o una compra única de por vida que nunca se renueva. Los nuevos suscriptores elegibles pueden probar el plan anual gratis primero. Las suscripciones se renuevan automáticamente salvo que se cancelen al menos 24 horas antes del fin del periodo actual, y puedes gestionarlas en los ajustes de tu ID de Apple.
+PRUEBA PREMIUM GRATIS
+Con Premium, cada tarea y cada rutina puede bloquear tus apps, y tienes además el bloqueo de borrado y tres protecciones de racha al mes. Los nuevos suscriptores elegibles pueden empezar con una prueba gratuita del plan anual: antes de que confirmes, la app muestra cuánto dura, el precio después y cuándo se renueva. Tras la configuración, usar Steadlock puede requerir Premium, con una suscripción mensual o anual o una compra única de por vida que nunca se renueva. Las suscripciones se renuevan automáticamente salvo que se cancelen al menos 24 horas antes del fin del periodo actual, y puedes gestionarlas en los ajustes de tu ID de Apple.
 
 Condiciones de uso: https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Política de privacidad: https://celikj.github.io/tasklock-legal/privacy-policy.html
