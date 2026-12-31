@@ -19,8 +19,9 @@ public enum MilestoneKind: String, CaseIterable, Sendable {
     case firstSchedule = "first_schedule"
     case sleepLock = "sleep_lock"
     case calendarLock = "calendar_lock"
+    case januaryHat = "january_hat"
 
-    public enum Family: Hashable, Sendable { case start, streak, tasks, routines, setup }
+    public enum Family: Hashable, Sendable { case start, streak, tasks, routines, setup, season }
 
     public var family: Family {
         switch self {
@@ -29,12 +30,13 @@ public enum MilestoneKind: String, CaseIterable, Sendable {
         case .tasks1, .tasks10, .tasks50, .tasks100, .tasks500: return .tasks
         case .routines10, .routines100, .routines500: return .routines
         case .firstSchedule, .sleepLock, .calendarLock: return .setup
+        case .januaryHat: return .season
         }
     }
 
     public var target: Int {
         switch self {
-        case .dayOne, .tasks1, .firstSchedule, .sleepLock, .calendarLock: return 1
+        case .dayOne, .tasks1, .firstSchedule, .sleepLock, .calendarLock, .januaryHat: return 1
         case .streak3: return 3
         case .streak7: return 7
         case .streak14: return 14
@@ -56,14 +58,16 @@ public struct MilestoneInput: Equatable, Sendable {
     public var hasSchedule: Bool
     public var sleepOn: Bool
     public var calendarOn: Bool
+    public var januaryVisit: Bool
 
-    public init(streak: Int = 0, tasksDone: Int = 0, routineDays: Int = 0, hasSchedule: Bool = false, sleepOn: Bool = false, calendarOn: Bool = false) {
+    public init(streak: Int = 0, tasksDone: Int = 0, routineDays: Int = 0, hasSchedule: Bool = false, sleepOn: Bool = false, calendarOn: Bool = false, januaryVisit: Bool = false) {
         self.streak = streak
         self.tasksDone = tasksDone
         self.routineDays = routineDays
         self.hasSchedule = hasSchedule
         self.sleepOn = sleepOn
         self.calendarOn = calendarOn
+        self.januaryVisit = januaryVisit
     }
 }
 
@@ -88,6 +92,7 @@ public enum MilestoneRules {
             case .sleepLock: return input.sleepOn ? 1 : 0
             default: return input.calendarOn ? 1 : 0
             }
+        case .season: return input.januaryVisit ? 1 : 0
         }
     }
 
@@ -102,13 +107,13 @@ public enum MilestoneRules {
     }
 
     public static func progress(_ input: MilestoneInput, record: [String: String]) -> [MilestoneProgress] {
-        MilestoneKind.allCases.map { kind in
+        MilestoneKind.allCases.filter { $0.family != .season || record[$0.rawValue] != nil }.map { kind in
             let earnedOn = record[kind.rawValue]
             return MilestoneProgress(kind: kind, earnedOn: earnedOn, progress: earnedOn != nil ? kind.target : min(kind.target, count(kind, input)))
         }
     }
 
-    public static func input(tasks: [ToDo], dailies: [Daily], habits: [Habit], schedules: [ScheduledBlock], sleep: SleepSettings?, calendar: CalendarSettings?, today: String) -> MilestoneInput {
+    public static func input(tasks: [ToDo], dailies: [Daily], habits: [Habit], schedules: [ScheduledBlock], sleep: SleepSettings?, calendar: CalendarSettings?, today: String, openedOn: String? = nil) -> MilestoneInput {
         var streak = 0
         for daily in dailies { streak = max(streak, ItemRules.dailyStreak(daily, today: today)) }
         for habit in habits { streak = max(streak, ItemRules.habitStreak(habit, today: today)) }
@@ -119,12 +124,79 @@ public enum MilestoneRules {
             routineDays: routineDays,
             hasSchedule: schedules.contains { $0.id != sleep?.blockId },
             sleepOn: sleep?.enabled ?? false,
-            calendarOn: calendar?.enabled ?? false
+            calendarOn: calendar?.enabled ?? false,
+            januaryVisit: openedOn.map(PeekHat.isJanuary) ?? false || dailies.contains { ($0.completedDates ?? []).contains(where: PeekHat.isJanuary) }
         )
     }
 
     public static func read(in store: PersistedStore) -> [String: String] {
         store.value([String: String].self, for: .milestones) ?? [:]
+    }
+}
+
+public struct HatSettings: Codable, Equatable, Hashable, Sendable {
+    public enum Choice: String, Sendable {
+        case hat
+        case streak
+    }
+
+    public static let fieldNames = ["choice", "celebrated"]
+
+    public var choice: Choice?
+    public var celebrated: Bool
+    public var unknownFields: [String: JSONValue]
+
+    public init(choice: Choice? = nil, celebrated: Bool = false, unknownFields: [String: JSONValue] = [:]) {
+        self.choice = choice
+        self.celebrated = celebrated
+        self.unknownFields = unknownFields
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: AnyKey.self)
+        choice = try c.optional("choice", as: String.self).flatMap(Choice.init(rawValue:))
+        celebrated = try c.optional("celebrated", as: Bool.self) ?? false
+        unknownFields = try c.unknownMembers(excluding: Self.fieldNames)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: AnyKey.self)
+        try c.putIfPresent(choice?.rawValue, "choice")
+        try c.encode(celebrated, forKey: AnyKey("celebrated"))
+        try c.putUnknownMembers(unknownFields, excluding: Self.fieldNames, absent: [choice == nil ? "choice" : nil])
+    }
+
+    public static func read(in store: PersistedStore) -> HatSettings {
+        store.value(HatSettings.self, for: .peekHat) ?? HatSettings()
+    }
+}
+
+public enum HatRules {
+    public static func isEarned(_ record: [String: String]) -> Bool {
+        record[MilestoneKind.januaryHat.rawValue] != nil
+    }
+
+    public static func hat(record: [String: String], choice: HatSettings.Choice?) -> PeekHat? {
+        guard isEarned(record) else { return nil }
+        switch choice {
+        case nil: return .january
+        case .hat?: return .always
+        case .streak?: return nil
+        }
+    }
+
+    public static func hat(in store: PersistedStore) -> PeekHat? {
+        hat(record: MilestoneRules.read(in: store), choice: HatSettings.read(in: store).choice)
+    }
+
+    public static func choice(wearsHat: Bool, on day: String) -> HatSettings.Choice? {
+        if wearsHat == PeekHat.isJanuary(day) { return nil }
+        return wearsHat ? .hat : .streak
+    }
+
+    public static func momentWaits(record: [String: String], settings: HatSettings, onboarded: Bool, today: String) -> Bool {
+        guard onboarded, isEarned(record), !settings.celebrated, PeekHat.isJanuary(today) else { return false }
+        return record[MilestoneKind.dayOne.rawValue] != today
     }
 }
 

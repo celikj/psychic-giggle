@@ -25,13 +25,14 @@ public extension View {
         anchorPreference(key: UnlockLockKey.self, value: .bounds) { $0 }
     }
 
-    func unlockCelebration(isShown: Bool) -> some View {
-        modifier(UnlockCelebrationLayer(isShown: isShown))
+    func unlockCelebration(isShown: Bool, wear: LockWear = .nothing) -> some View {
+        modifier(UnlockCelebrationLayer(isShown: isShown, wear: wear))
     }
 }
 
 private struct UnlockCelebrationLayer: ViewModifier {
     let isShown: Bool
+    let wear: LockWear
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
@@ -39,7 +40,7 @@ private struct UnlockCelebrationLayer: ViewModifier {
             GeometryReader { proxy in
                 ZStack {
                     if isShown {
-                        UnlockCelebration()
+                        UnlockCelebration(wear: wear)
                             .transition(transition(UnlockPath.offset(from: lock.map { proxy[$0] }, in: proxy.size)))
                     }
                 }
@@ -70,12 +71,13 @@ private struct UnlockFlight: ViewModifier {
 }
 
 private struct UnlockCelebration: View {
+    let wear: LockWear
     @State private var open = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 10) {
-            HouseLock(size: 52, lit: open ? 1 : 0, open: open)
+            HouseLock(size: 52, lit: open ? 1 : 0, open: open, wear: wear)
             Text(UnlockText.title)
                 .font(.title2.weight(.bold))
             Text(UnlockText.subtitle)

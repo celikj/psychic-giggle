@@ -182,6 +182,12 @@ and its "This Week" card is the weekly card on Progress.
 - [ ] **Progress:** the Screen time card, the block count, Milestones and the weekly card each open their page or the report, and the streak freezes count. Leaving the tab and coming back shows the same cards without loading them again. (#195, #197)
 - [ ] **Profile** opens from Peek at the top right of every tab, as a sheet, and closes by its X and by pulling it down. It holds the billing banner, the subscription, the preferences, Backup & Data (with iCloud Sync) and About, with the version line at the bottom. "Get Premium" beside Peek shows on the free plan only. (#195)
 
+### The January hat
+
+- [ ] **Set the phone's date to a January day and open the app:** Peek wears the hat on Today, in the header button, in the profile, on the widget and on the block screen; the Milestones page lists "Christmas hat" with the row "Peek wears". On 31 December and on a first opening in February without a routine kept in January there is no hat.
+- [ ] **The hat's sheet** comes once, only when nothing is locked and nothing else is open: not over a focus session, an emergency pass, the first run, a paywall or the keyboard.
+- [ ] **On 1 February** the streak's clothes are back in the app, the widget and the block screen without opening the app; "Peek wears" puts the hat back on in all three. With VoiceOver the row reads its name and its value.
+
 ### Streaks and freezes
 
 - [ ] **A missed day rescued by an automatic freeze:** the native note appears once, also when Premium arrives after the fact. (#93)

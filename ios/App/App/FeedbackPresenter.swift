@@ -89,16 +89,25 @@ final class FeedbackPresenter {
         if !Task.isCancelled { forgetTouches() }
     }
 
+    var isQuiet: Bool {
+        guard let shell = NativeRouter.shell, UIApplication.shared.applicationState == .active else { return false }
+        return !isCovered(shell) && !shell.view.holdsTextFocus && !isLocked && !ReviewPrompter.shared.askedRecently
+    }
+
+    private func isCovered(_ shell: UIViewController) -> Bool {
+        shell.presentedViewController != nil
+            || NativeRouter.isPresented
+            || NativeOnboardingPresenter.isPresented
+            || StarterPresenter.isPresented
+            || ReviewPrompter.shared.isAsking
+            || isBusy()
+    }
+
     private var isRightMoment: Bool {
         guard let shell = NativeRouter.shell, let touches, UIApplication.shared.applicationState == .active else { return false }
         return FeedbackMoment.isRight(FeedbackMoment.Signals(
             firstRunDone: FirstRunFlags.read(.onboarded, in: .shared) == true,
-            covered: shell.presentedViewController != nil
-                || NativeRouter.isPresented
-                || NativeOnboardingPresenter.isPresented
-                || StarterPresenter.isPresented
-                || ReviewPrompter.shared.isAsking
-                || isBusy(),
+            covered: isCovered(shell),
             editing: shell.view.holdsTextFocus,
             touching: touches.isTouching,
             secondsSinceTouch: touches.secondsSinceTouch,

@@ -369,7 +369,7 @@ final class ShieldCoordinator {
     }
 
     private static let snapshotKeys: Set<String> = Set(
-        [StoredKey.tasks, .dailies, .focus, .schedules, .strict, .shieldTheme, .shieldMessage].map(\.rawValue)
+        [StoredKey.tasks, .dailies, .focus, .schedules, .strict, .shieldTheme, .shieldMessage, .milestones, .peekHat].map(\.rawValue)
     )
 
     private var started = false
@@ -391,6 +391,7 @@ final class ShieldCoordinator {
         var strictEnabled: Bool
         var emergencyPass: EmergencyPass?
         var prefs: ShieldSnapshotBuilder.Prefs
+        var hat: PeekHat?
     }
 
     func start() {
@@ -507,7 +508,8 @@ final class ShieldCoordinator {
             prefs: ShieldSnapshotBuilder.Prefs(
                 theme: store.value(String.self, for: .shieldTheme) ?? ShieldSnapshotBuilder.defaultThemeId,
                 message: store.value(String.self, for: .shieldMessage) ?? ""
-            )
+            ),
+            hat: HatRules.hat(in: store)
         )
     }
 
@@ -526,7 +528,7 @@ final class ShieldCoordinator {
         let snapshot = ShieldSnapshotBuilder.build(ShieldSnapshotBuilder.Input(
             tasks: inputs.tasks, dailies: inputs.dailies,
             habits: [], focusSession: inputs.focusSession,
-            scheduledBlocks: inputs.scheduledBlocks, strictEnabled: inputs.strictEnabled, style: style, now: inputs.now
+            scheduledBlocks: inputs.scheduledBlocks, strictEnabled: inputs.strictEnabled, style: style, hat: inputs.hat, now: inputs.now
         ))
         let key = ShieldSnapshotBuilder.contentKey(snapshot)
         guard key != lastSnapshotKey else { return }

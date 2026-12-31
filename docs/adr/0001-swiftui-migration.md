@@ -165,6 +165,7 @@ P3-08. "Web view" = the web layer still renders and edits the data, through the 
 | `tl_sleep` (new in P3-14; the Blocker's sleep card and onboarding's sleep step write it, together with its block in `tl_schedules`) | – | – | – | – | Native |
 | `tl_calendar` (new in P3-14; Settings writes the switch and the calendars, the app writes the next windows, the shield coordinator arms them) | – | – | – | – | Native |
 | `tl_milestones` (new in P3-14; written when a milestone is reached, read by the milestones page) | – | – | – | – | Native |
+| `tl_peek_hat` (new in P3-61; the milestones page writes what Peek wears, the hat's moment writes that it was shown; absent reads as the hat in January and the streak's clothes after it) | – | – | – | – | Native |
 | `tl_early_stops` (new in P3-54; the Blocks tab counts the locks ended early on a day, so the next wait is longer; absent or of another day reads as none) | – | – | – | – | Native |
 | `tl_uninstall_lock` (new in P3-20; the Profile tab's "Prevent uninstall while blocking" writes it, the shield coordinator copies it to the App Group and onto the shield stores; absent reads as off) | – | – | – | – | Native |
 | `tl_reminder_offer_closed` (new in 1.3; written once, when Today's reminder suggestion is answered or the onboarding's reminders step is put off; absent reads as open) | – | – | – | – | Native |

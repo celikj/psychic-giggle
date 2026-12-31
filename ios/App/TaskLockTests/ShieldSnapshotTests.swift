@@ -314,6 +314,23 @@ final class ShieldSnapshotBuilderTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(ShieldSnapshotBuilder.Snapshot.self, from: Data(json.utf8)), built)
     }
 
+    func testTheHatReachesTheWidgetAndTheBlockScreen() throws {
+        var input = ShieldSnapshotBuilder.Input(
+            tasks: [], dailies: [], habits: [], focusSession: nil, scheduledBlocks: [], strictEnabled: false, style: nil,
+            now: Date(timeIntervalSince1970: 1_796_644_800), timeZone: try zone(try fixture())
+        )
+        let bare = ShieldSnapshotBuilder.build(input)
+        XCTAssertFalse(ShieldSnapshotBuilder.serialize(bare).contains("hat"))
+        XCTAssertNil(try XCTUnwrap(ShieldSnapshot.decode(Data(ShieldSnapshotBuilder.serialize(bare).utf8))).hat)
+        for hat in [PeekHat.january, .always] {
+            input.hat = hat
+            let built = ShieldSnapshotBuilder.build(input)
+            XCTAssertNotEqual(ShieldSnapshotBuilder.contentKey(built), ShieldSnapshotBuilder.contentKey(bare))
+            let read = try XCTUnwrap(ShieldSnapshot.decode(Data(ShieldSnapshotBuilder.serialize(built).utf8)))
+            XCTAssertEqual(read.hat.flatMap(PeekHat.init(rawValue:)), hat)
+        }
+    }
+
     func testTheWidgetStateIsTheWebsFourValues() throws {
         struct LockJSON: Decodable {
             let lockingLeft: Int

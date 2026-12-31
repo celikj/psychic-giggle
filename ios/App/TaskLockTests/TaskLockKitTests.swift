@@ -6,8 +6,8 @@ import XCTest
 
 final class TaskLockKitTests: XCTestCase {
 
-    func testThereAreFortyNineKeysAndTheFirstReleasesMarkersAreAmongThem() {
-        XCTAssertEqual(StoredKey.allCases.count, 49)
+    func testThereAreFiftyKeysAndTheFirstReleasesMarkersAreAmongThem() {
+        XCTAssertEqual(StoredKey.allCases.count, 50)
         XCTAssertEqual(
             StoredKey.allCases.filter(\.isLegacyMarker).map(\.rawKey),
             ["tl_track_apps_selected", "tl_track_authorized", "tl_track_first_locking"]
@@ -185,6 +185,16 @@ final class MotionTests: XCTestCase {
         for kind in MilestoneKind.allCases where [.scarf, .beanie, .crown].contains(kind.newWear) {
             XCTAssertEqual(kind.newWear, LockWear.of(streak: kind.target), "\(kind): the celebration shows what the streak puts on")
         }
+    }
+
+    func testTheHatIsWornInJanuaryAndTheStreakDressesPeekAgainAfterIt() {
+        let days = ["2026-12-31", "2027-01-01", "2027-01-31", "2027-02-01", "2028-01-15"]
+        XCTAssertEqual(days.map { LockWear.worn(streak: 30, hat: .january, on: $0) }, [.beanie, .hat, .hat, .beanie, .hat])
+        XCTAssertEqual(days.map { LockWear.worn(streak: 0, hat: .january, on: $0) }, [.nothing, .hat, .hat, .nothing, .hat])
+        XCTAssertEqual(days.map { LockWear.worn(streak: 30, hat: .always, on: $0) }, Array(repeating: .hat, count: 5))
+        XCTAssertEqual(days.map { LockWear.worn(streak: 30, hat: nil, on: $0) }, Array(repeating: .beanie, count: 5))
+        XCTAssertFalse(PeekHat.isJanuary(""))
+        XCTAssertFalse(PeekHat.isJanuary("2026-11-01"))
     }
 
     func testTheCompletionMomentIsInStepAndShort() {
@@ -727,6 +737,41 @@ final class ScreenshotTests: XCTestCase {
             guard let folder else { return }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try image.pngData()?.write(to: folder.appendingPathComponent("\(name)-dark-phone.png"))
+        }
+    }
+
+    func testTheJanuaryHat() async throws {
+        let january = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 4, hour: 12)))
+        let streak = (1...12).map { TasksFormat.localDay(Calendar.current.date(byAdding: .day, value: -$0, to: january)!) }
+        try store.setText(StoredJSON.encode([
+            ToDo(id: "t1", title: "Finish chapter 4 notes", completed: false, date: "2027-01-04", priority: .medium, isLocking: true),
+        ]), forKey: StoredKey.tasks.rawValue, origin: .web)
+        try store.setText(StoredJSON.encode([
+            Daily(id: "d1", title: "Read 10 pages", emoji: "📖", targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: true, completedDates: streak),
+        ]), forKey: StoredKey.dailies.rawValue, origin: .web)
+        let engagement = EngagementModel(store: store, telemetry: telemetry, now: { january })
+        engagement.foreground()
+        XCTAssertEqual(engagement.wear, .hat)
+        let chrome = ShellChrome(showsPremium: false, wear: engagement.wear, openPremium: {}, openProfile: {})
+        let tasks = TasksModel(store: store, telemetry: telemetry, setupStatus: { TasksModel.SetupStatus(approved: true, selectionCount: 1) }, now: { january })
+        let dailies = DailiesModel(store: store, telemetry: telemetry, now: { january })
+        try await shoot("hat-today", tall: 900) {
+            TodayScreen(tasks: tasks, dailies: dailies, appName: self.appName).environment(\.shellChrome, chrome)
+        }
+        try await shoot("hat-milestones", tall: 1200) { NavigationStack { MilestonesPage(model: engagement) } }
+        try await shoot("hat-moment", tall: 600) { MilestoneCelebration(kinds: [.januaryHat], onClose: {}) }
+        let moods: [LockMood] = [.locked, .started, .almost, .open, .strict, .asleep]
+        try await shoot("hat-sizes", tall: 900) {
+            VStack(spacing: 28) {
+                ForEach([104, 64, 36, 28] as [CGFloat], id: \.self) { size in
+                    HStack(spacing: size > 64 ? 0 : 12) {
+                        ForEach(size > 64 ? Array(moods.prefix(3)) : moods, id: \.self) { HouseLock(size: size, mood: $0, wear: .hat) }
+                    }
+                }
+                HStack { ForEach(moods.suffix(3), id: \.self) { HouseLock(size: 104, mood: $0, wear: .hat) } }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Palette.groupedPage)
         }
     }
 

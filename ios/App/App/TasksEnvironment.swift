@@ -86,6 +86,7 @@ enum TasksEnvironment {
             calendarAccess: EventKitCalendarAccess(),
             readBlockedDays: { TaskLockShared.loadBlockedAttempts()?.days ?? [:] },
             canCelebrate: { !NativeRouter.isPresented && !NativeOnboardingPresenter.isPresented && !StarterPresenter.isPresented && !introShowing() },
+            isQuiet: { FeedbackPresenter.shared.isQuiet },
             openSystemSettings: {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }

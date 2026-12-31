@@ -19,6 +19,7 @@ public enum StoredKey: String, CaseIterable, Hashable {
     case earlyStops = "tl_early_stops"
     case calendar = "tl_calendar"
     case milestones = "tl_milestones"
+    case peekHat = "tl_peek_hat"
     case uninstallLock = "tl_uninstall_lock"
 
     case onboarded = "tl_onboarded"

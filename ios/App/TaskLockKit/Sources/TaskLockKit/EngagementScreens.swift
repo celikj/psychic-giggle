@@ -34,6 +34,7 @@ public enum EngagementText {
         case .firstSchedule: return String(localized: "engage.m.first_schedule", defaultValue: "First schedule")
         case .sleepLock: return String(localized: "engage.m.sleep", defaultValue: "Lights out")
         case .calendarLock: return String(localized: "engage.m.calendar", defaultValue: "In sync")
+        case .januaryHat: return String(localized: "engage.m.hat", defaultValue: "Christmas hat")
         }
     }
 
@@ -52,6 +53,7 @@ public enum EngagementText {
             case .sleepLock: return String(localized: "engage.m.sleep_detail", defaultValue: "Turn on the sleep lock")
             default: return String(localized: "engage.m.calendar_detail", defaultValue: "Turn on the calendar lock")
             }
+        case .season: return String(localized: "engage.m.hat_detail", defaultValue: "Yours for opening the app in January")
         }
     }
 
@@ -67,6 +69,7 @@ public enum EngagementText {
             case .sleepLock: return "moon.stars.fill"
             default: return "calendar"
             }
+        case .season: return "snowflake"
         }
     }
 
@@ -77,8 +80,12 @@ public enum EngagementText {
         case .tasks: return String(localized: "engage.f.tasks", defaultValue: "Tasks")
         case .routines: return String(localized: "engage.f.routines", defaultValue: "Routines")
         case .setup: return String(localized: "engage.f.setup", defaultValue: "Your setup")
+        case .season: return String(localized: "engage.f.season", defaultValue: "Seasonal")
         }
     }
+
+    public static let peekWears = String(localized: "engage.hat.wears", defaultValue: "Peek wears")
+    public static let streakOutfit = String(localized: "engage.hat.streak", defaultValue: "Streak outfit")
 
     public static func earnedOn(_ date: String) -> String {
         String(localized: "engage.m.earned_on", defaultValue: "Earned \(date)")
@@ -268,7 +275,7 @@ public struct MilestonesPage: View {
                 Section {
                     StreakForecastCard(model: model)
                 }
-                ForEach([MilestoneKind.Family.start, .streak, .tasks, .routines, .setup], id: \.self) { family in
+                ForEach(families(items), id: \.self) { family in
                     Section {
                         ForEach(items.filter { $0.kind.family == family }) { item in
                             HStack(spacing: 14) {
@@ -289,6 +296,7 @@ public struct MilestonesPage: View {
                             .padding(.vertical, 2)
                             .accessibilityElement(children: .combine)
                         }
+                        if family == .season { hatRow }
                     } header: {
                         Text(EngagementText.familyName(family)).foregroundStyle(Palette.textSecondary)
                     }
@@ -300,6 +308,25 @@ public struct MilestonesPage: View {
         .background(Palette.groupedPage)
         .navigationTitle(EngagementText.milestones)
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func families(_ items: [MilestoneProgress]) -> [MilestoneKind.Family] {
+        [.season, .start, .streak, .tasks, .routines, .setup].filter { family in items.contains { $0.kind.family == family } }
+    }
+
+    private var hatRow: some View {
+        Picker(selection: Binding(get: { model.wearsHat }, set: { model.setWearsHat($0) })) {
+            Text(EngagementText.milestoneTitle(.januaryHat)).tag(true)
+            Text(EngagementText.streakOutfit).tag(false)
+        } label: {
+            HStack(spacing: 14) {
+                HouseLock(size: 32, mood: .started, wear: model.wear)
+                    .frame(width: 44)
+                Text(EngagementText.peekWears).font(.body.weight(.semibold))
+            }
+            .padding(.vertical, 2)
+        }
+        .pickerStyle(.menu)
     }
 }
 
@@ -420,6 +447,7 @@ extension MilestoneKind {
         case .streak7: return .scarf
         case .streak30: return .beanie
         case .streak100: return .crown
+        case .januaryHat: return .hat
         default: return nil
         }
     }

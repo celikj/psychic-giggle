@@ -483,10 +483,11 @@ private struct TodayHeader: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.wideLayout) private var wide
+    @Environment(\.shellChrome) private var chrome
     @ScaledMetric(relativeTo: .largeTitle) private var figure: CGFloat = 44
 
     private var wear: LockWear {
-        .of(streak: StreakForecast.current(dailies: dailies.dailies, habits: [], today: tasks.today).streak)
+        chrome?.wear ?? .of(streak: StreakForecast.current(dailies: dailies.dailies, habits: [], today: tasks.today).streak)
     }
 
     var body: some View {
