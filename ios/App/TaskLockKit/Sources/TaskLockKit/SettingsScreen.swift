@@ -249,6 +249,7 @@ public struct SettingsScreen: View {
                             .foregroundStyle(Palette.textSecondary)
                             .frame(maxWidth: .infinity)
                             .padding(.top, 16)
+                            .testingGroupMenu(model.accessGate)
                     }
                 }
                 .listRowBackground(Palette.card)

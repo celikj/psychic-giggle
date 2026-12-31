@@ -23,6 +23,9 @@ Rules:
   (AGENTS.md rule 7). The en-US copy was rewritten from scratch in Dec 2026.
 - Keywords must not repeat words already in the app name or subtitle, and must
   not contain other apps' or companies' names.
+- Don't promise a free plan and don't deny one: from 1.3 some new users have it
+  and some don't ([`docs/paywall-test.md`](../../paywall-test.md)). Say that
+  Premium has a free trial and that using the app may need Premium.
 - Only claim what the shipping build does. Free-tier limits come from
   `TaskLockKit` (`TaskRules.freeLockingTasksPerDay`, `ItemRules.freeLockingDailies`,
   `ItemRules.freezesRemaining`); Premium features from the native paywall

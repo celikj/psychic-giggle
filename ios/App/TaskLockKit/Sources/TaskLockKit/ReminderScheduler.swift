@@ -35,6 +35,7 @@ public final class ReminderScheduler {
     private let timeZone: @Sendable () -> TimeZone
     private let locale: @Sendable () -> Locale
     private let texts: @Sendable (ReminderMessage, Locale) -> ReminderContent
+    @ObservationIgnored public var isPaused: @MainActor () -> Bool = { false }
     private var syncing = false
     private var rerun = false
     @ObservationIgnored private var observation: PersistedStore.Observation?
@@ -114,7 +115,7 @@ public final class ReminderScheduler {
         if !ours.isEmpty {
             await center.cancelReminders(withIdentifiers: ours)
         }
-        guard enabled, status == .granted else {
+        guard enabled, status == .granted, !isPaused() else {
             pending = []
             return
         }

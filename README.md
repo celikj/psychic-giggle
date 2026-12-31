@@ -20,7 +20,7 @@ barcode-scan requirement means a routine can't be marked done without proof.
 - Focus Sessions and Scheduled Blocks for time-boxed locking
 - Strict Mode, and a once-a-day Emergency Pass for real emergencies
 - Home screen widget with today's lock status
-- Free tier, with a premium subscription for unlimited locking items
+- Premium, with a free trial, a subscription or a one-time purchase; whether there is a free plan as well depends on the user's group ([`docs/paywall-test.md`](docs/paywall-test.md))
 
 ## Architecture
 

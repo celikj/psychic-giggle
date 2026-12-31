@@ -52,6 +52,7 @@ public final class Telemetry: @unchecked Sendable {
     private var context = TelemetryContext.nothingKnown
     private var installDate = TelemetryUsage.unknownInstall
     private var plan = TelemetryPlan.unknown
+    private var paywallGroup: PaywallGroup?
     private var inForeground = false
     private var foregroundSince: Date?
     private var queued: [(event: TelemetryEvent, props: [String: TelemetryProp?])] = []
@@ -172,7 +173,7 @@ public final class Telemetry: @unchecked Sendable {
         let clean = mergedTelemetryProps([
             props,
             cohortProps(),
-            ["plan": .string(plan.rawValue)],
+            ["plan": .string(plan.rawValue), "paywall_group": .string(paywallGroup?.rawValue ?? "undecided")],
             context.props,
         ])
         for sink in sinks { sink.track(event: event.rawValue, props: clean) }
@@ -193,6 +194,12 @@ public final class Telemetry: @unchecked Sendable {
         assertMainThread()
         plan = next
         setPersonProperties(["plan": next.rawValue], once: false)
+    }
+
+    public func setPaywallGroup(_ next: PaywallGroup) {
+        assertMainThread()
+        paywallGroup = next
+        setPersonProperties(["paywall_group": next.rawValue], once: false)
     }
 
     public var installWeek: String {

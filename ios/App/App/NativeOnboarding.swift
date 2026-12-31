@@ -42,7 +42,7 @@ final class AppOnboardingServices: OnboardingServices {
     }
 
     var paywallApplies: Bool {
-        !PurchaseService.shared.isPremium && PurchaseService.shared.answered
+        !PurchaseService.shared.isPremium && PurchaseService.shared.answered && !AccessGate.shared.isHard
     }
 
     var isSubscriber: Bool { PurchaseService.shared.isPremium }
@@ -172,9 +172,19 @@ final class AppOnboardingServices: OnboardingServices {
 
     func finish(_ result: FirstRunCompletion.Result) {
         let next = FirstRunFinish.complete(result)
-        onClose {
-            MainActor.assumeIsolated { FirstRunFinish.follow(next) }
+        let leave: @MainActor () -> Void = { [onClose = self.onClose] in
+            onClose {
+                MainActor.assumeIsolated { FirstRunFinish.follow(next) }
+            }
         }
+        let gate = AccessGate.shared
+        gate.refresh()
+        guard gate.closed, let presenter else {
+            if gate.group == nil || gate.isHard { Task { await PurchaseService.shared.refresh() } }
+            leave()
+            return
+        }
+        AccessWall.presentAfterSetup(over: presenter, then: leave)
     }
 
     func close() {
