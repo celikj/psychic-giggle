@@ -799,6 +799,18 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    func testPractice() async throws {
+        for (name, done) in [("practice", false), ("practice-open", true)] {
+            try await shoot(name, tall: 420) {
+                LockPractice(task: "Work on my project for an hour", hint: "Swipe the task right, or tap it.", finished: "That's how your apps open.", locked: "Locked", unlocked: "Open", done: done)
+                    .padding(16)
+                    .background(Palette.houseRaised)
+                    .frame(maxHeight: .infinity)
+                    .background(Palette.house)
+            }
+        }
+    }
+
     func testBlocker() async throws {
         let today = TasksFormat.localDay(Date())
         try store.setText(StoredJSON.encode([

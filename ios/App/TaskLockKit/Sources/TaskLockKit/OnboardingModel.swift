@@ -410,7 +410,7 @@ public final class OnboardingModel {
 
     public var canSkip: Bool {
         guard case .plan(let step) = state.phase else { return false }
-        return replay || step != .screenTimePermission
+        return step != .howItWorks && (replay || step != .screenTimePermission)
     }
 
     public func skip() {

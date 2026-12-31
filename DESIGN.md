@@ -148,7 +148,7 @@ components:
 
 Steadlock is one native SwiftUI app (iOS 17 and later) with two looks, and every rule here says which look it belongs to. The first is the repository's own name for the tabs and the covers, **the plain system look** (PR #124): the system typeface, platform controls, grouped lists, no gradients, one dynamic palette with a dark and a light value per token, one motion vocabulary and one haptics helper. The adjectives this record adds to that name (plain, flat, system) are derived from the code, not from a user's words. The second is **the house**, the first run's twelve screens, which depart from that look by the owner's choice (Ali, 2026-12-20): dark in both appearances, on three tokens of the same palette (`house`, `houseRaised`, `houseScreen`), laid out in the category's standard skeleton, flat and dark.
 
-The house's skeleton is fixed: a flat near-black ground, a bright centrepiece (the cherry padlock, Peek), short centred titles, one light pill button at the bottom of every screen and a plain-text line above it. The atmosphere is what makes it this app's: the tagline types itself out, each answer brings Peek closer to the keyhole and fills the thin progress line, and when the demo's task is checked off Peek jumps out. The house refuses nothing of the platform's accessibility: Reduce Motion turns every animation into a plain state change while haptics stay, and every control carries its VoiceOver label.
+The house's skeleton is fixed: a flat near-black ground, a bright centrepiece (the cherry padlock, Peek), short centred titles, one light pill button at the bottom of every screen and a plain-text line above it. The atmosphere is what makes it this app's: the tagline types itself out, each answer brings Peek closer to the keyhole and fills the thin progress line, and when the practice task is checked off Peek jumps out. The house refuses nothing of the platform's accessibility: Reduce Motion turns every animation into a plain state change while haptics stay, and every control carries its VoiceOver label.
 
 The plain system look shares the palette but not the dark ground. Its screens draw with `Form` and `NavigationStack` over `Palette.groupedPage`, tint with `Palette.accent`, and take their buttons from `Glass.swift` (Liquid Glass styles on iOS 26, bordered styles before). What the two looks share is the rule of one source: every colour is a `PaletteToken`, every animation goes through `Motion`, every tap gives its haptic through `Haptics.swift`.
 
@@ -170,11 +170,11 @@ One palette with two kinds of entry: the house tokens, which have a single value
 ### The house (first run)
 
 - **House** (#12100F, `house`): the ground of every first-run screen, a near-black with a little warmth. The same value in dark and light.
-- **House Raised** (#211D1C, `houseRaised`): a row, a chip, a field, a card, the prompt preview and the demo's stage on the house ground.
+- **House Raised** (#211D1C, `houseRaised`): a row, a chip, a field, a card and the prompt preview on the house ground.
 - **House Screen** (#FBF1E8, `houseScreen`): the screen, as in a cinema screen. Text on the house and the one pill button of each screen. At reduced alpha it is the second and third rank of text: 0.72 and 0.68 for detail lines, 0.6 for Skip and footnote notes, 0.55 for a placeholder, 0.52 and 0.5 for the quietest lines, 0.3 for the sheet's grabber, 0.14 for the progress track, 0.07 for an unchosen check's fill.
 - **Accent** (#FF6B7D in dark, the house's only value since it is always dark, `accent`): the padlock, the check of a chosen row or chip, the progress line, the typed caret, the estimate figure and the slider tint.
 - **Visitor** (#FFD27A, `visitor`; #F59A4A, `visitorGlow`): Peek, the light that lives in the padlock, and the room behind the keyhole. The same in both appearances, and used nowhere else.
-- **Done** (#34D399, `done`): only "open": the demo's check once the task is off and its "Open" label. The app tiles beside it light to `houseScreen` at 0.6.
+- **Done** (#34D399, `done`): only "open": the practice task's check once it is off and the pile's "Open" label. The practice screen's app pile takes its own colours.
 - **Alert** (#FBBF24, `alert`): the refusal line under the Screen Time permission and the first item's save failure, in footnote.
 
 ### Brand and status (plain system look)
@@ -217,9 +217,9 @@ The house caps Dynamic Type at `xxxLarge` (as the tab bar's labels do), so the l
 - **Figure** (`largeTitle`, rounded, bold, monospaced digit): the counting figure of the projection screen only.
 - **Headline** (`headline`): the pill button's label (one line, scaling down to 60 percent); a house card's title; the billing banner's title.
 - **Body** (`body`): rows, fields, the plain-text button (medium weight), Skip, the back chevron and row icons (semibold).
-- **Subheadline** (`subheadline`): a title's detail line (regular), chips and the estimate figure (medium and semibold), the demo's task (semibold), a card's text, the toast's title (semibold), the "days this year" line (`title3`, semibold).
+- **Subheadline** (`subheadline`): a title's detail line (regular), chips and the estimate figure (medium and semibold), the practice task (semibold), a card's text, the toast's title (semibold), the "days this year" line (`title3`, semibold).
 - **Footnote** (`footnote`): the source line under the figure, restore notes, a row's detail, a settings row's second line, a refusal.
-- **Caption** (`caption`, bold for the check glyph, semibold for the demo's state label) and **Caption 2** (semibold): the tab bar's labels, the tag, the toast's body.
+- **Caption** (`caption`, bold for the check glyph, semibold for the practice screen's state label) and **Caption 2** (semibold): the tab bar's labels, the tag, the toast's body.
 
 ### Named Rules
 
@@ -227,7 +227,7 @@ The house caps Dynamic Type at `xxxLarge` (as the tab bar's labels do), so the l
 
 ## Layout
 
-**The house.** Designed on 390 by 844 points. Every screen is one frame, `HouseScreen`: a header, a scrolling column and a footer. The header holds Back (44 by 44), the 30 point padlock centred, Skip (44 by 44 minimum) and, 8 points under them, a 3 point progress line (a `houseScreen` track at 0.14, an `accent` fill never narrower than 10 points); it is inset 8 horizontally and 4 from the top. The column is inset 20 horizontally, 8 from the top and 16 from the bottom. The footer is inset 16 horizontally and 8 top and bottom, and holds the plain-text button and the pill 8 apart, the pill always last. The welcome, lock-check, notification and projection screens fill the height with their words (spacers of 24 to 48); the list screens sit under the header. The padlock is 150 points on the welcome, 130 on the lock check, 64 in the rating sheet, 58 in the demo and 30 in the header. Rows stack 12 apart, chips fill a two column grid 8 apart, cards 16 apart, the title block is 8 between its lines and 16 under it. The rating sheet is a medium or large detent with 24 horizontal and 20 vertical padding.
+**The house.** Designed on 390 by 844 points. Every screen is one frame, `HouseScreen`: a header, a scrolling column and a footer. The header holds Back (44 by 44), the 30 point padlock centred, Skip (44 by 44 minimum) and, 8 points under them, a 3 point progress line (a `houseScreen` track at 0.14, an `accent` fill never narrower than 10 points); it is inset 8 horizontally and 4 from the top. The column is inset 20 horizontally, 8 from the top and 16 from the bottom. The footer is inset 16 horizontally and 8 top and bottom, and holds the plain-text button and the pill 8 apart, the pill always last. The welcome, lock-check, notification and projection screens fill the height with their words (spacers of 24 to 48); the list screens sit under the header. The padlock is 150 points on the welcome, 130 on the lock check, 64 in the rating sheet, 99 in the practice pile and 30 in the header. Rows stack 12 apart, chips fill a two column grid 8 apart, cards 16 apart, the title block is 8 between its lines and 16 under it. The rating sheet is a medium or large detent with 24 horizontal and 20 vertical padding.
 
 **The plain system look.** Grouped lists (`Form`) with the scroll background hidden over `Palette.groupedPage`, `NavigationStack` per tab, centred groups on iPad (`.readableWidth(nil)`, 600 for the Today segment), 16 horizontal padding on scroll pages, 20 between cards. The tab bar: three tabs, a 22 point symbol over a caption 2 label 3 apart, and the 58 point plus beside them; on iOS 26 a floating glass capsule (6 and 12 point insets), before that a full width bar with a divider. The three tabs draw their own title row in the page (`ScreenHeader`), and a thin bar with the title takes its place once it has scrolled away (`compactBar`). On a regular width the tabs become a sidebar. The streak-saved toast sits 16 from the sides and 84 from the bottom.
 
@@ -243,7 +243,7 @@ The plain system look takes its depth from the platform: `.regularMaterial` for 
 
 ## Shapes
 
-Continuous corners throughout the house: 16 points for a row, a chip, a field, the prompt preview and the demo's stage; 20 for a card; 24 for the celebration card and 12 for the toast in the plain system look. The pill button, the progress line and the tag are capsules. A chosen row keeps its shape and inverts (off-white on the house); a check is a 24 point circle, unchosen `houseScreen` at 0.07 under a 1.5 point stroke at 0.5, chosen solid `accent` with a bold check in `house`. The shackle is a capsule stroke of 10.5 percent of the padlock's size. The tab bar's active pill is a capsule of the tab's colour at 0.14.
+Continuous corners throughout the house: 16 points for a row, a chip, a field, the practice task and the prompt preview; 20 for a card; 24 for the celebration card and 12 for the toast in the plain system look. The pill button, the progress line and the tag are capsules. A chosen row keeps its shape and inverts (off-white on the house); a check is a 24 point circle, unchosen `houseScreen` at 0.07 under a 1.5 point stroke at 0.5, chosen solid `accent` with a bold check in `house`. The shackle is a capsule stroke of 10.5 percent of the padlock's size. The tab bar's active pill is a capsule of the tab's colour at 0.14.
 
 ## Components
 
@@ -259,7 +259,8 @@ Continuous corners throughout the house: 16 points for a row, a chip, a field, t
 - **Header** (`HouseHeader`): Back, the small padlock (which swells to 1.22 for 240 milliseconds when light changes) and Skip on one line, the progress line under it. Back and Skip fade to 0 and leave the accessibility tree when the model forbids them.
 - **Typed title** (`TypedTitle`): the welcome's two line tagline, one character every 48 milliseconds with an `accent` caret; its place is reserved so nothing moves. Under Reduce Motion the whole text is there at once.
 - **Counting figure** (`CountingFigure`): counts from zero over 1.1 seconds after a 250 millisecond pause, with a numeric text transition and one light haptic as it lands; at once under Reduce Motion.
-- **Prompt preview**, **demo**, **widget steps**, **notification badge**: drawn stand-ins in `houseRaised` with `houseScreen` shapes; the demo (108 tall, 16 radius) loops a check (1.6 seconds), an open (0.9 seconds later) and a reset (3.4 seconds later).
+- **Practice** (`LockPractice`, 2026-12-31): the app pile at 176 points over one task on `house`, 60 points or taller, 16 radius, that the user checks off before Screen Time access is asked for. It uses Today's own swipe (`RowSwipe`), so what is learned here holds there; a `done` ring fills with the finger, then the check lands in the same colour, Peek jumps out and the pile opens. A fingertip shows the swipe up to three times and stops at the first touch. Behaviour borrowed from Open UI's recordings 1643 (a coachmark shows the drag), snippet 069 (the ring follows the finger) and 0463 (the value beside the ask).
+- **Prompt preview**, **widget steps**, **notification badge**: drawn stand-ins in `houseRaised` with `houseScreen` shapes.
 - **Rating sheet** (`OnboardingRatingSheet`): the house as a sheet, a 36 by 5 grabber at 0.3, the padlock at 64, one question, a pill and a text button.
 
 **Plain system look parts.**
@@ -297,7 +298,7 @@ Continuous corners throughout the house: 16 points for a row, a chip, a field, t
 
 **The One Button Rule.** A house screen has exactly one pill at its foot and at most one plain-text line above it. Nothing else on the screen is filled.
 
-**The Plain State Rule.** Every animation that moves something is `Motion.adjusted(_, reduceMotion:)`. With Reduce Motion on, the change happens and nothing moves: the tagline is there whole, the figure shows its value, the demo stays on its end. Outside the first run's steps, what appears fades in over 0.2 seconds instead of sliding (`orFade` for a layer, `orFadeIn` for something inside a list, Ali, 2026-12-28), and the check fades without its overshoot. What a finger drags still follows the finger. Haptics still fire.
+**The Plain State Rule.** Every animation that moves something is `Motion.adjusted(_, reduceMotion:)`. With Reduce Motion on, the change happens and nothing moves: the tagline is there whole, the figure shows its value, the practice task shows no fingertip and jumps to its end. Outside the first run's steps, what appears fades in over 0.2 seconds instead of sliding (`orFade` for a layer, `orFadeIn` for something inside a list, Ali, 2026-12-28), and the check fades without its overshoot. What a finger drags still follows the finger. Haptics still fire.
 
 ## Do's and Don'ts
 
