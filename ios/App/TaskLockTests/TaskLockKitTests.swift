@@ -688,6 +688,11 @@ final class ScreenshotTests: XCTestCase {
         try await shoot("today-tomorrow", tall: 900) {
             TodayScreen(tasks: open, dailies: DailiesModel(store: self.store, telemetry: self.telemetry), appName: self.appName)
         }
+        open.planTomorrow("Finish chapter 4 notes")
+        XCTAssertTrue(open.canUndoTomorrow)
+        try await shoot("today-tomorrow-planned", tall: 900) {
+            TodayScreen(tasks: open, dailies: DailiesModel(store: self.store, telemetry: self.telemetry), appName: self.appName)
+        }
         try store.setText(keptDailies, forKey: StoredKey.dailies.rawValue, origin: .web)
         try store.setText(keptTasks, forKey: StoredKey.tasks.rawValue, origin: .web)
         let blocker = BlockerModel(store: store, telemetry: telemetry, appName: appName, onMac: false)

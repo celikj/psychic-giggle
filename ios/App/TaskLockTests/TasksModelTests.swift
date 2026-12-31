@@ -283,7 +283,8 @@ final class TasksModelTests: XCTestCase {
         XCTAssertFalse(model.asksForTomorrow, "Nothing is asked while the apps are locked")
         model.toggle(try XCTUnwrap(model.tasks.first { $0.id == "a" }))
         XCTAssertTrue(model.asksForTomorrow)
-        XCTAssertEqual(model.tomorrowSuggestion, "Write the report")
+        XCTAssertEqual(model.tomorrowSuggestions.first, "Write the report")
+        XCTAssertEqual(model.tomorrowSuggestions.count, TomorrowIdeas.limit)
         model.tomorrowTitle = "   "
         XCTAssertFalse(model.canPlanTomorrow)
         model.planTomorrow()
@@ -304,6 +305,38 @@ final class TasksModelTests: XCTestCase {
         model.checkTheTime()
         XCTAssertNil(model.plannedTomorrow)
         XCTAssertEqual(model.lockingLeft, 1)
+    }
+
+    func testTomorrowsPickCanBeUndone() throws {
+        try seed([task("a", "Write the report", date: today, locking: true, done: true)])
+        let model = makeModel()
+        XCTAssertFalse(model.canUndoTomorrow)
+        model.planTomorrow("Write the report")
+        XCTAssertEqual(model.plannedTomorrow, "Write the report")
+        XCTAssertFalse(model.asksForTomorrow)
+        XCTAssertTrue(model.canUndoTomorrow)
+        model.undoTomorrow()
+        XCTAssertNil(model.plannedTomorrow)
+        XCTAssertEqual(try storedTasks().map(\.id), ["a"], "Only tomorrow's to-do goes")
+        XCTAssertTrue(model.asksForTomorrow, "The question is back")
+        model.planTomorrow("Call the bank")
+        clock.now = clock.now.addingTimeInterval(86_400)
+        model.checkTheTime()
+        XCTAssertFalse(model.canUndoTomorrow, "A new day's lock is not undone from here")
+        model.undoTomorrow()
+        XCTAssertEqual(try storedTasks().count, 2)
+    }
+
+    func testTomorrowsIdeasStartWithWhatWasFinishedLast() {
+        let tasks = [
+            task("a", "Run", date: "2026-12-01", locking: true, done: true),
+            task("b", "Write the report", date: today, locking: true, done: true),
+            task("c", " write the report ", date: "2026-12-02", locking: true, done: true),
+            task("d", "Errands", date: today, done: true),
+            task("e", "Left open", date: today, locking: true),
+        ]
+        XCTAssertEqual(TomorrowIdeas.titles(tasks: tasks, today: today, spare: ["Read", "RUN", "Cook"]), ["Write the report", "Run", "Read"])
+        XCTAssertEqual(TomorrowIdeas.titles(tasks: [], today: today, spare: ["Read"]), ["Read"])
     }
 
     func testTomorrowIsNotAskedWithoutAReason() throws {

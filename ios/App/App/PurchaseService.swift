@@ -153,6 +153,7 @@ final class PurchaseService: PaywallStore {
         )
         billingIssue = BillingIssueRules.state(info.entitlements.all[PurchaseRules.entitlementId].map(PurchaseService.billingEntitlement(from:)), now: Date())
         Telemetry.shared.setPlan(TelemetryPlan(rawValue: plan) ?? .unknown)
+        if plan == "premium" { AdAttribution.shared.trialBecamePaid() }
         identify()
         notify()
         Task { @MainActor [reminders, subscription] in await reminders.reconcile(subscription: subscription) }
@@ -365,8 +366,10 @@ final class PurchaseService: PaywallStore {
             switch outcome.outcome {
             case .trial:
                 Telemetry.shared.track(.trialStarted, ["package": .string(type)])
+                AdAttribution.shared.reached(.trialStarted)
             case .purchased:
                 Telemetry.shared.track(.purchaseCompleted, ["package": .string(type)])
+                AdAttribution.shared.reached(.purchase)
             case .failed:
                 Telemetry.shared.track(.purchaseFailed, ["package": .string(type), "code": outcome.code.map(TelemetryProp.string)])
             case .cancelled, .pending:
