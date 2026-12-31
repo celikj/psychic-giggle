@@ -60,6 +60,7 @@
   "shell.tab.stats": {"tr": "İlerleme", "de": "Fortschritt", "es": "Progreso", "fr": "Progrès"},
   "today.count": {"tr": "Bugün {total} işten {done} tanesi tamam", "de": "{done} von {total} heute erledigt", "es": "{done} de {total} hechas hoy", "fr": "{done} sur {total} faites aujourd’hui"},
   "today.section.unlocks": {"tr": "Uygulamalarınızı açar", "de": "Entsperrt deine Apps", "es": "Desbloquea tus apps", "fr": "Débloque tes apps"},
+  "today.first_check.tip": { "tr": "Bitince sağa kaydırın.", "de": "Wisch nach rechts, wenn es erledigt ist.", "es": "Desliza a la derecha cuando lo termines.", "fr": "Balaie vers la droite quand c’est fait." },
   "today.section.others": {"tr": "Bugün ayrıca", "de": "Außerdem heute", "es": "También hoy", "fr": "Aussi aujourd’hui"},
   "today.section.done": {"tr": "Tamamlananlar", "de": "Erledigt", "es": "Hecho", "fr": "Terminé"},
   "today.add": {"tr": "Görev ya da günlük görev ekle", "de": "Aufgabe oder tägliche Aufgabe hinzufügen", "es": "Añadir una tarea o una tarea diaria", "fr": "Ajouter une tâche ou une tâche quotidienne"},

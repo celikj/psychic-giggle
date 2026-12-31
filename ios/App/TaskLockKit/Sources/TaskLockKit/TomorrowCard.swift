@@ -96,11 +96,13 @@ private struct TomorrowPick: View {
     private var reached: Bool { pull >= RowSwipe.threshold }
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 12, style: .continuous) }
 
-    var body: some View {
+    private var fill: Double { 0.2 * Double(min(1, max(0, pull / RowSwipe.threshold))) }
+
+    private var label: some View {
         HStack(spacing: 10) {
             AppIcon.image(reached ? "lock.fill" : "lock.open.fill")
                 .font(.subheadline)
-                .foregroundStyle(reached ? Palette.accentText : Palette.textSecondary)
+                .foregroundStyle(reached ? AnyShapeStyle(Palette.accentText) : AnyShapeStyle(Palette.textSecondary))
                 .frame(width: 20)
             Text(title)
                 .font(.subheadline.weight(.semibold))
@@ -111,10 +113,18 @@ private struct TomorrowPick: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity, minHeight: 44)
-        .offset(x: pull)
-        .background(Palette.lock.opacity(0.2 * min(1, max(0, pull / RowSwipe.threshold))))
-        .background(Palette.control)
-        .clipShape(shape)
+    }
+
+    private var card: some View {
+        label
+            .offset(x: pull)
+            .background(Palette.lock.opacity(fill))
+            .background(Palette.control)
+            .clipShape(shape)
+    }
+
+    var body: some View {
+        card
         .contentShape(shape)
         .onTapGesture(perform: onPick)
         .gesture(swipe)

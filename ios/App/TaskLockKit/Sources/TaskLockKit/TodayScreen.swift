@@ -99,6 +99,7 @@ public enum TasksText {
     static let oneLeft = String(localized: "today.hero.left_one", defaultValue: "1 left")
     static let thenAppsOpen = String(localized: "today.hero.then", defaultValue: "Then your apps open")
     static let unlocksYourApps = String(localized: "today.section.unlocks", defaultValue: "Unlocks your apps")
+    static let swipeWhenDone = String(localized: "today.first_check.tip", defaultValue: "Swipe right when it's done.")
     static let alsoToday = String(localized: "today.section.others", defaultValue: "Also today")
     static let doneSection = String(localized: "today.section.done", defaultValue: "Done")
     static let addItem = String(localized: "today.add", defaultValue: "Add a to-do or a daily")
@@ -161,6 +162,11 @@ public struct TodayScreen: View {
             tasks: tasks.tasks, dailies: dailies.dailies, day: tasks.selectedDate,
             today: tasks.today, weekday: tasks.weekday, lock: tasks.lock
         )
+    }
+
+    private func tip(_ list: TodayList) -> String? {
+        guard tasks.isTodaySelected, tasks.editor == nil, dailies.editor == nil else { return nil }
+        return FirstCheckTip.itemId(list, tasks: tasks.tasks, dailies: dailies.dailies)
     }
 
     private var spokenLock: LockSpoken.State {
@@ -249,7 +255,7 @@ public struct TodayScreen: View {
                 if list.isEmpty && !isAdding && !tasks.showsOverdue {
                     ItemsEmptyState(symbol: "clipboard", title: TasksText.emptyTitle, body: TasksText.emptyBody)
                 }
-                rows(TodayLine.lines(list, editing: editing))
+                rows(TodayLine.lines(list, editing: editing), tip: tip(list))
                 if tasks.isTodaySelected && dailies.showsQuickStart && !isAdding {
                     DailiesQuickStart(model: dailies)
                 }
@@ -304,7 +310,7 @@ public struct TodayScreen: View {
         }
     }
 
-    private func rows(_ lines: [TodayLine]) -> some View {
+    private func rows(_ lines: [TodayLine], tip: String?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             ForEach(lines) { line in
                 switch line.content {
@@ -318,7 +324,7 @@ public struct TodayScreen: View {
                     editor(item)
                         .padding(.vertical, 8)
                 case .row(let item, let scheduled, let first, let last):
-                    row(item, scheduled: scheduled, first: first, last: last)
+                    row(item, scheduled: scheduled, first: first, last: last, tip: item.id == tip ? TasksText.swipeWhenDone : nil)
                         .transition(.itemsRow(added: wasAdding).orFadeIn(reduceMotion))
                 }
             }
@@ -351,11 +357,12 @@ public struct TodayScreen: View {
         }
     }
 
-    @ViewBuilder private func row(_ item: TodayItem, scheduled: Bool, first: Bool, last: Bool) -> some View {
+    @ViewBuilder private func row(_ item: TodayItem, scheduled: Bool, first: Bool, last: Bool, tip: String?) -> some View {
         switch item {
         case .task(let task):
             TodayRow(
                 title: task.title,
+                tip: tip,
                 done: task.completed,
                 first: first,
                 last: last,
@@ -383,6 +390,7 @@ public struct TodayScreen: View {
             TodayRow(
                 title: daily.title,
                 emoji: daily.emoji,
+                tip: tip,
                 done: done,
                 scheduled: scheduled,
                 checkSymbol: daily.barcode?.isEmpty == false ? "barcode.viewfinder" : nil,
@@ -702,6 +710,7 @@ private struct DailyDetail: View {
 private struct TodayRow<Detail: View>: View {
     let title: String
     var emoji: String?
+    var tip: String?
     let done: Bool
     var scheduled = true
     var checkSymbol: String?
@@ -719,10 +728,14 @@ private struct TodayRow<Detail: View>: View {
     @State private var pull: CGFloat = 0
     @State private var horizontal: Bool?
     @State private var toTheRight = true
+    @State private var nudge: CGFloat = 0
+    @State private var touched = false
     @GestureState private var touching = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var armed: RowSwipe? { RowSwipe.armed(pull, canCheck: scheduled) }
+    private var offset: CGFloat { pull + nudge * FirstCheckTip.travel }
+    private var coaches: Bool { tip != nil && !touched && !done && !reduceMotion }
 
     private var shape: UnevenRoundedRectangle {
         let top: CGFloat = first ? 20 : 0
@@ -733,7 +746,7 @@ private struct TodayRow<Detail: View>: View {
     var body: some View {
         ZStack {
             hint
-            content.offset(x: pull)
+            content.offset(x: offset)
         }
         .clipShape(shape)
         .overlay {
@@ -745,6 +758,7 @@ private struct TodayRow<Detail: View>: View {
                 .allowsHitTesting(false)
         }
         .geometryGroup()
+        .task(id: coaches) { await coach() }
         .onChange(of: armed) { _, now in
             if now != nil { Haptic.selection() }
         }
@@ -774,14 +788,14 @@ private struct TodayRow<Detail: View>: View {
                     .animation(Motion.adjusted(Motion.check, reduceMotion: reduceMotion), value: armed)
                     .padding(.horizontal, 20)
             }
-            .opacity(toTheRight && !scheduled ? 0 : min(1, abs(pull) / RowSwipe.threshold))
+            .opacity(toTheRight && !scheduled ? 0 : min(1, abs(offset) / RowSwipe.threshold))
             .accessibilityHidden(true)
     }
 
     private var content: some View {
         HStack(spacing: 6) {
             Button(action: onToggle) {
-                ItemsCheck(done: done, symbol: checkSymbol)
+                ItemsCheck(done: done, symbol: checkSymbol, progress: scheduled ? RowSwipe.progress(offset) : 0)
             }
             .buttonStyle(.plain)
             .disabled(!scheduled)
@@ -797,6 +811,12 @@ private struct TodayRow<Detail: View>: View {
                     }
                     .font(.body)
                     detail()
+                    if let tip {
+                        Text(tip)
+                            .font(.footnote)
+                            .foregroundStyle(Palette.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -825,6 +845,7 @@ private struct TodayRow<Detail: View>: View {
             .onChanged { value in
                 if horizontal == nil { horizontal = abs(value.translation.width) > abs(value.translation.height) }
                 guard horizontal == true else { return }
+                touched = true
                 pull = RowSwipe.offset(value.translation.width, canCheck: scheduled)
                 if pull != 0 { toTheRight = pull > 0 }
             }
@@ -844,6 +865,26 @@ private struct TodayRow<Detail: View>: View {
 
     private func settle(velocity: CGFloat) {
         withAnimation(Motion.adjusted(ReleaseSpring.home(from: pull, finger: velocity), reduceMotion: reduceMotion)) { pull = 0 }
+    }
+
+    private func coach() async {
+        guard coaches else {
+            guard nudge != 0 else { return }
+            withAnimation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion)) { nudge = 0 }
+            return
+        }
+        for _ in 0..<FirstCheckTip.rounds {
+            guard await pause(1.6) else { return }
+            toTheRight = true
+            withAnimation(.easeInOut(duration: Motion.fillSeconds)) { nudge = 1 }
+            guard await pause(Motion.fillSeconds + 0.35) else { return }
+            withAnimation(Motion.slide) { nudge = 0 }
+        }
+    }
+
+    private func pause(_ seconds: TimeInterval) async -> Bool {
+        try? await Task.sleep(for: .seconds(seconds))
+        return !Task.isCancelled
     }
 }
 

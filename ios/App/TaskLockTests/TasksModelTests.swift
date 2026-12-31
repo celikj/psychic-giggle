@@ -1518,6 +1518,21 @@ final class TodayListTests: XCTestCase {
         XCTAssertEqual(ids(list(tasks, dailies, at: 22 * 60), .unlocks), ["task-notes", "daily-bed", "daily-read"])
     }
 
+    func testTheFirstCheckTipShowsOnlyUntilSomethingWasCheckedOff() {
+        func tip(_ tasks: [ToDo], _ dailies: [Daily] = []) -> String? {
+            FirstCheckTip.itemId(list(tasks, dailies), tasks: tasks, dailies: dailies)
+        }
+        XCTAssertEqual(tip([task("call"), task("notes", locking: true), task("bill", locking: true)]), "task-notes")
+        XCTAssertEqual(tip([], [daily("bed", locking: true)]), "daily-bed")
+        XCTAssertNil(tip([task("call")]), "Nothing locks, so there is nothing to open")
+        XCTAssertNil(tip([task("old", done: true, on: "2026-12-01"), task("notes", locking: true)]), "A to-do was checked off before")
+        XCTAssertNil(tip([task("notes", locking: true)], [daily("bed", done: true)]), "A daily was checked off before")
+        var scanned = daily("vitamins", locking: true)
+        scanned.barcode = "4006381333931"
+        XCTAssertNil(tip([], [scanned]), "A swipe opens the scanner there")
+        XCTAssertEqual(tip([], [scanned, daily("bed", locking: true)]), "daily-bed")
+    }
+
     func testDoneItemsMoveToTheirSectionAndFillTheLine() {
         let half = list([task("notes", locking: true, done: true), task("bill", done: true)], [daily("bed", locking: true)])
         XCTAssertEqual(ids(half, .done), ["task-notes", "task-bill"])
