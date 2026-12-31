@@ -34,6 +34,7 @@ public extension UIViewController {
     func asPullDownSheet() {
         modalPresentationStyle = .pageSheet
         sheetPresentationController?.prefersGrabberVisible = true
+        sheetPresentationController?.prefersEdgeAttachedInCompactHeight = true
     }
 
     var isUnderPullDownCover: Bool {
@@ -43,6 +44,12 @@ public extension UIViewController {
             next = shown.presentedViewController
         }
         return false
+    }
+}
+
+public extension View {
+    func staysASheetInLandscape() -> some View {
+        presentationCompactAdaptation(horizontal: .sheet, vertical: .sheet)
     }
 }
 

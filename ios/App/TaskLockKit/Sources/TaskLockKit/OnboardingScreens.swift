@@ -658,20 +658,10 @@ private struct HouseHeader: View {
                 HouseLock(size: 30, lit: model.light)
                     .modifier(LightPulse(trigger: model.light))
                 Spacer(minLength: 0)
-                Button {
-                    model.skip()
-                } label: {
-                    Text(OnboardingText.skip)
-                        .font(.body)
-                        .foregroundStyle(Palette.houseScreen.opacity(0.6))
-                        .frame(minWidth: 44, minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(HousePress())
-                .buttonHaptic()
-                .opacity(model.canSkip ? 1 : 0)
-                .accessibilityHidden(!model.canSkip)
-                .disabled(!model.canSkip)
+                HouseLeave(model: model)
+                    .opacity(model.canLeave ? 1 : 0)
+                    .accessibilityHidden(!model.canLeave)
+                    .disabled(!model.canLeave)
             }
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
@@ -686,6 +676,30 @@ private struct HouseHeader: View {
         .padding(.top, 4)
         .frame(height: Self.height, alignment: .top)
         .animation(Motion.adjusted(.easeInOut(duration: Motion.fillSeconds), reduceMotion: reduceMotion), value: model.light)
+    }
+}
+
+private struct HouseLeave: View {
+    let model: OnboardingModel
+
+    var body: some View {
+        Button {
+            if model.replay { model.leaveReplay() } else { model.skip() }
+        } label: {
+            Group {
+                if model.replay {
+                    AppIcon.image("xmark").font(.body.weight(.semibold))
+                } else {
+                    Text(OnboardingText.skip).font(.body)
+                }
+            }
+            .foregroundStyle(Palette.houseScreen.opacity(0.6))
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(HousePress())
+        .buttonHaptic()
+        .accessibilityLabel(model.replay ? DeviceText.dismiss : OnboardingText.skip)
     }
 }
 
@@ -881,17 +895,7 @@ private struct WelcomeScreen: View {
             VStack(spacing: 0) {
                 HStack {
                     Spacer()
-                    Button {
-                        model.skip()
-                    } label: {
-                        Text(OnboardingText.skip)
-                            .font(.body)
-                            .foregroundStyle(Palette.houseScreen.opacity(0.6))
-                            .frame(minWidth: 44, minHeight: 44)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(HousePress())
-                    .buttonHaptic()
+                    HouseLeave(model: model)
                 }
                 .padding(.trailing, 4)
                 Spacer(minLength: 24)

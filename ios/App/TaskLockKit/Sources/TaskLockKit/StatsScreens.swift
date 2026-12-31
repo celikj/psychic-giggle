@@ -379,6 +379,7 @@ public struct ItemStatsSheet: View {
             }
         }
         .presentationDetents([.large])
+        .staysASheetInLandscape()
         .presentationDragIndicator(.visible)
     }
 

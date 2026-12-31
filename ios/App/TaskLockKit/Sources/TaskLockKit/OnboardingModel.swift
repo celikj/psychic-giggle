@@ -396,6 +396,13 @@ public final class OnboardingModel {
         apply(.skip)
     }
 
+    public func leaveReplay() {
+        guard replay, !finished, let step = state.step else { return }
+        finished = true
+        telemetry.track(.onboardingSkipped, ["from": .string(step.rawValue), "replay": .bool(true)])
+        services.close()
+    }
+
     private func sendAttribution() {
         guard state.phase == .plan(.attribution), let attribution, !replay, !attributionSent else { return }
         attributionSent = true

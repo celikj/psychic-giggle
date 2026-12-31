@@ -63,6 +63,7 @@ final class NativeBarcodeScanner: DailiesScanner {
             host = plainCover(model)
         }
         cover = host
+        model.onTyped = { [weak host] typed in host?.isModalInPresentation = typed }
         model.onAnswered = { [weak host] in
             if let host { NativeRouter.didDismiss(host) }
             if cover === host { cover = nil }
@@ -157,8 +158,8 @@ private final class ScannerCover: UIViewController, PullDownCover, DataScannerVi
         start()
     }
 
-    override func viewDidDisappear(_ animated: Bool) {
-        super.viewDidDisappear(animated)
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
         onScreen = false
         stop()
     }

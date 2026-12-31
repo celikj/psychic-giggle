@@ -13,6 +13,7 @@ public final class BarcodeScannerModel {
     public private(set) var isFinished = false
 
     public var onAnswered: (@MainActor () -> Void)?
+    public var onTyped: (@MainActor (Bool) -> Void)?
 
     public static let defaultMismatchSeconds: TimeInterval = 2.5
 
@@ -69,6 +70,7 @@ public final class BarcodeScannerModel {
     public func setTypedCode(_ code: String) {
         guard !isFinished else { return }
         typedCode = code
+        onTyped?(canSubmitTypedCode)
     }
 
     public func submitTypedCode() {
