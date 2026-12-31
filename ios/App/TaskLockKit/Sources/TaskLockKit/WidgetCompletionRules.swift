@@ -3,8 +3,6 @@ import Foundation
 public enum WidgetCompletionRules {
     public static let maxAgeMs: Double = 2 * 60_000
 
-    static let itemIdMaxLength = 200
-
     public struct Tap: Equatable {
         public let itemId: String
         public let at: Double

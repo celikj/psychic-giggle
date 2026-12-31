@@ -2,7 +2,6 @@
   "_comment": "P3-19, P3-48: the tab screens' titles and cards (ShellTabs.swift). Native copy.",
   "tabs.blocks.title": { "tr": "Engeller", "de": "Sperren", "es": "Bloqueos", "fr": "Blocages" },
   "tabs.stats.title": {"tr": "İlerleme", "de": "Fortschritt", "es": "Progreso", "fr": "Progrès"},
-  "tabs.today.lists": { "tr": "Liste", "de": "Liste", "es": "Lista", "fr": "Liste" },
   "tabs.progress.held_back": { "tr": "Peek’in sizi bu hafta durdurma sayısı", "de": "Mal hat Peek dich diese Woche gestoppt", "es": "veces te frenó Peek esta semana", "fr": "fois où Peek t’a arrêté cette semaine" },
   "tabs.progress.held_back_one": {"tr": "Peek’in sizi bu hafta durdurma sayısı", "de": "Mal hat Peek dich diese Woche gestoppt", "es": "vez te frenó Peek esta semana", "fr": "fois où Peek t’a arrêté cette semaine"},
   "tabs.progress.earned": {"tr": "kilometre taşı kazanıldı", "de": "Meilensteine erreicht", "es": "logros conseguidos", "fr": "étapes atteintes"},

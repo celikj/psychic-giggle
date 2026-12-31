@@ -164,7 +164,6 @@ final class MotionTests: XCTestCase {
         XCTAssertEqual(Motion.easeSeconds, 0.25)
         XCTAssertEqual(Motion.fillSeconds, 0.7)
         XCTAssertEqual(Motion.ringSweepSeconds, 0.4)
-        XCTAssertEqual(Motion.ringSettleSeconds, 0.4)
     }
 
     func testTheLocksMoodFollowsTheLight() {

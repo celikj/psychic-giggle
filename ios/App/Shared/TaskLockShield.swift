@@ -190,10 +190,6 @@ extension TaskLockShared {
         }
     }
 
-    static func uninstallLockHeld() -> Bool {
-        ShieldContext.allCases.contains { store($0).application.denyAppRemoval == true }
-    }
-
     private static func shieldMatches(_ store: ManagedSettingsStore, _ selection: FamilyActivitySelection) -> Bool {
         let shieldedCategories: Set<ActivityCategoryToken>
         if let policy = store.shield.applicationCategories {

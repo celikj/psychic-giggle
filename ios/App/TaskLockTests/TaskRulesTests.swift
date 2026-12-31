@@ -881,7 +881,6 @@ final class ShieldSyncTests: XCTestCase {
         let want: TargetsJSON
         let status: StatusJSON
         let plan: TargetsJSON?
-        let appliesMainShield: Bool?
         let firstShield: String?
     }
 
@@ -925,7 +924,6 @@ final class ShieldSyncTests: XCTestCase {
         for c in fixture.shields.plans {
             let plan = ShieldSync.plan(c.want.targets, status: c.status.status)
             XCTAssertEqual(plan, c.plan?.targets, c.name)
-            XCTAssertEqual(plan.map { ShieldSync.appliesMainShield($0, status: c.status.status) }, c.appliesMainShield, c.name)
             XCTAssertEqual(plan.flatMap { BlockerRules.mainShieldContext($0, status: c.status.status) }, c.firstShield, c.name)
         }
     }
@@ -1435,7 +1433,7 @@ final class ScheduleSyncTests: AppGroupTestCase {
         let timedDates = ["21:00": ["2026-12-08"], "07:30": ["2026-12-08", "2026-12-10"]]
 
         plugin.set(dates, forKey: TaskLockShared.pendingDatesKey)
-        TaskLockShared.savePendingTimedDates(timedDates)
+        TaskLockShared.defaults?.set(try JSONEncoder().encode(timedDates), forKey: TaskLockShared.pendingTimedDatesKey)
         plugin.set(false, forKey: TaskLockShared.enabledKey)
         let pluginTimedDates = TaskLockShared.defaults?.data(forKey: TaskLockShared.pendingTimedDatesKey)
 

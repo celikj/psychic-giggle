@@ -275,8 +275,6 @@ public final class BlockerModel {
 
     public func isDone(_ daily: Daily) -> Bool { (daily.completedDates ?? []).contains(today) }
 
-    public var todaysTasks: [ToDo] { tasks.filter { $0.date == today } }
-
     public var lockingItems: [BlockerScreenRules.LockingItem] { BlockerScreenRules.lockingItemsToday(tasks: tasks, dailies: dailies, today: today, lock: lock, isDone: isDone) }
     public var progress: BlockerScreenRules.Progress { BlockerScreenRules.lockingProgress(lockingItems) }
 
@@ -298,7 +296,6 @@ public final class BlockerModel {
     }
 
     public var emergencyActive: Bool { BlockerRules.emergencyActive(emergencyPass, nowMs: nowMs) }
-    public var emergencyUsedToday: Bool { emergencyPass?.date == today }
     public var emergencyPassesPerDay: Int { ItemRules.emergencyPassesPerDay(isPremium: isPremium()) }
     public var emergencyPassesLeft: Int {
         ItemRules.emergencyPassesLeft(emergencyPass.map { ItemRules.EmergencyPass(date: $0.date, expiresAt: $0.expiresAt, uses: $0.uses) }, today: today, perDay: emergencyPassesPerDay)

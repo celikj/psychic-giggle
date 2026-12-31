@@ -49,8 +49,6 @@
   "tasks.undo.untitled": { "web": "untitled.item" },
   "tasks.undo.button": { "web": "undo.2" },
   "tasks.undo.label": { "web": "undo" },
-  "shell.tab.tasks": { "web": "nav.tasks" },
-  "shell.tab.dailies": { "tr": "Rutinler", "de": "Routinen", "es": "Rutinas", "fr": "Routines" },
   "shell.blocker.badge": { "web": "locking.item.left" },
   "shell.blocker.badge_one": {"web": "locking.item.left.one"},
   "shell.celebration.title": { "web": "apps.unlocked" },
