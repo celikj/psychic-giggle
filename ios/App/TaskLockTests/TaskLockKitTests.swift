@@ -239,6 +239,12 @@ final class AppPileTests: XCTestCase {
 final class TouchTests: XCTestCase {
     func testARowFollowsTheFingerAndGivesWayPastItsEnd() {
         XCTAssertEqual(RowSwipe.offset(12, canCheck: true), 0, "it starts under the finger, without a jump")
+        XCTAssertEqual(RowSwipe.progress(0), 0)
+        XCTAssertEqual(RowSwipe.progress(-40), 0, "a delete fills nothing")
+        XCTAssertEqual(RowSwipe.progress(36), 0.5, accuracy: 0.0001)
+        XCTAssertEqual(RowSwipe.progress(RowSwipe.threshold), 1, "the ring closes where letting go checks it off")
+        XCTAssertEqual(RowSwipe.progress(RowSwipe.limit), 1)
+        XCTAssertLessThan(FirstCheckTip.travel, RowSwipe.threshold, "showing the swipe never looks like a check")
         XCTAssertEqual(RowSwipe.offset(62, canCheck: true), 50)
         XCTAssertEqual(RowSwipe.offset(-62, canCheck: true), -50)
         XCTAssertEqual(RowSwipe.offset(120, canCheck: true), RowSwipe.limit)
@@ -697,6 +703,31 @@ final class ScreenshotTests: XCTestCase {
         )
         stats.engagement = engagement
         try await shoot("stats", tall: 1400) { StatsTabScreen(model: stats) }
+    }
+
+    func testFirstCheck() async throws {
+        try store.setText("[]", forKey: StoredKey.dailies.rawValue, origin: .web)
+        try store.setText(StoredJSON.encode([
+            ToDo(id: "t1", title: "Work on my project for an hour", completed: false, date: TasksFormat.localDay(Date()), priority: .medium, isLocking: true),
+        ]), forKey: StoredKey.tasks.rawValue, origin: .web)
+        let tasks = TasksModel(store: store, telemetry: telemetry, setupStatus: { TasksModel.SetupStatus(approved: true, selectionCount: 1) })
+        let dailies = DailiesModel(store: store, telemetry: telemetry)
+        for (name, wait) in [("today-first-check", 0), ("today-first-check-shown", 1700)] {
+            let host = UIHostingController(rootView: TodayScreen(tasks: tasks, dailies: dailies, appName: self.appName))
+            let window = UIWindow(frame: CGRect(origin: .zero, size: Self.phone))
+            window.overrideUserInterfaceStyle = .dark
+            window.rootViewController = host
+            window.isHidden = false
+            defer { window.isHidden = true }
+            host.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(800 + wait))
+            let image = UIGraphicsImageRenderer(size: Self.phone).image { context in
+                if !window.drawHierarchy(in: window.bounds, afterScreenUpdates: true) { window.layer.render(in: context.cgContext) }
+            }
+            guard let folder else { return }
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try image.pngData()?.write(to: folder.appendingPathComponent("\(name)-dark-phone.png"))
+        }
     }
 
     private static let pretendApps: [AppListItem] = [
