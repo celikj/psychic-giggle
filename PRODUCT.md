@@ -58,8 +58,9 @@ task.
 - **No account, no server of Steadlock's own.** Items, streaks and history stay on the
   device and merge across devices through iCloud sync. Which apps are blocked, and
   every blocking setting, is per device.
-- **Paying context.** Steadlock is free to start and earns money by subscription, so
-  the first run also has to sell Premium honestly.
+- **Paying context.** Steadlock earns money by subscription, with a free trial. People
+  from before 1.3 keep the free plan; from 1.3 a test decides whether new users have
+  one. Either way the first run also has to sell Premium honestly.
 
 ## Capabilities and Constraints
 
@@ -81,7 +82,7 @@ What exists today:
 - **Widgets** for the Home Screen and the Lock Screen, with "mark done" where no scan
   is required.
 
-Free and Premium:
+Free and Premium (who has the free plan: `docs/paywall-test.md`):
 
 - **Free:** one open locking to-do a day (finished ones stop counting), one locking
   routine, one streak freeze a month, one Emergency Pass a day.
@@ -94,7 +95,8 @@ Free and Premium:
   after Screen Time access is granted and before anything is set up (decision
   D11 as amended by P3-16 and P3-22; Ali: "as Opal does it"), once right after the
   user's first unlock, when a free limit is hit, from Profile, and in the
-  weekly report on day 7.
+  weekly report on day 7. New users without a free plan see it once the first run is
+  finished instead, and again whenever their Premium has ended.
 
 What every change must preserve:
 
@@ -126,6 +128,9 @@ What every change must preserve:
 - **Private by design is part of the promise.** The app never learns which apps were
   picked, because Apple's Screen Time holds the selection; content stays on the device
   and in the user's iCloud; analytics run on a random ID per install.
+- **Nobody is locked out by a paywall.** When Premium ends for someone without a free
+  plan, every lock opens, the uninstall lock and Strict Mode let go, and their items
+  stay readable and can be exported. When the store can't answer, the app stays usable.
 - **Honest numbers and prices.** A trial is called free only when it is free for that
   user; the weekly report says "about N times"; an approximate count is labelled
   approximate.

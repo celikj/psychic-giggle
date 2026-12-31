@@ -472,6 +472,19 @@ of section 4 as failed for the sandbox's timing. (#74, #107)
 - [ ] **Only the lifetime plan loaded:** with the current offering empty (a test project), the lifetime plan can be bought at once and the paywall asks for the others once more when it opens.
 - [ ] **The RevenueCat key from the build's `Info.plist` actually configures** (purchases work); an empty key in a build leaves purchases off rather than failing. (#74, #90, #105)
 
+### New users who start with the trial (P3-59)
+
+How to pick a group in TestFlight: [`docs/paywall-test.md`](../paywall-test.md). Reset app data keeps the group and starts the first run again.
+
+- [ ] **A new user who needs Premium:** no paywall in the middle of the first run; at its end the Premium page comes with a back button on its inner pages and no X. The price, the trial's length, the renewal line, Other plans, Restore, Terms and Privacy are all there, no smaller than on the ordinary paywall. Starting the trial opens Today with the locks on.
+- [ ] **A new user with the free plan** and **someone from before 1.3:** everything as in 1.2: Premium offered once in the middle, closable, and the free limits after that.
+- [ ] **The trial ends** (a sandbox yearly trial, cancelled): with the app closed, blocked apps open at the end, the uninstall lock lets go and a running Strict Mode block ends. Opening the app shows the Premium page.
+- [ ] **My tasks and data:** to-dos, dailies and streaks can be read, a backup can be exported and "Manage Subscription" opens Apple's page. Subscribing again brings every lock, reminder and widget back.
+- [ ] **No connection at the end of the first run:** the app opens as with the free plan. Back online, the next opening shows the Premium page.
+- [ ] **A purchase that waits for approval, or a failed one:** "Continue for now" appears and gives a day; approval opens everything by itself.
+- [ ] **While the Premium page is up:** Siri's lock status says Premium is needed, the widget shows no locked items, no reminder arrives, no streak freeze is spent.
+- [ ] **An upgrade from 1.2** as a free user, in a trial, as a subscriber and with a lifetime purchase: nothing changes for any of them.
+
 ### The paywall in the reference's structure (P3-23)
 
 - [ ] **The lead page:** every entry point opens on the opening padlock, "Your apps open when your task is done", a subtitle for the source (a limit: what stays open; the first unlock: what just happened; the rest: the promise), "Unlock Premium" and one line under it ("Cancel anytime", or the week's "about N times"; on a limit, the "Add without locking" text button, which still resolves `via` without_locking). The X works from the first frame. (#161)
