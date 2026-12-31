@@ -97,7 +97,7 @@ final class AppOnboardingServices: OnboardingServices {
         #if canImport(FamilyControls)
         let hadSelection = ScreenTimeAccess.mainSelectionCount > 0
         let count: Int = await withCheckedContinuation { continuation in
-            ScreenTimeAccess.presentPicker(key: TaskLockShared.selectionKey, from: presenter) { count in
+            ScreenTimeAccess.presentPicker(key: TaskLockShared.selectionKey, addsOnly: NativeOnboardingPresenter.keepsApps(), from: presenter) { count in
                 continuation.resume(returning: count)
             }
         }
@@ -193,6 +193,7 @@ final class AppOnboardingServices: OnboardingServices {
 @MainActor
 enum NativeOnboardingPresenter {
     private static weak var current: UIViewController?
+    static var keepsApps: @MainActor () -> Bool = { false }
 
     static var isPresented: Bool { current != nil }
 

@@ -51,6 +51,7 @@ enum TasksEnvironment {
             authMessage: { OnboardingText.Auth.message($0, appName: AppBrand.displayName) ?? $0.message ?? "" },
             isPremium: { PurchaseService.shared.isPremium }
         )
+        NativeOnboardingPresenter.keepsApps = { [weak blocker] in blocker?.keepsApps ?? false }
         let firstUnlock = makeFirstUnlockWatch(shell: shell, paywall: paywall, throttle: throttle)
         let settings = makeSettingsModel(shell: shell, paywall: paywall, throttle: throttle, introGone: { [weak tasks] in tasks?.refreshSetupStatus() })
         var streakIntroRef: StreakIntroModel?
