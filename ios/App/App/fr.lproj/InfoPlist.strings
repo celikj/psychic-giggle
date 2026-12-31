@@ -4,3 +4,4 @@
    prompt already names the app in its title. */
 "NSCameraUsageDescription" = "La caméra sert à scanner les codes-barres qui confirment que tu as terminé une routine, par exemple ton dentifrice pour cocher le brossage des dents.";
 "NSCalendarsFullAccessUsageDescription" = "Lit les horaires des événements de ton calendrier pour verrouiller les apps qui te distraient pendant qu’ils ont lieu. Les événements ne quittent jamais ton appareil.";
+"NSUserTrackingUsageDescription" = "Nous permet de voir si une publicité TikTok ou Meta t’a amené ici. Sont partagés l’identifiant publicitaire de ton appareil et le fait que tu as installé l’app, terminé la configuration, commencé un essai ou effectué un achat. Jamais tes tâches, tes apps bloquées ni ton temps d’écran.";
