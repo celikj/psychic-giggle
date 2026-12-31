@@ -22,11 +22,11 @@ public enum OnboardingStep: String, Equatable, Hashable, CaseIterable, Sendable 
     case sleep
     case uninstallLock = "uninstall_lock"
 
-    public static let plan: [OnboardingStep] = [.welcome, .getDone, .questions, .projection, .attribution, .screenTimePermission]
+    public static let plan: [OnboardingStep] = [.welcome, .getDone, .questions, .projection, .attribution, .howItWorks, .screenTimePermission]
 
-    public static let resumable: [OnboardingStep] = plan + [.paywall, .howItWorks, .appSelection, .firstItem, .firstLockCheck, .sleep, .uninstallLock, .notifications, .widget]
+    public static let resumable: [OnboardingStep] = plan + [.paywall, .appSelection, .firstItem, .firstLockCheck, .sleep, .uninstallLock, .notifications, .widget]
 
-    public static let runOrder: [OnboardingStep] = plan + [.paywall, .howItWorks, .appSelection, .firstItem, .firstLockCheck, .sleep, .uninstallLock, .notifications, .widget]
+    public static let runOrder: [OnboardingStep] = plan + [.paywall, .appSelection, .firstItem, .firstLockCheck, .sleep, .uninstallLock, .notifications, .widget]
 
     public var position: Int { (Self.allCases.firstIndex(of: self) ?? 0) + 1 }
 }
@@ -50,17 +50,6 @@ public enum OnboardingGoal: String, Equatable, Hashable, CaseIterable, Sendable 
     case lessScrolling = "less_scrolling"
     case reading
     case other
-
-    public var unitMinutes: Double? {
-        switch self {
-        case .study: return 120
-        case .work: return 90
-        case .workout, .reading: return 60
-        case .sleep: return 480
-        case .chores: return 45
-        case .lessScrolling, .other: return nil
-        }
-    }
 }
 
 public enum OnboardingUnfinished: String, Equatable, Hashable, CaseIterable, Sendable {
@@ -276,23 +265,6 @@ public enum FirstRunEntry: String, Equatable, Hashable, CaseIterable {
     case home, wait, onboarding
 }
 
-public struct ReclaimedTime: Equatable, Hashable {
-    public var dailyMinutes: Int
-    public var weeklyMinutes: Int
-}
-
-public struct TimeWonBack: Equatable, Hashable, Sendable {
-    public struct Equivalent: Equatable, Hashable, Sendable {
-        public var count: Int
-        public var goal: OnboardingGoal
-    }
-
-    public var dailyMinutes: Int
-    public var daysAYear: Int
-    public var hoursAYear: Double
-    public var equivalent: Equivalent?
-}
-
 public struct LifeProjection: Equatable, Hashable, Sendable {
     public var daysThisYear: Int
     public var yearsOfLife: Int
@@ -458,8 +430,6 @@ public enum OnboardingRatingRules {
 
 public enum OnboardingFlow {
     public static let minutesPerDay = 24.0 * 60
-    private static let projectionIncrement = 5.0
-    private static let maxProjectedDailyMinutes = 30.0
     public static let occupationLimit = 80
 
     public static func start(_ mode: OnboardingMode) -> OnboardingState {
@@ -471,8 +441,10 @@ public enum OnboardingFlow {
         switch progress.step {
         case .welcome, .getDone, .questions, .projection, .attribution, .screenTimePermission:
             phase = .plan(progress.step)
-        case .paywall, .howItWorks:
-            phase = .howItWorks
+        case .howItWorks:
+            phase = progress.skippedPlan ? .howItWorks : .plan(.howItWorks)
+        case .paywall:
+            phase = afterPaywall(skipped: progress.skippedPlan)
         case .appSelection, .firstItem:
             phase = .firstItem(result: nil)
         case .notifications:
@@ -487,6 +459,10 @@ public enum OnboardingFlow {
         return OnboardingState(mode: .firstRun, skippedPlan: progress.skippedPlan, phase: phase)
     }
 
+    private static func afterPaywall(skipped: Bool) -> OnboardingState.Phase {
+        skipped ? .howItWorks : .firstItem(result: nil)
+    }
+
     public static func advance(_ state: OnboardingState, _ action: OnboardingAction) -> OnboardingState {
         let mode = state.mode
         let skippedPlan = state.skippedPlan
@@ -494,7 +470,7 @@ public enum OnboardingFlow {
             OnboardingState(mode: mode, skippedPlan: skipped ?? skippedPlan, phase: phase)
         }
         func afterPlan(skipped: Bool? = nil) -> OnboardingState {
-            mode == .firstRun ? at(.paywall, skipped: skipped) : at(.howItWorks, skipped: skipped)
+            mode == .firstRun ? at(.paywall, skipped: skipped) : at(afterPaywall(skipped: skipped ?? skippedPlan), skipped: skipped)
         }
 
         switch state.phase {
@@ -503,7 +479,7 @@ public enum OnboardingFlow {
 
         case .paywall:
             guard action == .paywallDone else { return state }
-            return at(.howItWorks)
+            return at(afterPaywall(skipped: skippedPlan))
 
         case .notifications:
             guard action == .notificationsDone else { return state }
@@ -517,8 +493,6 @@ public enum OnboardingFlow {
             switch action {
             case .next:
                 return at(.firstItem(result: nil))
-            case .back:
-                return mode == .replay && !skippedPlan ? at(.plan(.screenTimePermission)) : state
             default:
                 return state
             }
@@ -538,7 +512,8 @@ public enum OnboardingFlow {
         case .firstItem:
             switch action {
             case .back:
-                return at(.howItWorks)
+                if skippedPlan { return at(.howItWorks) }
+                return mode == .replay ? at(.plan(.screenTimePermission)) : state
             case .authResult(let answer):
                 return at(.firstItem(result: answer))
             case .setupDone(let authorization, let selectionCount) where mode == .replay && authorization == .approved && selectionCount > 0:
@@ -584,28 +559,6 @@ public enum OnboardingFlow {
         return backup == .pending ? .wait : .onboarding
     }
 
-    public static func projectReclaimedTime(_ estimate: Double?) -> ReclaimedTime? {
-        guard let estimate, estimate.isFinite, estimate >= 0, estimate <= minutesPerDay else { return nil }
-        let daily = min(maxProjectedDailyMinutes, ((estimate / 10) / projectionIncrement).rounded(.down) * projectionIncrement)
-        return ReclaimedTime(dailyMinutes: Int(daily), weeklyMinutes: Int(daily) * 7)
-    }
-
-    public static func daysPerYear(dailyMinutes: Double?) -> Int? {
-        guard let minutes = dailyMinutes, minutes.isFinite, minutes >= 0, minutes <= minutesPerDay else { return nil }
-        return Int((minutes * 365 / minutesPerDay).rounded())
-    }
-
-    public static func timeWonBack(dailyMinutes: Double?, goal: OnboardingGoal?) -> TimeWonBack? {
-        guard let minutes = dailyMinutes, let reclaimed = projectReclaimedTime(minutes), reclaimed.dailyMinutes > 0,
-              let days = daysPerYear(dailyMinutes: Double(reclaimed.dailyMinutes)) else { return nil }
-        let hours = Double(reclaimed.dailyMinutes) * 365 / 60
-        var equivalent: TimeWonBack.Equivalent?
-        if let goal, let unit = goal.unitMinutes {
-            equivalent = TimeWonBack.Equivalent(count: about(hours * 60 / unit), goal: goal)
-        }
-        return TimeWonBack(dailyMinutes: reclaimed.dailyMinutes, daysAYear: days, hoursAYear: hours, equivalent: equivalent)
-    }
-
     public static let wakingHoursPerDay = 16.0
     public static let projectionYears = 60.0
     public static let projectionLifeYears = 90.0
@@ -620,11 +573,6 @@ public enum OnboardingFlow {
             yearsOfLife: Int(years.rounded()),
             yearsBack: max(1, Int((years * winBackShare).rounded()))
         )
-    }
-
-    public static func about(_ value: Double) -> Int {
-        guard value.isFinite, value >= 0.5 else { return 0 }
-        return value >= 100 ? Int((value / 10).rounded() * 10) : Int(value.rounded())
     }
 
     public static func firstTaskIdeas(goal: OnboardingGoal?, unfinished: OnboardingUnfinished?, occupation: String) -> [FirstTaskIdea] {

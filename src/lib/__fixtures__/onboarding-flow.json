@@ -1,5 +1,5 @@
 {
- "_comment": "Frozen in P3-08 from src/lib/nativeOnboardingPlan.ts (scripts/gen-fixtures.mjs, both gone), and maintained by hand since. P3-16 rebuilt it for the 17-step flow in the other app's structure; P3-22 rebuilt it for that flow's twelve screens in Opal 3.145's structure: the questions (welcome, get_done, questions, projection, attribution, screen_time_permission), then (first runs only) the paywall, how locking works, the first locking task with the app picker (app_selection), the check of the lock, the reminders and the widget. A replay has no paywall, no lock check, no reminders and no widget. Change a rule and its cases together. P3-24 added the sleep lock and \"Prevent uninstall while blocking\" after the check of the lock (first runs that can lock; the model passes them over otherwise), numbered after the widget so the positions before them stay.",
+ "_comment": "Frozen in P3-08 from src/lib/nativeOnboardingPlan.ts (scripts/gen-fixtures.mjs, both gone), and maintained by hand since. P3-16 rebuilt it for the 17-step flow in the other app's structure; P3-22 rebuilt it for that flow's twelve screens in Opal 3.145's structure: the questions (welcome, get_done, questions, projection, attribution, screen_time_permission), then (first runs only) the paywall, how locking works, the first locking task with the app picker (app_selection), the check of the lock, the reminders and the widget. A replay has no paywall, no lock check, no reminders and no widget. Change a rule and its cases together. P3-24 added the sleep lock and \"Prevent uninstall while blocking\" after the check of the lock (first runs that can lock; the model passes them over otherwise), numbered after the widget so the positions before them stay. P3-56 (2026-12-31) moved how locking works, now a task checked off by hand, in front of screen_time_permission; after Skip it still follows the paywall. The positions stay.",
  "steps": [
   "welcome",
   "get_done",
@@ -103,9 +103,38 @@
    }
   },
   {
-   "name": "first_run: 5 next",
+   "name": "first_run: 5 next: how locking works, tried by hand",
    "mode": "first_run",
    "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "first_run: 6 next: Screen Time",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
     {
      "type": "next"
     },
@@ -129,9 +158,12 @@
    }
   },
   {
-   "name": "first_run: 6 next: the paywall",
+   "name": "first_run: 7 next: the paywall",
    "mode": "first_run",
    "actions": [
+    {
+     "type": "next"
+    },
     {
      "type": "next"
     },
@@ -158,7 +190,7 @@
    }
   },
   {
-   "name": "first_run: the paywall closed",
+   "name": "first_run: the paywall closed: the first task",
    "mode": "first_run",
    "actions": [
     {
@@ -180,42 +212,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
-    }
-   ],
-   "expect": {
-    "mode": "first_run",
-    "skippedPlan": false,
-    "step": "how_it_works"
-   }
-  },
-  {
-   "name": "first_run: how locking works, next",
-   "mode": "first_run",
-   "actions": [
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
      "type": "next"
     },
     {
      "type": "paywall_done"
-    },
-    {
-     "type": "next"
     }
    ],
    "expect": {
@@ -247,10 +247,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -287,10 +287,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -330,10 +330,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -376,10 +376,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -422,10 +422,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -471,10 +471,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -520,10 +520,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -566,10 +566,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -609,10 +609,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -656,10 +656,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -696,10 +696,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -736,10 +736,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "auth_result",
@@ -782,10 +782,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "auth_result",
@@ -930,6 +930,38 @@
      "type": "next"
     },
     {
+     "type": "next"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "first_run: Back from how locking works",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
      "type": "back"
     }
    ],
@@ -940,9 +972,12 @@
    }
   },
   {
-   "name": "first_run: no Back out of how locking works",
+   "name": "first_run: no Back from the first task, the paywall is behind it",
    "mode": "first_run",
    "actions": [
+    {
+     "type": "next"
+    },
     {
      "type": "next"
     },
@@ -971,45 +1006,7 @@
    "expect": {
     "mode": "first_run",
     "skippedPlan": false,
-    "step": "how_it_works"
-   }
-  },
-  {
-   "name": "first_run: Back from the first task",
-   "mode": "first_run",
-   "actions": [
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "paywall_done"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "back"
-    }
-   ],
-   "expect": {
-    "mode": "first_run",
-    "skippedPlan": false,
-    "step": "how_it_works"
+    "step": "first_item"
    }
   },
   {
@@ -1035,10 +1032,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -1078,10 +1075,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -1121,10 +1118,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -1167,10 +1164,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -1217,10 +1214,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -1345,9 +1342,41 @@
    }
   },
   {
+   "name": "first_run: Skip from how locking works",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "skip"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "screen_time_permission"
+   }
+  },
+  {
    "name": "first_run: Skip from Screen Time",
    "mode": "first_run",
    "actions": [
+    {
+     "type": "next"
+    },
     {
      "type": "next"
     },
@@ -1451,6 +1480,101 @@
     "mode": "first_run",
     "skippedPlan": true,
     "step": "first_item"
+   }
+  },
+  {
+   "name": "first_run: after Skip, no Back out of how locking works",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "skip"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "first_run: after Skip, Back from the first task",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "skip"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "back"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "first_run: after Skip, the paywall closed at how locking works",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "skip"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "paywall_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "how_it_works"
+   }
+  },
+  {
+   "name": "first_run: after Skip, Skip at how locking works",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "skip"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "skip"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": true,
+    "step": "how_it_works"
    }
   },
   {
@@ -1694,6 +1818,9 @@
     },
     {
      "type": "next"
+    },
+    {
+     "type": "next"
     }
    ],
    "expect": {
@@ -1706,6 +1833,9 @@
    "name": "first_run: Back at the paywall",
    "mode": "first_run",
    "actions": [
+    {
+     "type": "next"
+    },
     {
      "type": "next"
     },
@@ -1757,39 +1887,7 @@
      "type": "next"
     },
     {
-     "type": "notifications_done"
-    }
-   ],
-   "expect": {
-    "mode": "first_run",
-    "skippedPlan": false,
-    "step": "paywall"
-   }
-  },
-  {
-   "name": "first_run: the reminders answered at how locking works",
-   "mode": "first_run",
-   "actions": [
-    {
      "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "paywall_done"
     },
     {
      "type": "notifications_done"
@@ -1798,77 +1896,7 @@
    "expect": {
     "mode": "first_run",
     "skippedPlan": false,
-    "step": "how_it_works"
-   }
-  },
-  {
-   "name": "first_run: the paywall closed at how locking works",
-   "mode": "first_run",
-   "actions": [
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "paywall_done"
-    },
-    {
-     "type": "paywall_done"
-    }
-   ],
-   "expect": {
-    "mode": "first_run",
-    "skippedPlan": false,
-    "step": "how_it_works"
-   }
-  },
-  {
-   "name": "first_run: Skip at how locking works",
-   "mode": "first_run",
-   "actions": [
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "paywall_done"
-    },
-    {
-     "type": "skip"
-    }
-   ],
-   "expect": {
-    "mode": "first_run",
-    "skippedPlan": false,
-    "step": "how_it_works"
+    "step": "paywall"
    }
   },
   {
@@ -1894,10 +1922,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "next"
@@ -1932,10 +1960,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "skip"
@@ -1970,10 +1998,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "lock_check_done"
@@ -2008,10 +2036,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "setup_done",
@@ -2048,10 +2076,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -2091,10 +2119,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -2134,10 +2162,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -2179,10 +2207,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -2222,10 +2250,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -2265,10 +2293,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -2308,10 +2336,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -2354,10 +2382,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -2402,38 +2430,9 @@
    }
   },
   {
-   "name": "replay: 5 next",
+   "name": "replay: 5 next: how locking works",
    "mode": "replay",
    "actions": [
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    },
-    {
-     "type": "next"
-    }
-   ],
-   "expect": {
-    "mode": "replay",
-    "skippedPlan": false,
-    "step": "screen_time_permission"
-   }
-  },
-  {
-   "name": "replay: 6 next: how locking works, no paywall",
-   "mode": "replay",
-   "actions": [
-    {
-     "type": "next"
-    },
     {
      "type": "next"
     },
@@ -2457,7 +2456,36 @@
    }
   },
   {
-   "name": "replay: Back from how locking works",
+   "name": "replay: 6 next: Screen Time",
+   "mode": "replay",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    }
+   ],
+   "expect": {
+    "mode": "replay",
+    "skippedPlan": false,
+    "step": "screen_time_permission"
+   }
+  },
+  {
+   "name": "replay: Back from Screen Time",
    "mode": "replay",
    "actions": [
     {
@@ -2485,11 +2513,11 @@
    "expect": {
     "mode": "replay",
     "skippedPlan": false,
-    "step": "screen_time_permission"
+    "step": "how_it_works"
    }
   },
   {
-   "name": "replay: how locking works, next",
+   "name": "replay: 7 next: the apps, no paywall",
    "mode": "replay",
    "actions": [
     {
@@ -2702,7 +2730,7 @@
    "expect": {
     "mode": "replay",
     "skippedPlan": false,
-    "step": "how_it_works"
+    "step": "screen_time_permission"
    }
   },
   {
@@ -2825,10 +2853,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -2916,10 +2944,10 @@
      "type": "next"
     },
     {
-     "type": "paywall_done"
+     "type": "next"
     },
     {
-     "type": "next"
+     "type": "paywall_done"
     },
     {
      "type": "first_item_done",
@@ -2944,6 +2972,9 @@
    "name": "unfinished",
    "mode": "first_run",
    "actions": [
+    {
+     "type": "next"
+    },
     {
      "type": "next"
     },
@@ -3069,7 +3100,7 @@
    "expect": {
     "mode": "first_run",
     "skippedPlan": false,
-    "step": "how_it_works"
+    "step": "first_item"
    }
   },
   {
@@ -3181,316 +3212,6 @@
     "skippedPlan": true,
     "step": "widget"
    }
-  }
- ],
- "projection": [
-  {
-   "estimate": 0,
-   "expect": {
-    "dailyMinutes": 0,
-    "weeklyMinutes": 0
-   }
-  },
-  {
-   "estimate": 49.99,
-   "expect": {
-    "dailyMinutes": 0,
-    "weeklyMinutes": 0
-   }
-  },
-  {
-   "estimate": 50,
-   "expect": {
-    "dailyMinutes": 5,
-    "weeklyMinutes": 35
-   }
-  },
-  {
-   "estimate": 97.5,
-   "expect": {
-    "dailyMinutes": 5,
-    "weeklyMinutes": 35
-   }
-  },
-  {
-   "estimate": 149.99,
-   "expect": {
-    "dailyMinutes": 10,
-    "weeklyMinutes": 70
-   }
-  },
-  {
-   "estimate": 150,
-   "expect": {
-    "dailyMinutes": 15,
-    "weeklyMinutes": 105
-   }
-  },
-  {
-   "estimate": 180,
-   "expect": {
-    "dailyMinutes": 15,
-    "weeklyMinutes": 105
-   }
-  },
-  {
-   "estimate": 300,
-   "expect": {
-    "dailyMinutes": 30,
-    "weeklyMinutes": 210
-   }
-  },
-  {
-   "estimate": 1440,
-   "expect": {
-    "dailyMinutes": 30,
-    "weeklyMinutes": 210
-   }
-  },
-  {
-   "estimate": 1441,
-   "expect": null
-  },
-  {
-   "estimate": -1,
-   "expect": null
-  },
-  {
-   "estimate": null,
-   "expect": null
-  },
-  {
-   "estimate": 1000000,
-   "expect": null
-  }
- ],
- "timeWonBack": [
-  {
-   "estimate": 60,
-   "goal": "workout",
-   "expect": {
-    "dailyMinutes": 5,
-    "daysAYear": 1,
-    "hoursAYear": 30.4167,
-    "equivalent": {
-     "count": 30,
-     "goal": "workout"
-    }
-   }
-  },
-  {
-   "estimate": 60,
-   "goal": "sleep",
-   "expect": {
-    "dailyMinutes": 5,
-    "daysAYear": 1,
-    "hoursAYear": 30.4167,
-    "equivalent": {
-     "count": 4,
-     "goal": "sleep"
-    }
-   }
-  },
-  {
-   "estimate": 60,
-   "goal": "other",
-   "expect": {
-    "dailyMinutes": 5,
-    "daysAYear": 1,
-    "hoursAYear": 30.4167,
-    "equivalent": null
-   }
-  },
-  {
-   "estimate": 90,
-   "goal": null,
-   "expect": {
-    "dailyMinutes": 5,
-    "daysAYear": 1,
-    "hoursAYear": 30.4167,
-    "equivalent": null
-   }
-  },
-  {
-   "estimate": 120,
-   "goal": "study",
-   "expect": {
-    "dailyMinutes": 10,
-    "daysAYear": 3,
-    "hoursAYear": 60.8333,
-    "equivalent": {
-     "count": 30,
-     "goal": "study"
-    }
-   }
-  },
-  {
-   "estimate": 120,
-   "goal": "workout",
-   "expect": {
-    "dailyMinutes": 10,
-    "daysAYear": 3,
-    "hoursAYear": 60.8333,
-    "equivalent": {
-     "count": 61,
-     "goal": "workout"
-    }
-   }
-  },
-  {
-   "estimate": 120,
-   "goal": "chores",
-   "expect": {
-    "dailyMinutes": 10,
-    "daysAYear": 3,
-    "hoursAYear": 60.8333,
-    "equivalent": {
-     "count": 81,
-     "goal": "chores"
-    }
-   }
-  },
-  {
-   "estimate": 180,
-   "goal": "study",
-   "expect": {
-    "dailyMinutes": 15,
-    "daysAYear": 4,
-    "hoursAYear": 91.25,
-    "equivalent": {
-     "count": 46,
-     "goal": "study"
-    }
-   }
-  },
-  {
-   "estimate": 180,
-   "goal": "work",
-   "expect": {
-    "dailyMinutes": 15,
-    "daysAYear": 4,
-    "hoursAYear": 91.25,
-    "equivalent": {
-     "count": 61,
-     "goal": "work"
-    }
-   }
-  },
-  {
-   "estimate": 180,
-   "goal": "reading",
-   "expect": {
-    "dailyMinutes": 15,
-    "daysAYear": 4,
-    "hoursAYear": 91.25,
-    "equivalent": {
-     "count": 91,
-     "goal": "reading"
-    }
-   }
-  },
-  {
-   "estimate": 240,
-   "goal": "sleep",
-   "expect": {
-    "dailyMinutes": 20,
-    "daysAYear": 5,
-    "hoursAYear": 121.6667,
-    "equivalent": {
-     "count": 15,
-     "goal": "sleep"
-    }
-   }
-  },
-  {
-   "estimate": 240,
-   "goal": "workout",
-   "expect": {
-    "dailyMinutes": 20,
-    "daysAYear": 5,
-    "hoursAYear": 121.6667,
-    "equivalent": {
-     "count": 120,
-     "goal": "workout"
-    }
-   }
-  },
-  {
-   "estimate": 300,
-   "goal": "workout",
-   "expect": {
-    "dailyMinutes": 30,
-    "daysAYear": 8,
-    "hoursAYear": 182.5,
-    "equivalent": {
-     "count": 180,
-     "goal": "workout"
-    }
-   }
-  },
-  {
-   "estimate": 300,
-   "goal": "sleep",
-   "expect": {
-    "dailyMinutes": 30,
-    "daysAYear": 8,
-    "hoursAYear": 182.5,
-    "equivalent": {
-     "count": 23,
-     "goal": "sleep"
-    }
-   }
-  },
-  {
-   "estimate": 600,
-   "goal": "workout",
-   "expect": {
-    "dailyMinutes": 30,
-    "daysAYear": 8,
-    "hoursAYear": 182.5,
-    "equivalent": {
-     "count": 180,
-     "goal": "workout"
-    }
-   }
-  },
-  {
-   "estimate": 1440,
-   "goal": "workout",
-   "expect": {
-    "dailyMinutes": 30,
-    "daysAYear": 8,
-    "hoursAYear": 182.5,
-    "equivalent": {
-     "count": 180,
-     "goal": "workout"
-    }
-   }
-  },
-  {
-   "estimate": 30,
-   "goal": "workout",
-   "expect": null
-  },
-  {
-   "estimate": 0,
-   "goal": "workout",
-   "expect": null
-  },
-  {
-   "estimate": null,
-   "goal": "workout",
-   "expect": null
-  },
-  {
-   "estimate": -1,
-   "goal": "workout",
-   "expect": null
-  },
-  {
-   "estimate": 1441,
-   "goal": "workout",
-   "expect": null
   }
  ],
  "firstTasks": [

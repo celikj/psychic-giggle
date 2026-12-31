@@ -383,7 +383,6 @@ final class BackupArchiveTests: XCTestCase {
         let text = try BackupFixture.aFullBackup()
         let backup = try XCTUnwrap(BackupArchive.parse(text))
         XCTAssertEqual(backup.exportedAt, "2026-11-19T20:00:00.000Z")
-        XCTAssertEqual(backup.fileName(appName: "Name"), "Name-backup-2026-11-19.json")
         let file = SharedJSON.object(try XCTUnwrap(JSONValue.parse(text)))
         XCTAssertEqual(JSONValue.array(backup.tasks), file["tasks"])
         XCTAssertEqual(JSONValue.array(backup.habits), file["habits"])
@@ -392,10 +391,8 @@ final class BackupArchiveTests: XCTestCase {
         XCTAssertEqual(SharedJSON.object(backup.dailies[0])["extra"], .string("kept"))
         let bare = try XCTUnwrap(BackupArchive.parse(#"{"tasks":[1],"habits":[],"dailies":[]}"#))
         XCTAssertNil(bare.exportedAt)
-        XCTAssertEqual(bare.fileName(appName: "Name"), "Name-backup-.json")
         XCTAssertEqual(bare.tasks, [.number(1)])
         XCTAssertEqual(BackupArchive.fileName(exportedAt: "2026-11-19T20:00:00.000Z", appName: "Name"), "Name-backup-2026-11-19.json")
-        XCTAssertEqual(BackupArchive.Backup(exportedAt: "2026-12-07T00:00:00.000Z", tasks: [], habits: [], dailies: []).fileName(appName: "Name"), "Name-backup-2026-12-07.json")
         XCTAssertEqual(BackupArchive.fileName(exportedAt: "2026-11-19T20:00:00.000Z", appName: "App"), "App-backup-2026-11-19.json")
     }
 
@@ -923,7 +920,6 @@ final class ShieldSettingsRulesTests: XCTestCase {
             XCTAssertEqual(theme.buttonText, SharedJSON.string(row["buttonText"]))
         }
         XCTAssertEqual(ShieldSettingsRules.themes.map(\.id), ["ember", "ocean", "forest", "dusk", "mono"])
-        XCTAssertEqual(ShieldSettingsRules.defaultThemeId, "ember")
         XCTAssertEqual(ShieldSettingsRules.messageMax, 100)
         XCTAssertEqual(ShieldThemeId.knownIds, ShieldSettingsRules.themes.map(\.id))
         XCTAssertEqual(ShieldTheme.all.map(\.id), ShieldSettingsRules.themes.map(\.id))
@@ -942,7 +938,7 @@ final class ShieldSettingsRulesTests: XCTestCase {
             if let theme = ShieldSettingsRules.theme(id: id) {
                 XCTAssertEqual(theme.id, expect)
             } else {
-                XCTAssertEqual(expect, ShieldSettingsRules.defaultThemeId, "an unknown id reads as the default there")
+                XCTAssertEqual(expect, ShieldSnapshotBuilder.defaultThemeId, "an unknown id reads as the default there")
             }
         }
         for value in SharedJSON.array(themes["use"]) {

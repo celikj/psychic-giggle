@@ -66,10 +66,6 @@ public enum ShieldSync {
         return unchanged ? nil : target
     }
 
-    public static func appliesMainShield(_ plan: Targets, status: Status) -> Bool {
-        (plan.tasks && !status.tasksBlocking) || (plan.schedule && !status.scheduleBlocking)
-    }
-
     public static func shouldSyncNativeSchedules(storeReady: Bool, enabledReady: Bool, enabled: Bool, authorization: ScreenTimeAuthorization) -> Bool {
         guard storeReady, enabledReady else { return false }
         if !enabled { return true }

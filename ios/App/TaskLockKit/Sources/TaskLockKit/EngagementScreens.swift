@@ -3,22 +3,10 @@ import SwiftUI
 public enum EngagementText {
     static let locale: Locale = TasksFormat.appLocale
 
-    public static let sectionTitle = String(localized: "engage.section", defaultValue: "Progress and focus tools")
     public static let milestones = String(localized: "engage.milestones", defaultValue: "Milestones")
-    public static func earnedOf(_ count: Int, _ total: Int) -> String {
-        String(localized: "engage.milestones.earned", defaultValue: "\(count) of \(total) earned")
-    }
     public static let blockStats = String(localized: "engage.stats", defaultValue: "Block statistics")
-    public static func blockedThisWeek(_ count: Int) -> String {
-        String(localized: "engage.stats.week_short", defaultValue: "Apps held back \(count) times this week")
-    }
     public static let calendarLock = String(localized: "engage.calendar", defaultValue: "Calendar lock")
-    public static let calendarOn = String(localized: "engage.calendar.on", defaultValue: "Locks apps during your events")
-    public static let calendarOff = String(localized: "engage.calendar.off", defaultValue: "Off")
     public static let waitingRoom = String(localized: "engage.waiting", defaultValue: "Waiting room")
-    public static func waitingOn(_ seconds: Int) -> String {
-        String(localized: "engage.waiting.on", defaultValue: "\(seconds) seconds before a pass unlocks")
-    }
 
     public static func milestoneTitle(_ kind: MilestoneKind) -> String {
         let count = kind.target

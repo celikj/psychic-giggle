@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-import TaskLockKit
+@testable import TaskLockKit
 
 
 @MainActor
@@ -149,8 +149,8 @@ final class TasksFormatTests: XCTestCase {
         XCTAssertEqual(TasksFormat.minutesOfDay(date, timeZone: utc), 810)
         XCTAssertEqual(TasksFormat.localDay(date, timeZone: utc), "2026-12-06")
         XCTAssertEqual(TasksFormat.localDay(date, timeZone: TimeZone(identifier: "Pacific/Kiritimati")!), "2026-12-07")
-        XCTAssertTrue(TasksFormat.isLocalDate("2026-02-30"))
-        XCTAssertFalse(TasksFormat.isLocalDate("2026-2-3"))
+        XCTAssertTrue(Lenient.isLocalDate("2026-02-30"))
+        XCTAssertFalse(Lenient.isLocalDate("2026-2-3"))
     }
 }
 
@@ -374,15 +374,11 @@ final class TasksModelTests: XCTestCase {
         XCTAssertEqual(model.groups.completed.map(\.id), ["z"])
         XCTAssertEqual(model.tasks(in: .openLocking).map(\.id), ["b2", "b1"])
         XCTAssertEqual(model.tasks(in: .openOther).map(\.id), ["a1"])
-        XCTAssertEqual(model.completedCount, 1)
-        XCTAssertEqual(model.percentDone, 25)
-        XCTAssertFalse(model.showsEmptyState)
 
         model.selectDate("2026-12-05")
         XCTAssertEqual(model.groups.openOther.map(\.id), ["other"])
-        XCTAssertEqual(model.percentDone, 0)
         model.selectDate("2026-12-07")
-        XCTAssertTrue(model.showsEmptyState)
+        XCTAssertTrue(model.dayTasks.isEmpty)
         model.selectDate("yesterday")
         XCTAssertEqual(model.selectedDate, "2026-12-07")
     }
@@ -398,7 +394,6 @@ final class TasksModelTests: XCTestCase {
         XCTAssertEqual(model.overdue.map(\.id), ["older", "late"])
         XCTAssertTrue(model.showsOverdue)
         XCTAssertTrue(model.canMoveAllOverdue)
-        XCTAssertFalse(model.showsEmptyState)
 
         model.selectDate("2026-12-05")
         XCTAssertFalse(model.showsOverdue, "the section is today's only")
@@ -470,7 +465,6 @@ final class TasksModelTests: XCTestCase {
         try seed([task("a", date: today)])
         model.startEditing(model.tasks[0])
         XCTAssertTrue(model.isEditing(model.tasks[0]))
-        XCTAssertFalse(model.showsEmptyState)
         model.cancelEditing()
         XCTAssertNil(model.editor)
         XCTAssertFalse(model.isEditing(model.tasks[0]))
@@ -828,7 +822,7 @@ final class TasksModelTests: XCTestCase {
         XCTAssertTrue(model.tasks.isEmpty)
         XCTAssertFalse(model.strictEnabled)
         XCTAssertFalse(model.strict.isActive)
-        XCTAssertTrue(model.showsEmptyState)
+        XCTAssertTrue(model.dayTasks.isEmpty)
         XCTAssertEqual(changes.filter { $0.origin == .native }.count, 0)
         XCTAssertEqual(try store.text(forKey: "tl_tasks"), nil)
     }
@@ -1177,16 +1171,10 @@ final class ItemsModelTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(UndoTime.seconds(assisted: true), 20)
     }
 
-    func testTheListSplitsDueTodayLockingFirstAndCountsWhatIsDone() throws {
+    func testWhatIsDueTodayIsListedLockingFirst() throws {
         try seed([daily("a"), daily("b", locking: true), daily("c", days: [3]), daily("d", done: [today])])
         let model = dailies()
-        XCTAssertEqual(model.dueToday.map(\.id), ["b", "a", "d"])
-        XCTAssertEqual(model.otherDays.map(\.id), ["c"])
-        XCTAssertEqual(model.doneCount, 1)
-        XCTAssertEqual(model.percentDone, 33)
-        XCTAssertFalse(model.showsEmptyState)
-        XCTAssertEqual(model.last7Days.last, today)
-        XCTAssertEqual(model.last7Days.count, 7)
+        XCTAssertEqual(ItemsFormat.orderDailiesForList(model.dailies.filter(model.isDue)).map(\.id), ["b", "a", "d"])
     }
 
     func testCheckingADailyTogglesItThroughTheStoreAndSendsTheWebsEvents() throws {
@@ -1471,13 +1459,6 @@ final class ItemsModelTests: XCTestCase {
         XCTAssertEqual(events, [], "the sheet sends nothing of its own")
     }
 
-    func testTheLongestStreakCountsConsecutiveDays() {
-        XCTAssertEqual(ItemsFormat.longestStreak([]), 0)
-        XCTAssertEqual(ItemsFormat.longestStreak(["2026-12-03", "2026-12-01", "2026-12-02", "2026-12-05"]), 3)
-        XCTAssertEqual(ItemsFormat.longestStreak(["2026-02-28", "2026-03-01"]), 2)
-        XCTAssertEqual(ItemsFormat.longestStreak(["2026-12-01", "2026-12-01"]), 1)
-    }
-
     func testTheTimeIsWrittenAsTheLocaleWritesIt() {
         XCTAssertEqual(ItemsFormat.time("21:30", locale: Locale(identifier: "en_US")).replacingOccurrences(of: "\u{202F}", with: " "), "9:30 PM")
         XCTAssertTrue(ItemsFormat.time("07:05", locale: Locale(identifier: "de_DE")).hasSuffix("7:05"))
@@ -1618,9 +1599,6 @@ final class ShellRulesTests: XCTestCase {
     }
 
     func testEveryTabShowsItsNativeScreen() {
-        for tab in ShellTab.allCases {
-            XCTAssertTrue(ShellRules.content(tab: tab).isNative, tab.rawValue)
-        }
         XCTAssertEqual(ShellRules.content(tab: .today), .todayScreen)
         XCTAssertEqual(ShellRules.content(tab: .blocks), .blocksScreen)
         XCTAssertEqual(ShellRules.content(tab: .stats), .statsScreen)
@@ -2222,7 +2200,6 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(model.lockingItems.map(\.done), [false, true, false, false, true])
         XCTAssertEqual(model.lockingItems.map(\.time), [nil, nil, nil, "21:00", nil])
         XCTAssertEqual(model.progress, BlockerScreenRules.Progress(done: 2, total: 5, percent: 40))
-        XCTAssertEqual(model.todaysTasks.count, 3)
         XCTAssertEqual(model.lockingLeft, 2)
         XCTAssertFalse(model.allLockingDone)
         XCTAssertEqual(model.headerLine, .finishItem)
@@ -2238,7 +2215,6 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertNil(model.authProblem)
         XCTAssertEqual(model.authProblemText, "")
         XCTAssertFalse(model.emergencyActive)
-        XCTAssertFalse(model.emergencyUsedToday)
         XCTAssertFalse(model.focusActive)
         XCTAssertEqual(model.focusSecondsLeft, 0)
         XCTAssertTrue(model.activeScheduleIds.isEmpty)
@@ -2379,7 +2355,6 @@ final class BlockerModelTests: XCTestCase {
         XCTAssertEqual(own(0), ["strict_mode": .bool(false)])
         XCTAssertEqual(screenTime.passes, [BlockerModel.emergencyPassMinutes])
         XCTAssertTrue(model.emergencyActive)
-        XCTAssertTrue(model.emergencyUsedToday)
         XCTAssertEqual(model.emergencySecondsLeft, 15 * 60)
         XCTAssertEqual(store.value(EmergencyPass.self, for: .emergencyPass)?.date, today)
 
@@ -2390,7 +2365,6 @@ final class BlockerModelTests: XCTestCase {
         model.checkTheTime()
         XCTAssertFalse(model.emergencyActive)
         XCTAssertEqual(model.emergencySecondsLeft, 0)
-        XCTAssertTrue(model.emergencyUsedToday)
 
         model.askForEmergencyPass()
         model.confirmEmergencyPass()

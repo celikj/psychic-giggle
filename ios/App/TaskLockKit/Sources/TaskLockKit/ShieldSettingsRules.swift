@@ -23,8 +23,6 @@ public enum ShieldSettingsRules {
         Theme(id: "mono", accent: "#F4F4F5", background: "#000000", buttonText: "#0A0A0A"),
     ]
 
-    public static var defaultThemeId: String { ShieldSnapshotBuilder.defaultThemeId }
-
     public static var messageMax: Int { ShieldSnapshotBuilder.messageMax }
 
     public static func theme(id: String) -> Theme? {

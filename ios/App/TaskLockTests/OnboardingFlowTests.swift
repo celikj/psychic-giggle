@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import XCTest
 import TaskLockKit
 
@@ -125,7 +126,7 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(OnboardingStep.uninstallLock.position, 15)
         XCTAssertEqual(OnboardingStep.allCases.count, 15)
         XCTAssertEqual(Set(OnboardingStep.runOrder), Set(OnboardingStep.allCases))
-        XCTAssertEqual(OnboardingStep.plan.map(\.rawValue), ["welcome", "get_done", "questions", "projection", "attribution", "screen_time_permission"])
+        XCTAssertEqual(OnboardingStep.plan.map(\.rawValue), ["welcome", "get_done", "questions", "projection", "attribution", "how_it_works", "screen_time_permission"])
         XCTAssertEqual(OnboardingStep.resumable.count, OnboardingStep.allCases.count)
     }
 
@@ -172,57 +173,6 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240, age: .from55)?.yearsOfLife, 8)
         XCTAssertEqual(OnboardingFlow.lifeProjection(dailyMinutes: 240, age: .over64)?.yearsOfLife, 5)
         XCTAssertEqual(OnboardingAge.over64.yearsAhead, 20)
-    }
-
-    func testTheProjectionMatchesTheReference() {
-        for testCase in cases("projection") {
-            let estimate = SharedJSON.number(member(testCase, "estimate"))
-            let result = OnboardingFlow.projectReclaimedTime(estimate).map { projection -> JSONValue in
-                .object(["dailyMinutes": .number(Double(projection.dailyMinutes)), "weeklyMinutes": .number(Double(projection.weeklyMinutes))])
-            }
-            XCTAssertEqual(result ?? .null, member(testCase, "expect") ?? .null, "estimate \(String(describing: estimate))")
-        }
-        for estimate in [Double.nan, .infinity, -.infinity] {
-            XCTAssertNil(OnboardingFlow.projectReclaimedTime(estimate))
-            XCTAssertNil(OnboardingFlow.timeWonBack(dailyMinutes: estimate, goal: .workout))
-        }
-    }
-
-    func testTheTimeWonBackMatchesTheReference() throws {
-        let cases = cases("timeWonBack")
-        XCTAssertEqual(cases.count, 21)
-        for testCase in cases {
-            let estimate = SharedJSON.number(member(testCase, "estimate"))
-            let goal = SharedJSON.string(member(testCase, "goal")).flatMap(OnboardingGoal.init(rawValue:))
-            let result = OnboardingFlow.timeWonBack(dailyMinutes: estimate, goal: goal)
-            let expected = member(testCase, "expect") ?? .null
-            if expected == .null {
-                XCTAssertNil(result, label(testCase))
-                continue
-            }
-            let won = try XCTUnwrap(result, label(testCase))
-            XCTAssertEqual(won.dailyMinutes, Int(try XCTUnwrap(SharedJSON.number(member(expected, "dailyMinutes")))), label(testCase))
-            XCTAssertEqual(won.daysAYear, Int(try XCTUnwrap(SharedJSON.number(member(expected, "daysAYear")))), label(testCase))
-            XCTAssertEqual(won.hoursAYear, try XCTUnwrap(SharedJSON.number(member(expected, "hoursAYear"))), accuracy: 0.0001, label(testCase))
-            if let equivalent = member(expected, "equivalent"), equivalent != .null {
-                let counted = try XCTUnwrap(won.equivalent, label(testCase))
-                XCTAssertEqual(counted.count, Int(try XCTUnwrap(SharedJSON.number(member(equivalent, "count")))), label(testCase))
-                XCTAssertEqual(counted.goal.rawValue, SharedJSON.string(member(equivalent, "goal")), label(testCase))
-            } else {
-                XCTAssertNil(won.equivalent, label(testCase))
-            }
-        }
-    }
-
-    func testAboutKeepsTheDigitsThatMatter() {
-        XCTAssertEqual(OnboardingFlow.about(182.5), 180)
-        XCTAssertEqual(OnboardingFlow.about(121.67), 120)
-        XCTAssertEqual(OnboardingFlow.about(99.6), 100)
-        XCTAssertEqual(OnboardingFlow.about(45.6), 46)
-        XCTAssertEqual(OnboardingFlow.about(3.8), 4)
-        XCTAssertEqual(OnboardingFlow.about(1.27), 1)
-        XCTAssertEqual(OnboardingFlow.about(0.49), 0)
-        XCTAssertEqual(OnboardingFlow.about(-3), 0)
     }
 
     func testTheFirstTasksMatchTheReference() {
@@ -576,15 +526,16 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .getDone)
         model.next()
         XCTAssertEqual(model.state.step, .questions)
-        XCTAssertFalse(model.questionsAnswered)
         model.unfinished = .twoToFive
         model.next()
         XCTAssertEqual(model.state.step, .projection)
-        XCTAssertEqual(model.timeWonBack?.dailyMinutes, 15)
-        XCTAssertEqual(model.timeWonBack?.equivalent?.count, 91)
         model.next()
         XCTAssertEqual(model.state.step, .attribution)
         model.attribution = .friend
+        model.next()
+        XCTAssertEqual(model.state.step, .howItWorks, "The lock is tried by hand before access is asked for")
+        XCTAssertFalse(model.canSkip)
+        XCTAssertTrue(model.canGoBack)
         model.next()
         XCTAssertEqual(model.state.step, .screenTimePermission)
         await model.requestAccess()
@@ -592,9 +543,8 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .paywall)
         await model.showPaywallIfNeeded()
         XCTAssertEqual(services.paywallShows, 1)
-        XCTAssertEqual(model.state.step, .howItWorks)
-        model.next()
         XCTAssertEqual(model.state.step, .firstItem)
+        XCTAssertFalse(model.canGoBack)
         XCTAssertEqual(model.firstTaskIdeas.map(\.id), ["putting_off", "workout", "routine"])
         model.use(.workout)
         XCTAssertTrue(model.itemFromSuggestion)
@@ -634,7 +584,7 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertNil(OnboardingProgress.read(in: store))
 
         XCTAssertEqual(sink.events.first?.event, "onboarding_started")
-        XCTAssertEqual(stepViews(), ["welcome", "get_done", "questions", "projection", "attribution", "screen_time_permission", "paywall", "how_it_works", "first_item", "app_selection", "first_lock_check", "sleep", "notifications", "widget"])
+        XCTAssertEqual(stepViews(), ["welcome", "get_done", "questions", "projection", "attribution", "how_it_works", "screen_time_permission", "paywall", "first_item", "app_selection", "first_lock_check", "sleep", "notifications", "widget"])
         XCTAssertTrue(events("onboarding_step_viewed").allSatisfy { $0.props["resumed"] == nil })
         XCTAssertEqual(events("onboarding_rating_answered").count, 1)
         XCTAssertEqual(events("review_prompt_requested").count, 0)
@@ -647,8 +597,8 @@ final class OnboardingModelTests: XCTestCase {
         services.authorization = .approved
         let model = make()
         model.appear()
-        for _ in 0..<6 { model.next() }
-        XCTAssertEqual(model.state.step, .howItWorks)
+        for _ in 0..<7 { model.next() }
+        XCTAssertEqual(model.state.step, .firstItem)
         XCTAssertEqual(services.paywallShows, 0)
         XCTAssertEqual(stepViews().contains("paywall"), false)
     }
@@ -677,9 +627,7 @@ final class OnboardingModelTests: XCTestCase {
         model.next()
         XCTAssertEqual(model.state.step, .questions)
         XCTAssertEqual(model.questionPage, .unfinished)
-        XCTAssertFalse(model.questionPageAnswered)
         model.chooseUnfinished(.sixToTen)
-        XCTAssertTrue(model.questionPageAnswered)
         model.nextQuestion()
         XCTAssertEqual(model.questionPage, .screenTime)
         XCTAssertEqual(model.state.step, .questions)
@@ -689,7 +637,6 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.estimatedDailyMinutes, 360)
         model.nextQuestion()
         XCTAssertEqual(model.questionPage, .age)
-        XCTAssertFalse(model.questionPageAnswered)
         XCTAssertTrue(model.canGoBack)
         model.back()
         XCTAssertEqual(model.questionPage, .screenTime)
@@ -725,7 +672,6 @@ final class OnboardingModelTests: XCTestCase {
         model.chooseScreenTime(nil)
         XCTAssertNil(model.estimatedDailyMinutes)
         XCTAssertNil(model.screenTimeRange)
-        XCTAssertTrue(model.questionPageAnswered)
         model.nextQuestion()
         model.chooseAge(.from35)
         model.nextQuestion()
@@ -761,9 +707,9 @@ final class OnboardingModelTests: XCTestCase {
         model.next()
         model.next()
         XCTAssertEqual(model.state.step, .questions)
-        model.dontKnowEstimate()
+        model.chooseScreenTime(nil)
+        model.next()
         XCTAssertEqual(model.state.step, .attribution)
-        XCTAssertNil(model.timeWonBack)
         XCTAssertEqual(stepViews().contains("projection"), false)
         model.back()
         XCTAssertEqual(model.state.step, .questions)
@@ -796,15 +742,15 @@ final class OnboardingModelTests: XCTestCase {
     }
 
     func testARunSavedAtThePaywallOrTheLockCheckNeverGoesBackThere() {
-        let expectations: [(OnboardingStep, OnboardingStep)] = [(.paywall, .howItWorks), (.firstLockCheck, .sleep)]
-        for (saved, expected) in expectations {
-            OnboardingProgress.write(OnboardingProgress(mode: .firstRun, skippedPlan: true, step: saved, answers: OnboardingAnswers()), in: store)
+        let expectations: [(OnboardingStep, Bool, OnboardingStep)] = [(.paywall, true, .howItWorks), (.paywall, false, .firstItem), (.firstLockCheck, true, .sleep)]
+        for (saved, skipped, expected) in expectations {
+            OnboardingProgress.write(OnboardingProgress(mode: .firstRun, skippedPlan: skipped, step: saved, answers: OnboardingAnswers()), in: store)
             services.authorization = .approved
             services.selectionCount = 2
             let model = make()
             model.appear()
             XCTAssertEqual(model.state.step, expected)
-            XCTAssertTrue(model.state.skippedPlan)
+            XCTAssertEqual(model.state.skippedPlan, skipped)
         }
         XCTAssertEqual(services.paywallShows, 0)
     }
@@ -918,7 +864,7 @@ final class OnboardingModelTests: XCTestCase {
         services.holdsAccess = true
         let model = make()
         model.appear()
-        for _ in 0..<5 { model.next() }
+        for _ in 0..<6 { model.next() }
         let first = Task { await model.requestAccess() }
         try await Task.sleep(for: .milliseconds(120))
         XCTAssertFalse(model.requesting)
@@ -943,14 +889,14 @@ final class OnboardingModelTests: XCTestCase {
         services.holdsAccess = true
         let model = make()
         model.appear()
-        for _ in 0..<5 { model.next() }
+        for _ in 0..<6 { model.next() }
         let request = Task { await model.requestAccess() }
         try await Task.sleep(for: .milliseconds(20))
         model.back()
-        XCTAssertEqual(model.state.step, .attribution)
+        XCTAssertEqual(model.state.step, .howItWorks)
         services.answerAccess(at: 0, ScreenTimeAuthResult(outcome: .granted))
         await request.value
-        XCTAssertEqual(model.state.step, .attribution)
+        XCTAssertEqual(model.state.step, .howItWorks)
         XCTAssertEqual(model.authorization, .approved)
     }
 
@@ -958,7 +904,7 @@ final class OnboardingModelTests: XCTestCase {
         services.accessAnswer = ScreenTimeAuthResult(outcome: .denied, code: "canceled")
         let model = make()
         model.appear()
-        for _ in 0..<5 { model.next() }
+        for _ in 0..<6 { model.next() }
         await model.requestAccess()
         XCTAssertNotNil(model.refusedResult)
         model.becameActive()
@@ -1064,7 +1010,7 @@ final class OnboardingModelTests: XCTestCase {
     func testAFirstRunCannotPassScreenTimeBeforeAsking() async throws {
         let model = make()
         model.appear()
-        for _ in 0..<5 { model.next() }
+        for _ in 0..<6 { model.next() }
         XCTAssertEqual(model.state.step, .screenTimePermission)
         XCTAssertTrue(model.accessRequired)
         model.next()
@@ -1078,14 +1024,14 @@ final class OnboardingModelTests: XCTestCase {
         services.accessAnswer = ScreenTimeAuthResult(outcome: .denied, code: "canceled")
         let model = make()
         model.appear()
-        for _ in 0..<5 { model.next() }
+        for _ in 0..<6 { model.next() }
         await model.requestAccess()
         XCTAssertEqual(model.state.step, .screenTimePermission)
         XCTAssertTrue(model.accessDeclined)
         XCTAssertFalse(model.accessRequired)
         XCTAssertTrue(model.explainsPrivacy)
         model.next()
-        XCTAssertEqual(model.state.step, .howItWorks, "no offer right after a refusal")
+        XCTAssertEqual(model.state.step, .firstItem, "no offer right after a refusal")
         XCTAssertFalse(stepViews().contains("paywall"))
         await model.showPaywallIfNeeded()
         XCTAssertEqual(services.paywallShows, 0)
@@ -1095,7 +1041,7 @@ final class OnboardingModelTests: XCTestCase {
         services.accessAnswer = ScreenTimeAuthResult(outcome: .denied, code: "canceled")
         let model = make()
         model.appear()
-        for _ in 0..<5 { model.next() }
+        for _ in 0..<6 { model.next() }
         await model.requestAccess()
         services.authorization = .approved
         model.next()
@@ -1152,7 +1098,7 @@ final class OnboardingModelTests: XCTestCase {
         services.accessAnswer = ScreenTimeAuthResult(outcome: .failed, code: "restricted")
         let model = make()
         model.appear()
-        for _ in 0..<5 { model.next() }
+        for _ in 0..<6 { model.next() }
         await model.requestAccess()
         XCTAssertTrue(model.accessOutOfReach)
         XCTAssertFalse(model.accessRequired)
@@ -1164,11 +1110,10 @@ final class OnboardingModelTests: XCTestCase {
         services.isMac = true
         let model = make()
         model.appear()
-        for _ in 0..<6 { model.next() }
+        for _ in 0..<7 { model.next() }
         XCTAssertFalse(model.accessRequired)
         XCTAssertEqual(model.state.step, .paywall)
         await model.showPaywallIfNeeded()
-        model.next()
         model.skipItem()
         XCTAssertEqual(model.state.step, .notifications)
     }
@@ -1255,9 +1200,7 @@ final class OnboardingModelTests: XCTestCase {
     func testAReplayHasNoPaywallAndEndsAfterTheApps() async throws {
         let model = make(.replay)
         model.appear()
-        for _ in 0..<6 { model.next() }
-        XCTAssertEqual(model.state.step, .howItWorks)
-        model.next()
+        for _ in 0..<7 { model.next() }
         XCTAssertEqual(model.state.step, .firstItem)
         services.authorization = .approved
         await model.chooseApps()
@@ -1285,6 +1228,7 @@ final class OnboardingModelTests: XCTestCase {
         model.toggleGoal(.workout)
         XCTAssertEqual(model.light, 0.2 / 5, accuracy: 0.0001)
         XCTAssertEqual(OnboardingStep.runOrder.count - 1, 14)
+        XCTAssertEqual(Set(OnboardingStep.runOrder).count, OnboardingStep.runOrder.count)
         XCTAssertEqual(OnboardingStep.runOrder.last, .widget)
         model.toggleGoal(.sleep)
         model.next()
@@ -1301,10 +1245,51 @@ final class OnboardingModelTests: XCTestCase {
         model.next()
         XCTAssertEqual(model.state.step, .attribution)
         model.next()
+        XCTAssertEqual(model.state.step, .howItWorks)
+        model.next()
         XCTAssertEqual(model.state.step, .screenTimePermission)
         model.next()
         XCTAssertEqual(model.state.step, .paywall)
-        XCTAssertEqual(model.light, 0.8 * 6 / 14 + 0.2, accuracy: 0.0001)
+        XCTAssertEqual(model.light, 0.8 * 7 / 14 + 0.2, accuracy: 0.0001)
+    }
+}
+
+final class LockPracticeTests: XCTestCase {
+    @MainActor
+    func testItFitsASmallPhoneAtEveryTextSize() {
+        for size in [DynamicTypeSize.large, .xxxLarge, .accessibility5] {
+            for done in [false, true] {
+                let view = LockPractice(
+                    task: "Finish one task I've been putting off", hint: "Swipe the task right, or tap it.",
+                    finished: "That's how your apps open.", locked: "Locked", unlocked: "Open", done: done
+                ).environment(\.dynamicTypeSize, size)
+                let fit = UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: 256, height: CGFloat.greatestFiniteMagnitude))
+                XCTAssertLessThanOrEqual(fit.width, 256.5, "\(size)")
+                XCTAssertGreaterThan(fit.height, 176 + 60, "\(size)")
+            }
+        }
+    }
+
+    func testTheRingFollowsTheFingerAndStopsAtFull() {
+        XCTAssertEqual(LockPracticeRules.ring(-40), 0)
+        XCTAssertEqual(LockPracticeRules.ring(0), 0)
+        XCTAssertEqual(LockPracticeRules.ring(RowSwipe.threshold / 2), 0.5, accuracy: 0.0001)
+        XCTAssertEqual(LockPracticeRules.ring(RowSwipe.threshold), 1)
+        XCTAssertEqual(LockPracticeRules.ring(500), 1)
+    }
+
+    func testTheRowMovesOneWayAndLetsGoLikeTodays() {
+        XCTAssertEqual(LockPracticeRules.offset(-200), 0)
+        XCTAssertEqual(LockPracticeRules.offset(80), RowSwipe.offset(80, canCheck: true))
+        XCTAssertTrue(LockPracticeRules.toggles(110, predicted: 120))
+        XCTAssertTrue(LockPracticeRules.toggles(45, predicted: 260), "a short flick counts")
+        XCTAssertFalse(LockPracticeRules.toggles(40, predicted: 50), "a short drag springs back")
+        XCTAssertFalse(LockPracticeRules.toggles(110, predicted: 10), "a flick back takes it back")
+        XCTAssertFalse(LockPracticeRules.toggles(-150, predicted: -300))
+    }
+
+    func testTheCoachNeverReachesThePointWhereLettingGoActs() {
+        XCTAssertLessThan(LockPracticeRules.coachTravel, RowSwipe.threshold)
     }
 }
 

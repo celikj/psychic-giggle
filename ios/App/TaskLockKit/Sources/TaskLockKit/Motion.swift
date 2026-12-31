@@ -38,8 +38,6 @@ public enum Motion {
 
     public static let ringSweepSeconds: TimeInterval = 0.4
 
-    public static let ringSettleSeconds: TimeInterval = 0.4
-
     public static let stepOutSeconds: TimeInterval = 0.1
 
     public static let stepInSeconds: TimeInterval = 0.2

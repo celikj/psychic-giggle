@@ -59,8 +59,6 @@ public enum WeeklyReportRules {
         return Week(days: days, bars: bars, weekCount: total, headline: headline(total))
     }
 
-    public static let minimumBarFraction: Double = 0.08
-
     public static func barFraction(count: Int, tallest: Int) -> Double {
         guard let percent = StatsRules.barHeightPercent(total: count, max: tallest) else { return 0 }
         return min(percent, 100) / 100
