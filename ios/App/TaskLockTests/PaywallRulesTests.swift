@@ -72,7 +72,6 @@ final class PaywallRulesTests: XCTestCase {
 
     func testEligibilityPerProduct() {
         XCTAssertEqual(IntroOfferEligibility.map(productIds: ["a", "b", "c"], statuses: ["a": 2, "b": 1]), ["a": .eligible, "b": .ineligible, "c": .unknown])
-        XCTAssertEqual(IntroOfferEligibility.afterError(productIds: ["a", "b"]), ["a": .unknown, "b": .unknown])
         XCTAssertEqual(IntroOfferEligibility.productIdsToCheck(["a", nil, "", "b", "a"]), ["a", "b"])
     }
 
@@ -180,11 +179,6 @@ final class PaywallRulesTests: XCTestCase {
         XCTAssertNil(PaywallActions.present(open: true, isPremium: false).resolution)
         XCTAssertEqual(PaywallActions.present(open: false, isPremium: true).resolution, PaywallActions.Resolution(outcome: .converted))
         XCTAssertTrue(PaywallActions.present(open: false, isPremium: false).presented)
-        XCTAssertNil(PaywallActions.settle(PaywallActions.Resolution(outcome: .failed)))
-        XCTAssertEqual(
-            PaywallActions.settle(PaywallActions.Resolution(outcome: .dismissed, via: .withoutLocking, purchasePending: true)),
-            PaywallActions.Settled(outcome: .dismissed, via: .withoutLocking, purchaseInFlight: false, purchasePending: true)
-        )
     }
 }
 
@@ -337,9 +331,7 @@ final class WeeklyReportRulesTests: XCTestCase {
         XCTAssertEqual(Rules.barFraction(count: 0, tallest: 9), 0)
         XCTAssertEqual(Rules.barFraction(count: 9, tallest: 9), 1)
         XCTAssertEqual(Rules.barFraction(count: 3, tallest: 9), 0.33333333333333331, accuracy: 1e-9)
-        XCTAssertEqual(Rules.barFraction(count: 1, tallest: 1_000_000), Rules.minimumBarFraction)
-        XCTAssertGreaterThan(Rules.minimumBarFraction, 0)
-        XCTAssertLessThanOrEqual(Rules.minimumBarFraction, 0.1)
+        XCTAssertEqual(Rules.barFraction(count: 1, tallest: 1_000_000), 0.08)
     }
 
     func testCompletionsAndActiveDaysAreCountedOnTheSameSevenDaysAsTheBarsAndTheBestStreakIsTheShields() {

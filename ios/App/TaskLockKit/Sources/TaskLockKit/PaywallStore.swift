@@ -40,8 +40,6 @@ public protocol PaywallStore: AnyObject {
 }
 
 public enum PaywallLimits {
-    public static let freeLockingTasksPerDay = TaskRules.freeLockingTasksPerDay
-    public static let freeLockingDailies = 1
     public static let premiumFreezes = 3
     public static let freeFreezes = 1
 }

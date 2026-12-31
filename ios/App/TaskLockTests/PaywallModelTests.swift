@@ -232,27 +232,6 @@ final class PaywallModelTests: XCTestCase {
         XCTAssertEqual(model.selected?.identifier, "$rc_weekly")
     }
 
-    func testTheTimelineCardIsOnlyForAFreeTrialThisAppleIDCanStillGet() {
-        fake.packages = [monthly, annual(trial: true)]
-        let model = makeModel()
-        XCTAssertNil(model.previewTimeline, "Not checked yet: nothing is promised")
-        fake.introEligibility = ["tasklock_premium_annual": .eligible]
-        XCTAssertEqual(model.previewTimeline?.totalDays, 7)
-        XCTAssertEqual(model.previewTimeline?.reminderDayIndex, 4)
-        XCTAssertEqual(model.previewTimeline?.dayNumber, 1)
-        fake.introEligibility["tasklock_premium_annual"] = .ineligible
-        XCTAssertNil(model.previewTimeline)
-        fake.introEligibility["tasklock_premium_annual"] = .unknown
-        XCTAssertNil(model.previewTimeline)
-        fake.introEligibility["tasklock_premium_annual"] = .eligible
-        model.select(monthly)
-        XCTAssertNil(model.previewTimeline, "The selected plan has no trial")
-        model.select(weekly)
-        fake.packages.append(weekly)
-        model.select(weekly)
-        XCTAssertNil(model.previewTimeline)
-    }
-
     func testAppearTracksTheViewOnceAndAsksAgain() async {
         fake.packages = [annual()]
         let model = makeModel(source: "stats", trigger: "user", withoutLocking: "Add without locking")
@@ -768,8 +747,6 @@ final class PaywallModelTests: XCTestCase {
         XCTAssertEqual(PaywallWeekCount.total(days: [:], today: "2026-12-06"), 0)
         XCTAssertEqual(PaywallWeekCount.total(days: nil, today: "2026-12-06"), 0)
         XCTAssertEqual(PaywallWeekCount.total(days: ["2026-12-06": -4, "2026-12-02": 2_000_000, "bad": 9], today: "2026-12-06"), 1_000_000)
-        XCTAssertEqual(PaywallLimits.freeLockingTasksPerDay, 1)
-        XCTAssertEqual(PaywallLimits.freeLockingDailies, 1)
         XCTAssertEqual(PaywallLimits.premiumFreezes, 3)
         XCTAssertEqual(PaywallLimits.freeFreezes, 1)
     }

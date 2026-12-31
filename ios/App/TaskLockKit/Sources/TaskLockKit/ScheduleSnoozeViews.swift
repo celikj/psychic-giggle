@@ -144,14 +144,6 @@ public struct SnoozedBlockLine: View {
     }
 }
 
-public struct SnoozeActionLabel: View {
-    public init() {}
-
-    public var body: some View {
-        Label(SnoozeText.snoozeAction, icon: "moon.zzz")
-    }
-}
-
 struct SnoozeDurationPicker: View {
     @Bindable var flow: ScheduleSnoozeFlow
 

@@ -21,7 +21,6 @@ enum TaskLockShared {
     static let widgetStateKey = "tasklock.widgetState"
     
     static let focusSelectionKey = "tasklock.focusSelection"
-    static let schedSelectionKey = "tasklock.schedSelection"
     static let recentAppsKey = "tasklock.recentApps"
 
     static let midnightActivityName = "tasklock.daily"
@@ -75,12 +74,6 @@ enum TaskLockShared {
         guard let data = defaults?.data(forKey: pendingTimedDatesKey),
               let dict = try? JSONDecoder().decode([String: [String]].self, from: data) else { return [:] }
         return dict
-    }
-
-    static func savePendingTimedDates(_ dict: [String: [String]]) {
-        if let data = try? JSONEncoder().encode(dict) {
-            defaults?.set(data, forKey: pendingTimedDatesKey)
-        }
     }
 
     static func saveScheduleInputs(dates: [String], timedDates: [String: [String]], enabled: Bool, store: UserDefaults? = defaults) {

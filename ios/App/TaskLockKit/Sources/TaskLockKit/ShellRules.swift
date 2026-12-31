@@ -19,8 +19,6 @@ public enum ShellContent: Equatable {
     case todayScreen
     case blocksScreen
     case statsScreen
-
-    public var isNative: Bool { true }
 }
 
 public enum ShellRules {

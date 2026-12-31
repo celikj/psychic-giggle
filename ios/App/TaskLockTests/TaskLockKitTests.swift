@@ -164,7 +164,6 @@ final class MotionTests: XCTestCase {
         XCTAssertEqual(Motion.easeSeconds, 0.25)
         XCTAssertEqual(Motion.fillSeconds, 0.7)
         XCTAssertEqual(Motion.ringSweepSeconds, 0.4)
-        XCTAssertEqual(Motion.ringSettleSeconds, 0.4)
     }
 
     func testTheLocksMoodFollowsTheLight() {
@@ -796,6 +795,18 @@ final class ScreenshotTests: XCTestCase {
         try await shoot("redesign-profile", tall: 852) { SettingsScreen(model: settings) {} }
         try await shoot("redesign-apps", tall: 700) {
             AppListScreen(title: AppListText.mainTitle, items: Array(Self.pretendApps.prefix(4)), suggestions: Array(Self.pretendApps.suffix(3)), startsInCatalog: false, add: { _ in }, remove: { _ in }, cancel: {}, save: {}, catalogOpened: {}) { Color.clear }
+        }
+    }
+
+    func testPractice() async throws {
+        for (name, done) in [("practice", false), ("practice-open", true)] {
+            try await shoot(name, tall: 420) {
+                LockPractice(task: "Work on my project for an hour", hint: "Swipe the task right, or tap it.", finished: "That's how your apps open.", locked: "Locked", unlocked: "Open", done: done)
+                    .padding(16)
+                    .background(Palette.houseRaised)
+                    .frame(maxHeight: .infinity)
+                    .background(Palette.house)
+            }
         }
     }
 

@@ -14,10 +14,6 @@ public enum TasksFormat {
         return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
     }
 
-    public static func isLocalDate(_ text: String) -> Bool {
-        Lenient.isLocalDate(text)
-    }
-
     public static func locale(appLanguage: String, preferredLanguages: [String]) -> Locale {
         let language = appLanguage.lowercased()
         func matches(_ tag: String) -> Bool {

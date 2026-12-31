@@ -177,13 +177,6 @@ public final class PaywallModel {
 
     public var reminderPermission: TrialReminder.Permission { reminders.permission }
 
-    public var previewTimeline: TrialTimeline.Timeline? {
-        guard let selected else { return nil }
-        let offer = TrialTimeline.trialOffer(selected.product, store.introEligibility[selected.product.identifier])
-        guard case .freeTrial(let dayCount) = offer, let days = dayCount else { return nil }
-        return TrialTimeline.prospective(now: nowMs, trialDays: days)
-    }
-
     public var confirmationReminder: ReminderLine {
         guard confirmation?.timeline != nil else { return .none }
         switch reminders.outcome {

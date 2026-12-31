@@ -171,8 +171,6 @@ public final class OnboardingModel {
     @ObservationIgnored private var accessRequest = 0
     @ObservationIgnored private var choosing = false
 
-    public static let estimateRange = 60.0...600.0
-    public static let estimateStep = 30.0
     public static let defaultEstimate = 180.0
     public static let titleLimit = OnboardingFlow.firstItemTitleLimit
 
@@ -216,17 +214,9 @@ public final class OnboardingModel {
         OnboardingFlow.lifeProjection(dailyMinutes: estimatedDailyMinutes, age: age)
     }
 
-    public var timeWonBack: TimeWonBack? {
-        OnboardingFlow.timeWonBack(dailyMinutes: estimatedDailyMinutes, goal: goals.first)
-    }
-
     public var firstTaskIdeas: [FirstTaskIdea] {
         OnboardingFlow.firstTaskIdeas(goal: goals.first, unfinished: unfinished, occupation: occupation)
     }
-
-    public var questionsAnswered: Bool { unfinished != nil }
-
-    public var sliderSteps: Int { Int(estimateMinutes / Self.estimateStep) }
 
     public func toggleGoal(_ goal: OnboardingGoal) {
         if let index = goals.firstIndex(of: goal) {
@@ -274,15 +264,6 @@ public final class OnboardingModel {
 
     public var occupationAnswer: OnboardingOccupation? { OnboardingOccupation(rawValue: occupation) }
 
-    public var questionPageAnswered: Bool {
-        switch questionPage {
-        case .unfinished: return unfinished != nil
-        case .screenTime: return estimateAnswered
-        case .age: return age != nil
-        case .occupation: return !occupation.isEmpty
-        }
-    }
-
     public func nextQuestion() {
         guard state.phase == .plan(.questions) else { return }
         if let following = QuestionPage(rawValue: questionPage.rawValue + 1) {
@@ -291,12 +272,6 @@ public final class OnboardingModel {
         } else {
             next()
         }
-    }
-
-    public func dontKnowEstimate() {
-        estimateUnknown = true
-        estimateAnswered = true
-        next()
     }
 
     public func answerChanged() {
@@ -410,7 +385,7 @@ public final class OnboardingModel {
 
     public var canSkip: Bool {
         guard case .plan(let step) = state.phase else { return false }
-        return replay || step != .screenTimePermission
+        return step != .howItWorks && (replay || step != .screenTimePermission)
     }
 
     public func skip() {

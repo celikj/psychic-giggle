@@ -144,10 +144,6 @@ public enum IntroOfferEligibility: String, Equatable {
         Dictionary(uniqueKeysWithValues: productIds.map { ($0, from(status: statuses[$0])) })
     }
 
-    public static func afterError(productIds: [String]) -> [String: IntroOfferEligibility] {
-        Dictionary(uniqueKeysWithValues: productIds.map { ($0, IntroOfferEligibility.unknown) })
-    }
-
     public static func productIdsToCheck(_ ids: [String?]) -> [String] {
         var seen = Set<String>()
         return ids.compactMap { $0 }.filter { !$0.isEmpty && seen.insert($0).inserted }
@@ -283,30 +279,6 @@ public enum PaywallActions {
         if open { return (false, nil) }
         if isPremium { return (false, Resolution(outcome: .converted)) }
         return (true, nil)
-    }
-
-    public struct Settled: Equatable {
-        public let outcome: Resolution.Outcome
-        public let via: Via?
-        public let purchaseInFlight: Bool
-        public let purchasePending: Bool
-
-        public init(outcome: Resolution.Outcome, via: Via?, purchaseInFlight: Bool, purchasePending: Bool) {
-            self.outcome = outcome
-            self.via = via
-            self.purchaseInFlight = purchaseInFlight
-            self.purchasePending = purchasePending
-        }
-    }
-
-    public static func settle(_ resolution: Resolution) -> Settled? {
-        guard resolution.outcome != .failed else { return nil }
-        return Settled(
-            outcome: resolution.outcome,
-            via: resolution.via,
-            purchaseInFlight: resolution.purchaseInFlight == true,
-            purchasePending: resolution.purchasePending == true
-        )
     }
 }
 

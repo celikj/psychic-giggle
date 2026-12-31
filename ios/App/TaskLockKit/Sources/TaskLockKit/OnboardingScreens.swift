@@ -188,9 +188,9 @@ public enum OnboardingText {
     }
 
     enum HowItWorks {
-        static func title(_ appName: String) -> String {
-            String(localized: "onboarding.how_it_works.title", defaultValue: "How \(appName) works")
-        }
+        static let title = String(localized: "onboarding.practice.title", defaultValue: "Try it once")
+        static let hint = String(localized: "onboarding.practice.hint", defaultValue: "Swipe the task right, or tap it.")
+        static let finished = String(localized: "onboarding.practice.finished", defaultValue: "That's how your apps open.")
         static let lockTitle = String(localized: "onboarding.how_it_works.lock_title", defaultValue: "A locking task keeps your apps closed")
         static let lockBody = String(localized: "onboarding.how_it_works.lock_body", defaultValue: "Check it off, and they open again. No timer to wait out.")
         static let strictTitle = String(localized: "onboarding.how_it_works.strict_title", defaultValue: "Strict Mode and an Emergency Pass")
@@ -198,7 +198,6 @@ public enum OnboardingText {
     }
 
     enum Demo {
-        static let task = String(localized: "onboarding.demo.task", defaultValue: "Finish the report")
         static let locked = String(localized: "onboarding.demo.locked", defaultValue: "Locked")
         static let open = String(localized: "onboarding.demo.open", defaultValue: "Open")
     }
@@ -1212,14 +1211,23 @@ private struct PaywallWait: View {
 private struct HowItWorksScreen: View {
     let model: OnboardingModel
 
+    private var task: String {
+        OnboardingText.FirstItem.idea(model.firstTaskIdeas.first { $0 != .puttingOff } ?? .read)
+    }
+
     var body: some View {
         HouseScreen(model: model) {
             VStack(alignment: .leading, spacing: 16) {
-                HouseTitle(title: OnboardingText.HowItWorks.title(model.appName), centered: false)
+                HouseTitle(title: OnboardingText.HowItWorks.title, detail: OnboardingText.HowItWorks.lockTitle, centered: false)
+                HouseCard(title: nil, text: OnboardingText.HowItWorks.lockBody) {
+                    LockPractice(
+                        task: task,
+                        hint: OnboardingText.HowItWorks.hint,
+                        finished: OnboardingText.HowItWorks.finished,
+                        locked: OnboardingText.Demo.locked,
+                        unlocked: OnboardingText.Demo.open
+                    )
                     .padding(.bottom, 8)
-                HouseCard(title: OnboardingText.HowItWorks.lockTitle, text: OnboardingText.HowItWorks.lockBody) {
-                    LockDemo()
-                        .padding(.bottom, 16)
                 }
                 HouseCard(title: OnboardingText.HowItWorks.strictTitle, text: OnboardingText.HowItWorks.strictBody) {
                     EmptyView()
@@ -1232,17 +1240,19 @@ private struct HowItWorksScreen: View {
 }
 
 private struct HouseCard<Top: View>: View {
-    let title: String
+    let title: String?
     let text: String
     @ViewBuilder let top: () -> Top
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             top()
-            Text(title)
-                .font(.headline)
-                .foregroundStyle(Palette.houseScreen)
-                .fixedSize(horizontal: false, vertical: true)
+            if let title {
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(Palette.houseScreen)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(text)
                 .font(.subheadline)
                 .foregroundStyle(Palette.houseScreen.opacity(0.72))
@@ -1251,71 +1261,6 @@ private struct HouseCard<Top: View>: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-    }
-}
-
-private struct LockDemo: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var checked = false
-    @State private var open = false
-
-    var body: some View {
-        ZStack {
-            Rectangle().fill(Palette.houseRaised)
-            HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        AppIcon.image(checked ? "checkmark.circle.fill" : "circle")
-                            .font(.body)
-                            .foregroundStyle(checked ? AnyShapeStyle(Palette.done) : AnyShapeStyle(Palette.houseScreen.opacity(0.5)))
-                            .contentTransition(.symbolEffect(.replace))
-                        Text(OnboardingText.Demo.task)
-                            .font(.subheadline.weight(.semibold))
-                            .strikethrough(checked)
-                            .foregroundStyle(Palette.houseScreen)
-                    }
-                    HStack(spacing: 8) {
-                        ForEach(0..<3, id: \.self) { _ in
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(Palette.houseScreen.opacity(open ? 0.6 : 0.16))
-                                .frame(width: 22, height: 22)
-                        }
-                        Text(open ? OnboardingText.Demo.open : OnboardingText.Demo.locked)
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(open ? Palette.done : Palette.houseScreen.opacity(0.6))
-                            .animation(nil, value: open)
-                    }
-                }
-                Spacer(minLength: 8)
-                HouseLock(size: 58, lit: open ? 1 : 0.55, open: open)
-            }
-            .padding(16)
-        }
-        .frame(height: 108)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: checked)
-        .animation(Motion.adjusted(Motion.press, reduceMotion: reduceMotion), value: open)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(OnboardingText.HowItWorks.lockTitle)
-        .task {
-            if reduceMotion {
-                checked = true
-                open = true
-                return
-            }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(1.6))
-                guard !Task.isCancelled else { return }
-                checked = true
-                try? await Task.sleep(for: .milliseconds(900))
-                guard !Task.isCancelled else { return }
-                open = true
-                try? await Task.sleep(for: .seconds(3.4))
-                guard !Task.isCancelled else { return }
-                checked = false
-                open = false
-            }
-        }
     }
 }
 
