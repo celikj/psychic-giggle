@@ -15,6 +15,7 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         super.intervalDidStart(for: activity)
         defer { Self.reloadWidgetsIfShown(activity) }
         migrateLegacyShieldIfNeeded()
+        if opensEverything(activity) { return }
 
         #if canImport(FamilyControls)
         let name = activity.rawValue
@@ -55,6 +56,7 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         super.intervalDidEnd(for: activity)
         defer { Self.reloadWidgetsIfShown(activity) }
         migrateLegacyShieldIfNeeded()
+        if opensEverything(activity) { return }
 
         guard let defaults = TaskLockShared.defaults else { return }
         let name = activity.rawValue
@@ -110,6 +112,15 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
         TaskLockShared.setShield(.tasks, on: on && !TaskLockShared.passRuns(), selection: mainSelection())
     }
     #endif
+
+    private func opensEverything(_ activity: DeviceActivityName) -> Bool {
+        let own = activity.rawValue == TaskLockShared.accessActivityName
+        guard TaskLockShared.accessEnded(at: Date().addingTimeInterval(own ? Self.endTolerance : 0)) else { return own }
+        #if canImport(FamilyControls)
+        TaskLockShared.openEverything()
+        #endif
+        return true
+    }
 
     private func migrateLegacyShieldIfNeeded() {
         #if canImport(FamilyControls)

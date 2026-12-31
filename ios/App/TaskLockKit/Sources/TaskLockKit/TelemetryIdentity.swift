@@ -25,6 +25,7 @@ public enum TelemetryIdentity {
 public enum PostHogPersonProperties {
     public static let allowedValues: [String: [String]] = [
         "plan": ["free", "trial", "premium"],
+        "paywall_group": ["existing", "free", "hard", "unassigned"],
         "onboarding": ["completed", "skipped"],
         "first_item": ["typed", "suggestion", "none"],
         "try_now": ["started", "declined", "locked_by_item", "unavailable"],

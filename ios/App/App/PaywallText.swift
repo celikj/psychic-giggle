@@ -21,6 +21,16 @@ enum PaywallText {
         "paywall.lead.check": "Cancel anytime",
         "paywall.lead.trial.one": "Try it with every task for {count} day, free.",
         "paywall.lead.trial.other": "Try it with every task for {count} days, free.",
+        "paywall.required.setup": "Your setup is saved. Premium turns your locks on.",
+        "paywall.required.setup.trial.one": "Your setup is saved. Start {count} day free and your locks turn on.",
+        "paywall.required.setup.trial.other": "Your setup is saved. Start {count} days free and your locks turn on.",
+        "paywall.required.open": "Your tasks are saved and your apps are open. Premium turns the locks back on.",
+        "paywall.required.open.trial.one": "Your tasks are saved and your apps are open. Start {count} day free to turn the locks on.",
+        "paywall.required.open.trial.other": "Your tasks are saved and your apps are open. Start {count} days free to turn the locks on.",
+        "paywall.required.continue": "Continue for now",
+        "paywall.required.continue.detail": "The App Store hasn't confirmed anything yet. You can use the app for a day, then we'll ask again.",
+        "paywall.required.data": "My tasks and data",
+        "paywall.required.back": "Back",
         "paywall.lead.today": "Today: every task can lock",
         "paywall.lead.reminder.one": "{count} day before it ends",
         "paywall.lead.reminder.other": "{count} days before it ends",
@@ -120,6 +130,7 @@ enum PaywallText {
 }
 
 enum PaywallLinks {
+    static let manageSubscriptions = URL(string: "https://apps.apple.com/account/subscriptions")!
     static let privacyPolicy = URL(string: "https://celikj.github.io/tasklock-legal/privacy-policy.html")!
     static let termsOfUse = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
 }

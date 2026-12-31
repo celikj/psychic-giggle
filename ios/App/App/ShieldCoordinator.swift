@@ -450,7 +450,45 @@ final class ShieldCoordinator {
         premiumListener = PurchaseService.shared.listen { [weak self] in
             self?.refreshSnapshots()
             self?.syncUninstallLock()
+            self?.syncAccessEnd()
         }
+        syncAccessEnd()
+    }
+
+    private static var accessClosed: Bool { AccessGate.shared.closed }
+
+    func accessChanged() {
+        guard started else { return }
+        if Self.accessClosed {
+            Telemetry.shared.track((try? BlockerRules.cancelFocus(reason: .cancelled, in: .shared, now: Date())) ?? [])
+            cancelFocus()
+        }
+        refreshSnapshots()
+        syncSchedules()
+        syncShields()
+        syncUninstallLock()
+        syncAccessEnd()
+        armDeadline()
+    }
+
+    private func syncAccessEnd() {
+        let end = AccessRules.locksEnd(AccessGate.shared.record, premium: PurchaseService.shared.isPremium, cancelledEnd: PurchaseService.shared.cancelledEnd)
+        TaskLockShared.saveAccessEnd(end)
+        #if canImport(FamilyControls) && canImport(DeviceActivity)
+        let center = DeviceActivityCenter()
+        let name = DeviceActivityName(TaskLockShared.accessActivityName)
+        guard let end, end > Date(), Self.authorization() == .approved else {
+            if center.activities.contains(name) { center.stopMonitoring([name]) }
+            return
+        }
+        let calendar = Calendar.current
+        let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+        let start = calendar.dateComponents(parts, from: end)
+        if let set = center.schedule(for: name).flatMap({ calendar.date(from: $0.intervalStart) }), abs(set.timeIntervalSince(end)) < 2 { return }
+        let until = end.addingTimeInterval(Double(TaskLockShared.shortestWindowMinutes) * 120)
+        center.stopMonitoring([name])
+        try? center.startMonitoring(name, during: DeviceActivitySchedule(intervalStart: start, intervalEnd: calendar.dateComponents(parts, from: until), repeats: false))
+        #endif
     }
 
     private func changed(snapshots: Bool, schedules: Bool, shields: Bool, turns: Bool) {
@@ -468,6 +506,8 @@ final class ShieldCoordinator {
     }
 
     private func tick() {
+        AccessGate.shared.refresh()
+        AccessWall.presentIfDue()
         if UIApplication.shared.applicationState != .active { checkLockHealth(now: Date()) }
         let inputs = self.inputs(now: Date())
         let today = TasksFormat.localDay(inputs.now)
@@ -497,12 +537,13 @@ final class ShieldCoordinator {
 
     private func inputs(now: Date) -> Inputs {
         let store = PersistedStore.shared
+        let closed = Self.accessClosed
         return Inputs(
             now: now,
-            tasks: store.list(ToDo.self, for: .tasks)?.items ?? [],
-            dailies: store.list(Daily.self, for: .dailies)?.items ?? [],
+            tasks: closed ? [] : store.list(ToDo.self, for: .tasks)?.items ?? [],
+            dailies: closed ? [] : store.list(Daily.self, for: .dailies)?.items ?? [],
             focusSession: store.value(FocusSession.self, for: .focus),
-            scheduledBlocks: store.list(ScheduledBlock.self, for: .schedules)?.items ?? [],
+            scheduledBlocks: closed ? [] : store.list(ScheduledBlock.self, for: .schedules)?.items ?? [],
             strictEnabled: store.value(Bool.self, for: .strict) ?? false,
             emergencyPass: store.value(EmergencyPass.self, for: .emergencyPass),
             prefs: ShieldSnapshotBuilder.Prefs(
@@ -558,7 +599,7 @@ final class ShieldCoordinator {
     func syncSchedules() {
         let store = PersistedStore.shared
         let now = Date()
-        let enabled = store.value(Bool.self, for: .screenTimeEnabled) ?? false
+        let enabled = !Self.accessClosed && store.value(Bool.self, for: .screenTimeEnabled) ?? false
         let authorization = Self.authorization()
 
         let stored = store.list(ScheduledBlock.self, for: .schedules)?.items ?? []
@@ -603,7 +644,7 @@ final class ShieldCoordinator {
 
     private func checkLockHealth(now: Date) {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
-        guard Self.authorization() == .approved, !accessWasDenied, LockHealth.judges(at: now) else { return }
+        guard !Self.accessClosed, Self.authorization() == .approved, !accessWasDenied, LockHealth.judges(at: now) else { return }
         let before = now.addingTimeInterval(-LockHealth.grace)
         let store = PersistedStore.shared
         let session = store.value(FocusSession.self, for: .focus)
@@ -703,9 +744,9 @@ final class ShieldCoordinator {
             tasks: store.list(ToDo.self, for: .tasks)?.items ?? [],
             dailies: store.list(Daily.self, for: .dailies)?.items ?? [],
             scheduledBlocks: store.list(ScheduledBlock.self, for: .schedules)?.items ?? [],
-            focusSession: store.value(FocusSession.self, for: .focus),
+            focusSession: Self.accessClosed ? nil : store.value(FocusSession.self, for: .focus),
             emergencyPass: store.value(EmergencyPass.self, for: .emergencyPass),
-            enabled: store.value(Bool.self, for: .screenTimeEnabled) ?? false,
+            enabled: !Self.accessClosed && store.value(Bool.self, for: .screenTimeEnabled) ?? false,
             today: TasksFormat.localDay(now),
             now: now,
             calendarActive: Self.oneShotWindowActive(at: now)

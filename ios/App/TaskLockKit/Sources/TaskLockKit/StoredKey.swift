@@ -46,6 +46,8 @@ public enum StoredKey: String, CaseIterable, Hashable {
     case revenueAttributes = "tl_rc_attributes"
     case reviewPrompt = "tl_review_prompt"
 
+    case paywallGroup = "tl_paywall_group"
+
     case trialReminder = "tl_trial_reminder"
     case trialReminderLead = "tl_trial_reminder_lead"
 

@@ -91,7 +91,7 @@ final class FeedbackPresenter {
 
     var isQuiet: Bool {
         guard let shell = NativeRouter.shell, UIApplication.shared.applicationState == .active else { return false }
-        return !isCovered(shell) && !shell.view.holdsTextFocus && !isLocked && !ReviewPrompter.shared.askedRecently
+        return !AccessGate.shared.closed && !isCovered(shell) && !shell.view.holdsTextFocus && !isLocked && !ReviewPrompter.shared.askedRecently
     }
 
     private func isCovered(_ shell: UIViewController) -> Bool {

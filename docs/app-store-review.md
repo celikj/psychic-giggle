@@ -124,3 +124,32 @@ If App Review still rejects the requirement, the fallback is a "Continue without
 link on the first task's screen only (`OnboardingModel.accessRequired`); the
 Screen Time screen can stay required.
 
+## 4. Version 1.3: what to tell App Review
+
+From 1.3 some new users have no free plan ([paywall test](paywall-test.md)). The points a
+reviewer could raise, and the answer to each:
+
+- **2.1 and 2.3.1, everything reviewable and nothing hidden.** Review devices run in the
+  sandbox, where the reviewer may see either start. The notes describe both and the menu
+  that switches between them.
+- **2.3.2, paid parts named before download.** The description says that using the app may
+  need Premium, and that eligible new subscribers get a trial.
+- **3.1.2, nothing taken away and clear terms.** People from before 1.3 keep the free plan.
+  The wall shows the trial's length, the price after it, the renewal and the links to the
+  terms and the privacy policy, as the paywall already did, and it has Restore.
+- **4.10, no charge for a built-in capability such as Screen Time itself.** Premium sells
+  Steadlock's task-based locking, not the access. This is the point with the least certain
+  outcome. If it is raised, set `"off"` in RevenueCat, say that every feature can then be
+  reached without paying, and submit again: no new build is needed.
+- **5.1.1, no payment for consent.** The Screen Time question comes before the wall and
+  isn't rewarded.
+
+Add this to the notes of section 3 (they still apply):
+
+```
+New in 1.3: new users start with a free trial. After setup (first task, choice of apps, Screen Time access) the Premium screen offers a 7-day free trial of the yearly plan, a monthly plan, a one-time lifetime purchase and Restore Purchases. We are comparing this with a version of the start that includes a limited free plan, so a new user sees one of the two. Users of earlier versions keep the free plan.
+
+To see both in review: open Profile (the padlock at the top right) > About and hold the version line for two seconds, then choose "New user, needs Premium" or "New user, free plan". This menu exists only in sandbox and TestFlight builds. On the Premium screen, "My tasks and data" at the bottom shows the same version line. A sandbox purchase of any plan opens the app.
+
+If the App Store can't be reached or a purchase is waiting for approval, the Premium screen shows "Continue for now". When a trial or subscription ends, all blocked apps open and the user's tasks stay readable and exportable.
+```
