@@ -21,7 +21,7 @@ const swiftFiles = (folder) =>
   readdirSync(ROOT + folder, { recursive: true })
     .filter((name) => name.endsWith('.swift'))
     .map((name) => `${folder}/${name}`);
-const shipped = ['App', 'Shared', 'ShieldConfig', 'TaskMonitor', 'TaskLockWidget', 'ScreenTimeReport', 'TaskLockKit/Sources'].flatMap((folder) => swiftFiles(`ios/App/${folder}`));
+const shipped = ['App', 'Shared', 'ShieldConfig', 'ShieldActions', 'TaskMonitor', 'TaskLockWidget', 'ScreenTimeReport', 'TaskLockKit/Sources'].flatMap((folder) => swiftFiles(`ios/App/${folder}`));
 
 describe('what ad measurement may send', () => {
   it('is four events and no other', () => {

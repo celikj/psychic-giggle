@@ -95,6 +95,10 @@ final class AppNotificationDelegate: NSObject, UNUserNotificationCenterDelegate 
                 FeedbackPresenter.shared.notificationTapped()
             }
         }
+        if response.notification.request.identifier == TaskLockShared.shieldNoticeId,
+           response.actionIdentifier == UNNotificationDefaultActionIdentifier {
+            Task { @MainActor in ShellModel.shared.openToday() }
+        }
         completionHandler()
     }
 }

@@ -33,6 +33,10 @@ public enum SettingsText {
     public static let nextUp = String(localized: "next.up.brush.teeth", defaultValue: "Next up: 🦷 Brush teeth")
     public static let aNewLineEveryDay = String(localized: "a.new.line.every.day", defaultValue: "A new line every day")
     public static let closeApp = String(localized: "close.app", defaultValue: "Close app")
+    public static func openApp(_ appName: String) -> String {
+        String(localized: "block.screen.open", defaultValue: "Open \(appName)")
+    }
+    public static let openViaNotification = String(localized: "block.screen.notify", defaultValue: "Open via notification")
     public static let color = String(localized: "color", defaultValue: "Color")
     public static let premiumBadge = String(localized: "premium.2", defaultValue: "Premium")
     public static let blockScreenColor = String(localized: "block.screen.color", defaultValue: "Block screen color")

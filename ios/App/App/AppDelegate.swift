@@ -71,6 +71,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationDidBecomeActive(_ application: UIApplication) {
         FeedbackPresenter.shared.start()
         AdAttribution.shared.appBecameActive()
+        if TaskLockShared.takeOpenRequest() { ShellModel.shared.openToday() }
         Task { @MainActor in WeeklyReportPresenter.checkDay7() }
     }
 

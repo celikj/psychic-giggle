@@ -67,6 +67,18 @@
   "close.app": {
     "web": "close.app"
   },
+  "block.screen.open": {
+    "tr": "{appName}'u aç",
+    "de": "{appName} öffnen",
+    "es": "Abrir {appName}",
+    "fr": "Ouvrir {appName}"
+  },
+  "block.screen.notify": {
+    "tr": "Bildirimle aç",
+    "de": "Per Mitteilung öffnen",
+    "es": "Abrir con un aviso",
+    "fr": "Ouvrir par notification"
+  },
   "color": {
     "web": "color"
   },

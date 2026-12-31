@@ -28,6 +28,11 @@ public struct ShieldSettingsScreen: View {
         ShieldSettingsRules.themes.first { $0.id == model.shownTheme } ?? ShieldSettingsRules.themes[0]
     }
 
+    private var openButton: String? {
+        if #available(iOS 26.5, *) { return SettingsText.openApp(model.appName) }
+        return model.reminders.permission == .granted ? SettingsText.openViaNotification : nil
+    }
+
     private var preview: some View {
         let accent = ItemsTheme.color(hex: theme.accent)
         return VStack(spacing: 8) {
@@ -44,12 +49,20 @@ public struct ShieldSettingsScreen: View {
                 .italic()
                 .foregroundStyle(.white.opacity(0.6))
                 .multilineTextAlignment(.center)
-            Text(SettingsText.closeApp)
+            Text(openButton ?? SettingsText.closeApp)
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(ItemsTheme.color(hex: theme.buttonText))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 8).fill(accent))
+            if openButton != nil {
+                Text(SettingsText.closeApp)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(.white.opacity(0.12)))
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 20)

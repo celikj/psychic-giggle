@@ -33,8 +33,9 @@ Steadlock is a native SwiftUI app (iOS 17+).
   (`ios/App/TaskLockKit`), which also holds every persisted-state model and
   the pure logic (lock state, streaks, shields, reminders, telemetry).
 - **Screen Time**: Apple's Family Controls / DeviceActivity / ManagedSettings
-  frameworks, plus three app extensions — a custom Shield UI
-  (`ShieldConfig`), a DeviceActivity monitor that re-applies blocks even if
+  frameworks, plus five app extensions — a custom Shield UI
+  (`ShieldConfig`), what its buttons do (`ShieldActions`), the screen time
+  report (`ScreenTimeReport`), a DeviceActivity monitor that re-applies blocks even if
   the app is never opened (`TaskMonitor`), and a WidgetKit home screen widget
   (`TaskLockWidget`) — sharing state through an App Group.
 - **Persisted state**: `UserDefaults` keys prefixed `tl_` (the historical
