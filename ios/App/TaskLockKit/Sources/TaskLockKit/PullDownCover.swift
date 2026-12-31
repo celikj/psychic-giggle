@@ -11,6 +11,7 @@ public final class PullDownHost: UIHostingController<AnyView>, PullDownCover, UI
         self.onPulledDown = onPulledDown
         super.init(rootView: AnyView(screen))
         asPullDownSheet()
+        presentationController?.delegate = self
     }
 
     @available(*, unavailable)
@@ -18,8 +19,8 @@ public final class PullDownHost: UIHostingController<AnyView>, PullDownCover, UI
         return nil
     }
 
-    public override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
+    public override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
         presentationController?.delegate = self
     }
 

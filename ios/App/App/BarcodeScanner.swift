@@ -106,6 +106,7 @@ private final class ScannerCover: UIViewController, PullDownCover, DataScannerVi
         screen = UIHostingController(rootView: BarcodeScannerScreen(model: model))
         super.init(nibName: nil, bundle: nil)
         asPullDownSheet()
+        presentationController?.delegate = self
         overrideUserInterfaceStyle = .dark
         camera.delegate = self
         if !DataScannerViewController.isAvailable {
@@ -143,17 +144,13 @@ private final class ScannerCover: UIViewController, PullDownCover, DataScannerVi
         child.didMove(toParent: self)
     }
 
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        presentationController?.delegate = self
-    }
-
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
         model.close()
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        presentationController?.delegate = self
         onScreen = true
         start()
     }
