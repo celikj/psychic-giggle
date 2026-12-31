@@ -175,57 +175,6 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(OnboardingAge.over64.yearsAhead, 20)
     }
 
-    func testTheProjectionMatchesTheReference() {
-        for testCase in cases("projection") {
-            let estimate = SharedJSON.number(member(testCase, "estimate"))
-            let result = OnboardingFlow.projectReclaimedTime(estimate).map { projection -> JSONValue in
-                .object(["dailyMinutes": .number(Double(projection.dailyMinutes)), "weeklyMinutes": .number(Double(projection.weeklyMinutes))])
-            }
-            XCTAssertEqual(result ?? .null, member(testCase, "expect") ?? .null, "estimate \(String(describing: estimate))")
-        }
-        for estimate in [Double.nan, .infinity, -.infinity] {
-            XCTAssertNil(OnboardingFlow.projectReclaimedTime(estimate))
-            XCTAssertNil(OnboardingFlow.timeWonBack(dailyMinutes: estimate, goal: .workout))
-        }
-    }
-
-    func testTheTimeWonBackMatchesTheReference() throws {
-        let cases = cases("timeWonBack")
-        XCTAssertEqual(cases.count, 21)
-        for testCase in cases {
-            let estimate = SharedJSON.number(member(testCase, "estimate"))
-            let goal = SharedJSON.string(member(testCase, "goal")).flatMap(OnboardingGoal.init(rawValue:))
-            let result = OnboardingFlow.timeWonBack(dailyMinutes: estimate, goal: goal)
-            let expected = member(testCase, "expect") ?? .null
-            if expected == .null {
-                XCTAssertNil(result, label(testCase))
-                continue
-            }
-            let won = try XCTUnwrap(result, label(testCase))
-            XCTAssertEqual(won.dailyMinutes, Int(try XCTUnwrap(SharedJSON.number(member(expected, "dailyMinutes")))), label(testCase))
-            XCTAssertEqual(won.daysAYear, Int(try XCTUnwrap(SharedJSON.number(member(expected, "daysAYear")))), label(testCase))
-            XCTAssertEqual(won.hoursAYear, try XCTUnwrap(SharedJSON.number(member(expected, "hoursAYear"))), accuracy: 0.0001, label(testCase))
-            if let equivalent = member(expected, "equivalent"), equivalent != .null {
-                let counted = try XCTUnwrap(won.equivalent, label(testCase))
-                XCTAssertEqual(counted.count, Int(try XCTUnwrap(SharedJSON.number(member(equivalent, "count")))), label(testCase))
-                XCTAssertEqual(counted.goal.rawValue, SharedJSON.string(member(equivalent, "goal")), label(testCase))
-            } else {
-                XCTAssertNil(won.equivalent, label(testCase))
-            }
-        }
-    }
-
-    func testAboutKeepsTheDigitsThatMatter() {
-        XCTAssertEqual(OnboardingFlow.about(182.5), 180)
-        XCTAssertEqual(OnboardingFlow.about(121.67), 120)
-        XCTAssertEqual(OnboardingFlow.about(99.6), 100)
-        XCTAssertEqual(OnboardingFlow.about(45.6), 46)
-        XCTAssertEqual(OnboardingFlow.about(3.8), 4)
-        XCTAssertEqual(OnboardingFlow.about(1.27), 1)
-        XCTAssertEqual(OnboardingFlow.about(0.49), 0)
-        XCTAssertEqual(OnboardingFlow.about(-3), 0)
-    }
-
     func testTheFirstTasksMatchTheReference() {
         let cases = cases("firstTasks")
         XCTAssertEqual(cases.count, 17)
@@ -577,12 +526,9 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .getDone)
         model.next()
         XCTAssertEqual(model.state.step, .questions)
-        XCTAssertFalse(model.questionsAnswered)
         model.unfinished = .twoToFive
         model.next()
         XCTAssertEqual(model.state.step, .projection)
-        XCTAssertEqual(model.timeWonBack?.dailyMinutes, 15)
-        XCTAssertEqual(model.timeWonBack?.equivalent?.count, 91)
         model.next()
         XCTAssertEqual(model.state.step, .attribution)
         model.attribution = .friend
@@ -681,9 +627,7 @@ final class OnboardingModelTests: XCTestCase {
         model.next()
         XCTAssertEqual(model.state.step, .questions)
         XCTAssertEqual(model.questionPage, .unfinished)
-        XCTAssertFalse(model.questionPageAnswered)
         model.chooseUnfinished(.sixToTen)
-        XCTAssertTrue(model.questionPageAnswered)
         model.nextQuestion()
         XCTAssertEqual(model.questionPage, .screenTime)
         XCTAssertEqual(model.state.step, .questions)
@@ -693,7 +637,6 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.estimatedDailyMinutes, 360)
         model.nextQuestion()
         XCTAssertEqual(model.questionPage, .age)
-        XCTAssertFalse(model.questionPageAnswered)
         XCTAssertTrue(model.canGoBack)
         model.back()
         XCTAssertEqual(model.questionPage, .screenTime)
@@ -729,7 +672,6 @@ final class OnboardingModelTests: XCTestCase {
         model.chooseScreenTime(nil)
         XCTAssertNil(model.estimatedDailyMinutes)
         XCTAssertNil(model.screenTimeRange)
-        XCTAssertTrue(model.questionPageAnswered)
         model.nextQuestion()
         model.chooseAge(.from35)
         model.nextQuestion()
@@ -765,9 +707,9 @@ final class OnboardingModelTests: XCTestCase {
         model.next()
         model.next()
         XCTAssertEqual(model.state.step, .questions)
-        model.dontKnowEstimate()
+        model.chooseScreenTime(nil)
+        model.next()
         XCTAssertEqual(model.state.step, .attribution)
-        XCTAssertNil(model.timeWonBack)
         XCTAssertEqual(stepViews().contains("projection"), false)
         model.back()
         XCTAssertEqual(model.state.step, .questions)

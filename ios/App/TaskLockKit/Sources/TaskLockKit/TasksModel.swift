@@ -199,8 +199,6 @@ public final class TasksModel {
         public let openLocking: [ToDo]
         public let openOther: [ToDo]
         public let completed: [ToDo]
-
-        public var isEmpty: Bool { openLocking.isEmpty && openOther.isEmpty && completed.isEmpty }
     }
 
     public private(set) var tasks: [ToDo] = []
@@ -361,13 +359,6 @@ public final class TasksModel {
     public var lockingLeft: Int { lock.lockingLeft }
 
     public var dayTasks: [ToDo] { tasks.filter { $0.date == selectedDate } }
-    public var completedCount: Int { dayTasks.filter(\.completed).count }
-
-    public var percentDone: Int {
-        let total = dayTasks.count
-        guard total > 0 else { return 0 }
-        return Int((Double(completedCount) / Double(total) * 100).rounded())
-    }
 
     public var groups: Groups {
         let ordered = TaskRules.orderForList(dayTasks)
@@ -384,8 +375,6 @@ public final class TasksModel {
         case .openOther: return groups.openOther
         }
     }
-
-    public var showsEmptyState: Bool { groups.isEmpty && editor == nil && !showsOverdue }
 
     public func isEditing(_ task: ToDo) -> Bool { editor?.editingId == task.id }
 

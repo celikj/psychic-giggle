@@ -80,36 +80,12 @@ public enum ItemsFormat {
         return date.formatted(Date.FormatStyle(locale: locale, calendar: calendar, timeZone: calendar.timeZone).hour(.defaultDigits(amPM: .abbreviated)).minute(.twoDigits))
     }
 
-    public static func last7Days(today: String) -> [String] {
-        (0...6).reversed().compactMap { TasksFormat.day(today, offsetBy: -$0) }
-    }
-
     public static func weekday(of day: String) -> Int? {
         ItemRules.dayNumber(day).map(ItemRules.weekday)
     }
 
     public static func orderDailiesForList(_ dailies: [Daily]) -> [Daily] {
         dailies.filter(\.isLocking) + dailies.filter { !$0.isLocking }
-    }
-
-    public static func longestStreak(_ completedDates: [String]) -> Int {
-        let sorted = completedDates.sorted()
-        var longest = 0, current = 0
-        for (i, day) in sorted.enumerated() {
-            if i == 0 {
-                current = 1
-            } else if let a = ItemRules.dayNumber(sorted[i - 1]), let b = ItemRules.dayNumber(day), b - a == 1 {
-                current += 1
-            } else {
-                current = 1
-            }
-            longest = max(longest, current)
-        }
-        return longest
-    }
-
-    public static func percent(_ done: Int, of total: Int) -> Int {
-        total == 0 ? 0 : Int((Double(done) / Double(total) * 100).rounded())
     }
 
     public static func canAddLockingDaily(_ dailies: [Daily], isPremium: Bool) -> Bool {

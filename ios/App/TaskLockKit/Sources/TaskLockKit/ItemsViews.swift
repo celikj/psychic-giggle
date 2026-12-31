@@ -246,27 +246,6 @@ struct ItemsTemplateRow: View {
     }
 }
 
-struct ItemsAddButton: View {
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Label {
-                Text(title).font(.body.weight(.semibold))
-            } icon: {
-                AppIcon.image("plus.circle.fill").font(.title3)
-            }
-            .foregroundStyle(ItemsTheme.accent)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 10)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.top, 4)
-    }
-}
-
 struct ItemsUndoToast: View {
     let message: String
     let undo: String

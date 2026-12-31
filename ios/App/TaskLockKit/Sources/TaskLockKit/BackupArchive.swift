@@ -19,10 +19,6 @@ public enum BackupArchive {
         }
 
         public var isEmpty: Bool { tasks.isEmpty && habits.isEmpty && dailies.isEmpty }
-
-        public func fileName(appName: String) -> String {
-            BackupArchive.fileName(exportedAt: exportedAt ?? "", appName: appName)
-        }
     }
 
     public static func parse(_ text: String) -> Backup? {

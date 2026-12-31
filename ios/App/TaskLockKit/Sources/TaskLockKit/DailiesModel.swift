@@ -162,25 +162,7 @@ public final class DailiesModel {
     public func isDue(_ daily: Daily) -> Bool { daily.targetDays.contains(weekday) }
     public func isDone(_ daily: Daily) -> Bool { (daily.completedDates ?? []).contains(today) }
 
-    public var dueToday: [Daily] { ItemsFormat.orderDailiesForList(dailies.filter(isDue)) }
-    public var otherDays: [Daily] { dailies.filter { !isDue($0) } }
-    public var doneCount: Int { dailies.filter { isDue($0) && isDone($0) }.count }
-    public var percentDone: Int { ItemsFormat.percent(doneCount, of: dueToday.count) }
-    public var showsEmptyState: Bool { dailies.isEmpty && editor == nil }
-    public var last7Days: [String] { ItemsFormat.last7Days(today: today) }
-
     public func streak(_ daily: Daily) -> Int { ItemRules.dailyStreak(daily, today: today) }
-
-    public enum DayMark: Equatable {
-        case done, frozen, scheduled, off
-    }
-
-    public func mark(_ daily: Daily, on day: String) -> DayMark {
-        if (daily.completedDates ?? []).contains(day) { return .done }
-        if (daily.frozenDates ?? []).contains(day) { return .frozen }
-        guard let weekday = ItemsFormat.weekday(of: day) else { return .off }
-        return daily.targetDays.contains(weekday) ? .scheduled : .off
-    }
 
     public func isEditing(_ daily: Daily) -> Bool { editor?.editingId == daily.id }
 
