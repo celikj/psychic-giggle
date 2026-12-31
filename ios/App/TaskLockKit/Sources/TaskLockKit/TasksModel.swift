@@ -221,6 +221,7 @@ public final class TasksModel {
     public private(set) var celebrating = false
     public var tomorrowTitle = ""
     public private(set) var plannedTomorrow: String?
+    private var plannedTomorrowId: String?
     private var tomorrowHiddenOn: String?
 
     private let store: PersistedStore
@@ -324,6 +325,7 @@ public final class TasksModel {
             let previous = today
             today = nowToday
             plannedTomorrow = nil
+            plannedTomorrowId = nil
             tomorrowTitle = ""
             if selectedDate == previous { selectedDate = nowToday }
         }
@@ -623,8 +625,8 @@ public final class TasksModel {
         return !TaskRules.lockState(tasks: tasks, dailies: dailies, today: tomorrow, weekday: (weekday + 1) % 7, nowMinutes: 0).hasLockingToday
     }
 
-    public var tomorrowSuggestion: String? {
-        tasks.last { $0.date == today && $0.isLocking && $0.completed && !TaskRules.cleanTitle($0.title).isEmpty }?.title
+    public var tomorrowSuggestions: [String] {
+        TomorrowIdeas.titles(tasks: tasks, today: today, spare: TomorrowIdeas.spare)
     }
 
     public var canPlanTomorrow: Bool { !TaskRules.cleanTitle(tomorrowTitle).isEmpty }
@@ -636,10 +638,27 @@ public final class TasksModel {
     public func planTomorrow(_ title: String) {
         let title = TaskRules.cleanTitle(title)
         guard asksForTomorrow, !title.isEmpty, let tomorrow else { return }
-        guard apply(.add(id: newId(), title: title, isLocking: true, date: tomorrow, source: "tomorrow", userSet: true)) != nil else { return }
+        let id = newId()
+        guard apply(.add(id: id, title: title, isLocking: true, date: tomorrow, source: "tomorrow", userSet: true)) != nil else { return }
         haptics?.success()
         tomorrowTitle = ""
         plannedTomorrow = title
+        plannedTomorrowId = id
+    }
+
+    private var plannedTomorrowTask: ToDo? {
+        guard let plannedTomorrowId else { return nil }
+        return tasks.first { $0.id == plannedTomorrowId && $0.date == tomorrow && !$0.completed }
+    }
+
+    public var canUndoTomorrow: Bool {
+        plannedTomorrowTask.map { !deleteIsStrictBlocked($0) } ?? false
+    }
+
+    public func undoTomorrow() {
+        guard canUndoTomorrow, let task = plannedTomorrowTask, apply(.delete(id: task.id)) != nil else { return }
+        plannedTomorrow = nil
+        plannedTomorrowId = nil
     }
 
     public func hideTomorrow() {
