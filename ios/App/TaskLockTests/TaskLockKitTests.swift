@@ -2497,6 +2497,34 @@ final class TallStepLayoutTests: XCTestCase {
 }
 
 @MainActor
+final class PullDownCoverTests: XCTestCase {
+    func testAPullTellsTheScreenOnce() throws {
+        var pulls = 0
+        let host = PullDownHost(Color.red) { pulls += 1 }
+        XCTAssertEqual(host.modalPresentationStyle, .pageSheet)
+        XCTAssertEqual(host.sheetPresentationController?.prefersGrabberVisible, true)
+        XCTAssertFalse(host.isPulledDown)
+        let sheet = try XCTUnwrap(host.presentationController)
+        host.presentationControllerDidDismiss(sheet)
+        host.presentationControllerDidDismiss(sheet)
+        XCTAssertTrue(host.isPulledDown)
+        XCTAssertEqual(pulls, 1)
+    }
+
+    func testWhatFollowsAClosedScreenRunsOnce() {
+        var runs = 0
+        let gone = OnceGone { runs += 1 }
+        gone()
+        gone()
+        XCTAssertEqual(runs, 1)
+    }
+
+    func testNothingShownIsNotACover() {
+        XCTAssertFalse(UIViewController().isUnderPullDownCover)
+    }
+}
+
+@MainActor
 final class ShellLayoutTests: XCTestCase {
     private let suite = "ShellLayoutTests"
     private var defaults: UserDefaults!

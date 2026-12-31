@@ -93,8 +93,20 @@ enum PaywallPresenter {
     private static func show(_ request: PaywallModel.Request, from presenter: UIViewController, over report: UIViewController?, onShown: @escaping @MainActor (Bool) -> Void, onGone: @escaping () -> Void, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
         let service = PurchaseService.shared
         let model = PaywallModel(request: request, store: service, reminders: service.reminders, stoppedThisWeek: stoppedThisWeek())
-        let host = UIHostingController(rootView: PaywallScreen(model: model))
-        host.modalPresentationStyle = .fullScreen
+        let gone = OnceGone {
+            NativeBarcodeScanner.presentKept()
+            onGone()
+        }
+        let host: UIViewController
+        if model.pullsDown {
+            host = PullDownHost(PaywallScreen(model: model)) { [weak model] in
+                model?.pulledDown()
+                gone()
+            }
+        } else {
+            host = UIHostingController(rootView: PaywallScreen(model: model))
+            host.modalPresentationStyle = .fullScreen
+        }
         host.overrideUserInterfaceStyle = .dark
         model.onOpenURL = { [weak host] url in
             host?.present(SFSafariViewController(url: url), animated: true)
@@ -111,13 +123,13 @@ enum PaywallPresenter {
         }
         model.onClose = { [weak host] resolution in
             settle(resolution)
-            guard let host else { return }
+            guard let host, (host as? PullDownHost)?.isPulledDown != true else { return }
             if host.presentedViewController != nil {
                 host.dismiss(animated: true) {
-                    host.dismiss(animated: true, completion: onGone)
+                    host.dismiss(animated: true) { MainActor.assumeIsolated { gone() } }
                 }
             } else {
-                host.dismiss(animated: true, completion: onGone)
+                host.dismiss(animated: true) { MainActor.assumeIsolated { gone() } }
             }
         }
         listener = service.listen { [weak model] in model?.premiumArrived() }
@@ -217,8 +229,14 @@ enum WeeklyReportPresenter {
         let service = PurchaseService.shared
         let report = input ?? reportInput(store: .shared, service: service)
         let model = WeeklyReportModel(entry: entry, input: report, isPremium: isPremium, appName: AppBrand.displayName, resolve: PaywallText.message)
-        let host = UIHostingController(rootView: WeeklyReportView(model: model))
-        host.modalPresentationStyle = .fullScreen
+        let gone = OnceGone {
+            NativeBarcodeScanner.presentKept()
+            DismissReasonPresenter.shared.presentPendingIfDue()
+        }
+        let host = PullDownHost(WeeklyReportView(model: model)) { [weak model] in
+            model?.close()
+            gone()
+        }
         var settled = false
         let settle: @MainActor (Bool) -> Void = { appeared in
             guard !settled else { return }
@@ -231,9 +249,8 @@ enum WeeklyReportPresenter {
         model.onClose = { [weak host] in
             if let host { NativeRouter.didDismiss(host) }
             settle(true)
-            host?.dismiss(animated: true) {
-                DismissReasonPresenter.shared.presentPendingIfDue()
-            }
+            guard let host, !host.isPulledDown else { return }
+            host.dismiss(animated: true) { MainActor.assumeIsolated { gone() } }
         }
         model.onPaywall = { [weak host] request, done in
             guard let host else { return done(false) }

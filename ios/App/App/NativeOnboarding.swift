@@ -196,27 +196,34 @@ enum NativeOnboardingPresenter {
 
     static var isPresented: Bool { current != nil }
 
-    static func present(mode: OnboardingMode, from presenter: UIViewController, completion: @escaping (Bool) -> Void = { _ in }) {
+    static func present(mode: OnboardingMode, from presenter: UIViewController, onGone: @escaping @MainActor () -> Void = {}, completion: @escaping (Bool) -> Void = { _ in }) {
         guard current == nil else { return completion(true) }
         let services = AppOnboardingServices()
         let model = OnboardingModel(mode: mode, services: services)
-        let host = UIHostingController(rootView: OnboardingScreen(model: model))
-        host.modalPresentationStyle = .fullScreen
-        host.isModalInPresentation = true
+        let host: UIViewController
+        if mode == .replay {
+            host = PullDownHost(OnboardingScreen(model: model)) { [weak services] in services?.close() }
+        } else {
+            host = UIHostingController(rootView: OnboardingScreen(model: model))
+            host.modalPresentationStyle = .fullScreen
+            host.isModalInPresentation = true
+        }
         host.overrideUserInterfaceStyle = .dark
         services.presenter = host
+        var left = false
         services.onClose = { [weak host] then in
+            guard !left else { return }
+            left = true
             current = nil
             ReviewPrompter.shared.setOnboardingOpen(false)
-            guard let host else {
+            onGone()
+            let next = {
                 then()
-                DismissReasonPresenter.shared.presentPendingIfDue()
-                return
-            }
-            host.dismiss(animated: true) {
-                then()
+                NativeBarcodeScanner.presentKept()
                 DismissReasonPresenter.shared.presentPendingIfDue()
             }
+            guard let host, (host as? PullDownHost)?.isPulledDown != true else { return next() }
+            host.dismiss(animated: true, completion: next)
         }
         current = host
         var top = presenter

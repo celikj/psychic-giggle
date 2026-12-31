@@ -52,7 +52,7 @@ enum TasksEnvironment {
             isPremium: { PurchaseService.shared.isPremium }
         )
         let firstUnlock = makeFirstUnlockWatch(shell: shell, paywall: paywall, throttle: throttle)
-        let settings = makeSettingsModel(shell: shell, paywall: paywall, throttle: throttle)
+        let settings = makeSettingsModel(shell: shell, paywall: paywall, throttle: throttle, introGone: { [weak tasks] in tasks?.refreshSetupStatus() })
         var streakIntroRef: StreakIntroModel?
         let engagement = makeEngagementModel(introShowing: { streakIntroRef?.presented != nil || shell.profileShown })
         settings.engagement = engagement
@@ -104,7 +104,7 @@ enum TasksEnvironment {
         }
     }
 
-    private static func makeSettingsModel(shell: ShellModel, paywall: ShellPaywall, throttle: TasksPaywallThrottle) -> SettingsModel {
+    private static func makeSettingsModel(shell: ShellModel, paywall: ShellPaywall, throttle: TasksPaywallThrottle, introGone: @escaping @MainActor () -> Void) -> SettingsModel {
         SettingsModel(
             reminders: ShellReminders.scheduler,
             appName: AppBrand.displayName,
@@ -117,7 +117,7 @@ enum TasksEnvironment {
             onShowPaywall: { openPaywall(.settings, paywall: paywall, throttle: throttle) },
             onShowIntro: {
                 guard let shell = NativeRouter.shell else { return }
-                NativeOnboardingPresenter.present(mode: .replay, from: shell)
+                NativeOnboardingPresenter.present(mode: .replay, from: shell, onGone: introGone)
             },
             onOpenWeeklyReport: { WeeklyReportPresenter.presentFromSettings(from: NativeRouter.shell) { _ in } },
             onReset: {

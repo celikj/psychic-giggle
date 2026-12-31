@@ -156,6 +156,8 @@ public final class PaywallModel {
         !busy && confirmation == nil && selected != nil
     }
 
+    public var pullsDown: Bool { request.source != "onboarding" }
+
     public var isLimit: Bool { request.source == "locking" || request.source == "daily" }
 
     public var reminderPermission: TrialReminder.Permission { reminders.permission }
@@ -324,6 +326,10 @@ public final class PaywallModel {
     public func done() {
         guard confirmation != nil else { return }
         resolve(PaywallActions.Resolution(outcome: .converted))
+    }
+
+    public func pulledDown() {
+        if confirmation == nil { close() } else { done() }
     }
 
     public func premiumArrived() {
