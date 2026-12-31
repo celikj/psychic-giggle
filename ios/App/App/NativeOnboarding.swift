@@ -202,7 +202,7 @@ enum NativeOnboardingPresenter {
         let model = OnboardingModel(mode: mode, services: services)
         let host: UIViewController
         if mode == .replay {
-            host = PullDownHost(OnboardingScreen(model: model)) { [weak services] in services?.close() }
+            host = PullDownHost(OnboardingScreen(model: model)) { [weak model] in model?.leaveReplay() }
         } else {
             host = UIHostingController(rootView: OnboardingScreen(model: model))
             host.modalPresentationStyle = .fullScreen

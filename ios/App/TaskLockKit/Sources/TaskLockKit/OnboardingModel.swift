@@ -383,6 +383,8 @@ public final class OnboardingModel {
         return OnboardingFlow.advance(state, .back) != state
     }
 
+    public var canLeave: Bool { replay || canSkip }
+
     public var canSkip: Bool {
         guard case .plan(let step) = state.phase else { return false }
         return step != .howItWorks && (replay || step != .screenTimePermission)

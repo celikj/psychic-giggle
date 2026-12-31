@@ -2519,8 +2519,18 @@ final class PullDownCoverTests: XCTestCase {
         XCTAssertEqual(runs, 1)
     }
 
-    func testNothingShownIsNotACover() {
-        XCTAssertFalse(UIViewController().isUnderPullDownCover)
+    func testAShownCoverListensForThePullAndIsFoundUnderneath() async throws {
+        let root = UIViewController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        window.rootViewController = root
+        window.isHidden = false
+        defer { window.isHidden = true }
+        XCTAssertFalse(root.isUnderPullDownCover)
+        let host = PullDownHost(Color.red) {}
+        root.present(host, animated: false)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertTrue(host.presentationController?.delegate === host)
+        XCTAssertTrue(root.isUnderPullDownCover)
     }
 }
 

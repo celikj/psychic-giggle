@@ -2818,6 +2818,15 @@ final class BarcodeScannerModelTests: XCTestCase {
         XCTAssertEqual(answers, ["400638133393"])
     }
 
+    func testATypedCodeHoldsThePullUntilItIsGone() {
+        let model = model(.register)
+        var held: [Bool] = []
+        model.onTyped = { held.append($0) }
+        model.setTypedCode("40")
+        model.setTypedCode("")
+        XCTAssertEqual(held, [true, false])
+    }
+
     func testCloseIsTheAnswerNilOnce() {
         let model = model(.register)
         model.close()

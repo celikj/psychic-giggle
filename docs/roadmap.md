@@ -652,7 +652,7 @@ the plan and its pure logic first, the build second.
 | P3-56 | The first run lets the user check a task off by hand before Screen Time access is asked for (asked by Ali, 2026-12-31, with Open UI as the reference): how locking works moves in front of the access step, its looping demo becomes a task to swipe or tap, and the apps open | P3-55 | no | done | #230 |
 | P3-57 | The first check-off on Today: until anything was ever checked off, the first locking row says how and shows the swipe; the check's ring fills with the finger on every row (asked by Ali, 2026-12-31, with Open UI as the reference) | P3-55 | no | done | #231 |
 | P3-58 | Tomorrow's lock in one swipe: the card on Today offers up to three to-dos, from what was finished last, to swipe right or tap; Peek closes up for the night and Undo takes it back (asked by Ali, 2026-12-31, with Open UI as the reference) | P3-55 | no | done | #232 |
-| P3-62 | Every menu closes with a swipe (asked by Ali, 2026-12-31): the paywall, the weekly report, the barcode scanner and the replayed intro were full screen with a cross or no way out; they are sheets now and a pull down does what the cross does | P3-55 | no | in review | |
+| P3-62 | The screens that ignored a swipe close with one (asked by Ali, 2026-12-31): the paywall, the weekly report, the barcode scanner and the replayed intro were full screen with a cross or no way out; they are sheets now and a pull down does what the cross does. The first run, the waiting rooms and the streak introduction stay | P3-55 | no | in review | #237 |
 
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into
