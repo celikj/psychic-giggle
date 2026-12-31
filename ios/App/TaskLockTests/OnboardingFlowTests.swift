@@ -950,10 +950,10 @@ final class OnboardingModelTests: XCTestCase {
         let request = Task { await model.requestAccess() }
         try await Task.sleep(for: .milliseconds(20))
         model.back()
-        XCTAssertEqual(model.state.step, .attribution)
+        XCTAssertEqual(model.state.step, .howItWorks)
         services.answerAccess(at: 0, ScreenTimeAuthResult(outcome: .granted))
         await request.value
-        XCTAssertEqual(model.state.step, .attribution)
+        XCTAssertEqual(model.state.step, .howItWorks)
         XCTAssertEqual(model.authorization, .approved)
     }
 

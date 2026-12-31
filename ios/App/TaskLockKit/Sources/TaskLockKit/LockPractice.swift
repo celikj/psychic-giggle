@@ -106,7 +106,7 @@ public struct LockPractice: View {
             Circle().strokeBorder(Palette.houseScreen.opacity(0.5), lineWidth: 1.5)
             Circle()
                 .trim(from: 0, to: ring)
-                .stroke(Palette.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .stroke(Palette.done, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .padding(1.5)
                 .opacity(ring > 0 ? 1 : 0)
