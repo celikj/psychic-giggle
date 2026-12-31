@@ -18,6 +18,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     private func start(_ application: UIApplication) {
         _ = PersistedStore.shared
+        _ = AccessGate.shared
         applyAppearance()
         appearanceObservation = PersistedStore.shared.observe { [weak self] change in
             guard change.key == StoredKey.appearance.rawKey else { return }
@@ -35,6 +36,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             apiKey: Self.infoPlistString("PostHogKey") ?? Self.postHogCommittedKey,
             host: Self.infoPlistString("PostHogHost") ?? PostHogClient.defaultHost
         )
+        AccessWall.start()
         telemetry.processLaunched(inForeground: application.applicationState != .background)
         CrashReports.shared.start()
         Task { @MainActor in
@@ -68,6 +70,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 
     func applicationDidBecomeActive(_ application: UIApplication) {
         FeedbackPresenter.shared.start()
+        guard StorageGate.shared.check() else { return }
+        AccessGate.shared.appBecameActive()
+        AccessWall.presentIfDue()
         Task { @MainActor in WeeklyReportPresenter.checkDay7() }
     }
 

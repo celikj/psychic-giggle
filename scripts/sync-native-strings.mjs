@@ -31,6 +31,7 @@ const SOURCES = [
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/PreRatingSheet.swift', translations: 'scripts/native-strings/breaks.json' },
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/FeedbackPromptSheet.swift', translations: 'scripts/native-strings/feedback-prompt.json' },
   { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/StreakIntroScreen.swift', translations: 'scripts/native-strings/streak-intro.json' },
+  { swift: 'ios/App/TaskLockKit/Sources/TaskLockKit/SavedDataScreen.swift', translations: 'scripts/native-strings/saved-data.json' },
   { swift: 'ios/App/App/AppShortcuts.swift', translations: 'scripts/native-strings/intents.json' },
 ];
 const TEMPLATES = ['scripts/native-strings/weekly-report.json'];

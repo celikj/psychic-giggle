@@ -12,6 +12,8 @@ final class PurchaseService: PaywallStore {
     private(set) var answered = false
     var premiumIfAnswered: Bool? { isPremium ? true : (infoKnown ? false : nil) }
     private var infoKnown = false
+    private(set) var infoConfirmed = false
+    private(set) var cancelledEnd: Date?
     private(set) var isPremium = false
     private(set) var tier = "free"
     private(set) var plan = "free"
@@ -125,11 +127,15 @@ final class PurchaseService: PaywallStore {
         guard configured else { return }
         await fetchCustomerInfo()
         await reminders.refreshPermission()
+        if AccessGate.shared.group == nil || AccessGate.shared.group == .hard { await fetchOfferings() }
     }
 
     private func fetchCustomerInfo() async {
         do {
-            apply(try await Purchases.shared.customerInfo())
+            let fresh = AccessGate.shared.needsFreshInfo
+            let info = try await Purchases.shared.customerInfo(fetchPolicy: fresh ? .fetchCurrent : .cachedOrFetched)
+            if fresh { infoConfirmed = true }
+            apply(info)
         } catch {
             logger.error("Could not read RevenueCat customer info: \(error.localizedDescription, privacy: .public)")
         }
@@ -152,8 +158,10 @@ final class PurchaseService: PaywallStore {
             purchasedProducts: info.allPurchasedProductIdentifiers
         )
         billingIssue = BillingIssueRules.state(info.entitlements.all[PurchaseRules.entitlementId].map(PurchaseService.billingEntitlement(from:)), now: Date())
+        cancelledEnd = entitlement.flatMap { $0.unsubscribeDetectedAt != nil && $0.billingIssueDetectedAt == nil ? $0.expirationDate : nil }
         Telemetry.shared.setPlan(TelemetryPlan(rawValue: plan) ?? .unknown)
         identify()
+        AccessGate.shared.refresh()
         notify()
         Task { @MainActor [reminders, subscription] in await reminders.reconcile(subscription: subscription) }
     }
@@ -278,7 +286,16 @@ final class PurchaseService: PaywallStore {
         }
     }
 
+    private static func paywallSetting(_ offering: Offering) -> String? {
+        offering.metadata[AccessRules.metadataKey] as? String
+    }
+
     private func take(_ offerings: Offerings) -> Bool {
+        defer {
+            if let current = offerings.current {
+                AccessGate.shared.offeringsArrived(current: Self.paywallSetting(current), all: offerings.all.values.map(Self.paywallSetting))
+            }
+        }
         let current = offerings.current?.availablePackages ?? []
         let lifetime = offerings.offering(identifier: PaywallActions.lifetimeOfferingId)?.availablePackages ?? []
         let available = PaywallActions.withLifetime(current, lifetime) { $0.storeProduct.productIdentifier }
@@ -356,6 +373,7 @@ final class PurchaseService: PaywallStore {
         defer { actionInFlight = false }
         do {
             let result = try await Purchases.shared.purchase(package: package)
+            infoConfirmed = true
             apply(result.customerInfo)
             if result.userCancelled {
                 Telemetry.shared.track(.purchaseCancelled, ["package": .string(type)])
@@ -406,6 +424,7 @@ final class PurchaseService: PaywallStore {
         defer { actionInFlight = false }
         do {
             let info = try await Purchases.shared.restorePurchases()
+            infoConfirmed = true
             apply(info)
             let result = PurchaseRules.restoreResult(after: PurchaseService.activeEntitlement(info))
             Telemetry.shared.track(.restoreCompleted, ["premium": .bool(result.outcome == .restored)])

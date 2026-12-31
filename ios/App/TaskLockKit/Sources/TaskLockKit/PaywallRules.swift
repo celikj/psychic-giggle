@@ -261,6 +261,7 @@ public enum PaywallActions {
     public enum Via: String, Equatable {
         case close
         case withoutLocking = "without_locking"
+        case continueForNow = "continue"
     }
 
     public struct Resolution: Equatable {

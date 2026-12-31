@@ -61,6 +61,15 @@ public enum PaywallStructure {
         return counted("paywall.lead.trial", trialDays)
     }
 
+    public static let requiredSource = "required"
+    public static let afterSetup = "setup"
+    public static let onOpen = "open"
+
+    public static func requiredBody(trigger: String, trialDays: Int?) -> PaywallMessage {
+        let key = trigger == afterSetup ? "paywall.required.setup" : "paywall.required.open"
+        return trialDays.map { counted(key + ".trial", $0) } ?? PaywallMessage(key)
+    }
+
     public static func headline(_ ordered: [PaywallPackage]) -> PaywallPackage? {
         ordered.first
     }

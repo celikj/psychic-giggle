@@ -40,6 +40,7 @@ public final class SettingsModel {
     public private(set) var notificationPrefs = NotificationPreferences.allOn
     public var engagement: EngagementModel?
     public var uninstallLock: UninstallLockModel?
+    @ObservationIgnored public var accessGate: AccessGate?
     public private(set) var today = ""
 
     public let reminders: ReminderScheduler

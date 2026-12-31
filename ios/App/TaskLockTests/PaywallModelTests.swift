@@ -101,14 +101,14 @@ final class PaywallModelTests: XCTestCase {
         }
     }
 
-    private func makeModel(source: String = "settings", trigger: String = "user", withoutLocking: String? = nil, itemType: String? = nil) -> PaywallModel {
+    private func makeModel(source: String = "settings", trigger: String = "user", withoutLocking: String? = nil, itemType: String? = nil, required: Bool = false, patience: TimeInterval = 10) -> PaywallModel {
         let fake = self.fake!
         let reminders = self.reminders!
         let telemetry = self.telemetry!
         let clock = self.clock!
         let model = PaywallModel(
-            request: PaywallModel.Request(source: source, trigger: trigger, itemType: itemType, throttled: 2, withoutLockingLabel: withoutLocking),
-            store: fake, reminders: reminders, telemetry: telemetry, views: views, now: { clock.now }
+            request: PaywallModel.Request(source: source, trigger: trigger, itemType: itemType, throttled: 2, withoutLockingLabel: withoutLocking, required: required),
+            store: fake, reminders: reminders, telemetry: telemetry, views: views, patience: patience, now: { clock.now }
         )
         model.onClose = { [weak self] resolution in
             self?.resolutions.append(resolution)
@@ -117,6 +117,89 @@ final class PaywallModelTests: XCTestCase {
     }
 
     private var events: [String] { sink.events.map(\.event) }
+
+    private func requiredModel(patience: TimeInterval = 10) -> PaywallModel {
+        makeModel(source: PaywallStructure.requiredSource, trigger: PaywallStructure.afterSetup, required: true, patience: patience)
+    }
+
+    func testARequiredPaywallCannotBeClosed() {
+        let model = requiredModel()
+        model.appear()
+        XCTAssertFalse(model.mayContinue)
+        model.close()
+        model.continueForNow()
+        XCTAssertTrue(resolutions.isEmpty)
+        XCTAssertFalse(events.contains("paywall_dismissed"))
+    }
+
+    func testAnOrdinaryPaywallNeverOffersToContinue() {
+        fake.packages = []
+        fake.offeringsFailed = true
+        XCTAssertFalse(makeModel().mayContinue)
+    }
+
+    func testPlansThatDoNotLoadLetARequiredPaywallGo() {
+        fake.packages = []
+        fake.offeringsFailed = true
+        let model = requiredModel()
+        XCTAssertTrue(model.mayContinue)
+        model.continueForNow()
+        XCTAssertEqual(resolutions.map(\.outcome), [.dismissed])
+        XCTAssertEqual(resolutions.first?.via, .continueForNow)
+        XCTAssertEqual(sink.events.last?.event, "paywall_dismissed")
+        XCTAssertEqual(sink.events.last?.props["via"], "continue")
+    }
+
+    func testSlowPlansLetARequiredPaywallGo() async {
+        fake.packages = []
+        fake.offeringsLoading = true
+        let model = requiredModel(patience: 0.01)
+        model.appear()
+        XCTAssertFalse(model.mayContinue)
+        for _ in 0..<100 where !model.mayContinue { try? await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertTrue(model.mayContinue)
+    }
+
+    func testAPendingOrFailedPurchaseLetsARequiredPaywallGo() async {
+        for outcome in [PurchaseRules.PurchaseOutcome.pending, .failed] {
+            fake.purchaseResults = [PurchaseRules.PurchaseResult(outcome: outcome, code: "x", message: PaywallMessage("the.app.store.ran.into.a.problem"))]
+            let model = requiredModel()
+            model.appear()
+            XCTAssertFalse(model.mayContinue)
+            await model.purchase()
+            XCTAssertTrue(model.mayContinue)
+        }
+    }
+
+    func testARequiredPaywallGoesBackOneStep() {
+        let model = requiredModel()
+        model.appear()
+        XCTAssertEqual(model.step, .lead)
+        model.showPages()
+        XCTAssertEqual(model.step, .pages)
+        model.stepBack()
+        XCTAssertEqual(model.step, .lead)
+        let ordinary = makeModel()
+        ordinary.showPages()
+        ordinary.stepBack()
+        XCTAssertEqual(ordinary.step, .pages)
+    }
+
+    func testARequiredPaywallLeavesWhenItIsNoLongerNeeded() {
+        let model = requiredModel()
+        model.noLongerRequired()
+        XCTAssertEqual(resolutions.map(\.outcome), [.dismissed])
+        XCTAssertNil(resolutions.first?.via)
+        makeModel().noLongerRequired()
+        XCTAssertEqual(resolutions.count, 1)
+    }
+
+    func testARequiredPaywallSaysWhatHappensAndNamesTheTrialOnlyWhenThereIsOne() {
+        XCTAssertEqual(PaywallStructure.requiredBody(trigger: PaywallStructure.afterSetup, trialDays: nil).key, "paywall.required.setup")
+        XCTAssertEqual(PaywallStructure.requiredBody(trigger: PaywallStructure.onOpen, trialDays: nil).key, "paywall.required.open")
+        XCTAssertTrue(PaywallStructure.requiredBody(trigger: PaywallStructure.afterSetup, trialDays: 7).key.hasPrefix("paywall.required.setup.trial"))
+        XCTAssertTrue(PaywallStructure.requiredBody(trigger: PaywallStructure.onOpen, trialDays: 7).key.hasPrefix("paywall.required.open.trial"))
+    }
 
     func testLoadingUnavailableAndReady() {
         fake.packages = []
@@ -358,6 +441,7 @@ final class PaywallModelTests: XCTestCase {
             "install_week": .string(TelemetryBuckets.isoWeek(TelemetryBuckets.localDay(clock.now)) ?? ""),
             "days_since_install": "0",
             "plan": "unknown",
+            "paywall_group": "undecided",
             "build": "42",
             "ios_major": "26",
             "distribution": "appstore",

@@ -157,6 +157,24 @@ extension TaskLockShared {
 }
 
 extension TaskLockShared {
+    static let accessEndKey = "tasklock.accessEndsAt"
+    static let accessActivityName = "tasklock.access"
+
+    static func saveAccessEnd(_ end: Date?, store: UserDefaults? = defaults) {
+        if let end {
+            store?.set(end.timeIntervalSince1970, forKey: accessEndKey)
+        } else {
+            store?.removeObject(forKey: accessEndKey)
+        }
+    }
+
+    static func accessEnded(at date: Date = Date(), store: UserDefaults? = defaults) -> Bool {
+        let end = store?.double(forKey: accessEndKey) ?? 0
+        return end > 0 && date.timeIntervalSince1970 >= end
+    }
+}
+
+extension TaskLockShared {
     static let passEndKey = "tasklock.passEndsAt"
     static let longestPass: TimeInterval = 60 * 60
     static let shortestWindowMinutes = 15

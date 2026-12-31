@@ -7,6 +7,7 @@ struct PaywallScreen: View {
     @State private var seen: Set<PaywallStructure.Page> = []
     @State private var sheetShown = false
     @State private var reminderAskShown = false
+    @State private var dataShown = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -31,7 +32,9 @@ struct PaywallScreen: View {
                 }
             }
             .padColumn()
-            if model.confirmation == nil { closeButton }
+            if model.confirmation == nil {
+                if model.request.required { backButton } else { closeButton }
+            }
         }
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.step)
         .animation(Motion.adjusted(.easeInOut(duration: Motion.easeSeconds), reduceMotion: reduceMotion), value: model.confirmation != nil)
@@ -44,9 +47,19 @@ struct PaywallScreen: View {
                 .presentationBackground(Palette.house)
                 .environment(\.colorScheme, .dark)
         }
+        .sheet(isPresented: $dataShown) {
+            SavedDataScreen(appName: AppBrand.displayName, version: AppVersion.current, gate: AccessGate.shared) {
+                UIApplication.shared.open(PaywallLinks.manageSubscriptions)
+            }
+            .environment(\.colorScheme, .dark)
+        }
         .onChange(of: sheetShown) { _, shown in model.otherPlansShown(shown) }
         .onChange(of: model.step) { _, step in if step != .pages { sheetShown = false } }
-        .onChange(of: model.confirmation != nil) { _, confirmed in if confirmed { sheetShown = false } }
+        .onChange(of: model.confirmation != nil) { _, confirmed in
+            guard confirmed else { return }
+            sheetShown = false
+            dataShown = false
+        }
         .onChange(of: page) { _, page in
             Haptic.selection()
             seen.insert(page)
@@ -76,6 +89,64 @@ struct PaywallScreen: View {
         .padding(.top, 4)
     }
 
+    @ViewBuilder private var backButton: some View {
+        if model.step != .lead {
+            Button {
+                model.stepBack()
+            } label: {
+                AppIcon.image("chevron.left")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(Palette.houseScreen.opacity(0.8))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .buttonHaptic()
+            .accessibilityLabel(PaywallText.text("paywall.required.back"))
+            .disabled(model.busy)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 12)
+            .padding(.top, 4)
+        }
+    }
+
+    @ViewBuilder private var requiredActions: some View {
+        if model.request.required {
+            if model.mayContinue {
+                VStack(spacing: 2) {
+                    Button {
+                        model.continueForNow()
+                    } label: {
+                        Text(PaywallText.text("paywall.required.continue"))
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(Palette.houseScreen)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .buttonHaptic()
+                    Text(PaywallText.text("paywall.required.continue.detail"))
+                        .font(.footnote)
+                        .foregroundStyle(Palette.houseScreen.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            Button {
+                dataShown = true
+            } label: {
+                Text(PaywallText.text("paywall.required.data"))
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(Palette.houseScreen.opacity(0.7))
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .buttonHaptic()
+            .disabled(model.busy)
+        }
+    }
+
     private var leadBeats: [PaywallStructure.LeadBeat] {
         guard let package = model.headline else { return [] }
         let eligibility = model.eligibility(for: package)
@@ -88,6 +159,7 @@ struct PaywallScreen: View {
     }
 
     private var leadBody: PaywallMessage {
+        if model.request.required { return model.requiredBody }
         guard let package = model.headline, let days = PaywallStructure.trialDays(package.product, model.eligibility(for: package)) else {
             return PaywallStructure.leadBody(source: model.request.source)
         }
@@ -147,6 +219,11 @@ struct PaywallScreen: View {
             } else {
                 withoutLocking
             }
+            if model.request.required {
+                if model.notice != nil || model.running == .restore { finePrintOrNotice }
+                requiredActions
+                links
+            }
         }
     }
 
@@ -171,6 +248,7 @@ struct PaywallScreen: View {
             .buttonHaptic()
             .disabled(model.busy)
             withoutLocking
+            requiredActions
             links
             disclosure
         }
@@ -278,6 +356,7 @@ struct PaywallScreen: View {
             finePrintOrNotice
             links
             withoutLocking
+            requiredActions
             disclosure
         }
     }

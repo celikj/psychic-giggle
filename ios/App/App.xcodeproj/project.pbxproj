@@ -16,6 +16,7 @@
 		AA00000000000000000A0005 /* NativeRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0004 /* NativeRouter.swift */; };
 		AA00000000000000000A0007 /* RevenueAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0006 /* RevenueAttributes.swift */; };
 		AA00000000000000000A0009 /* ReviewPromptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A0008 /* ReviewPromptTests.swift */; };
+		AC00000000000000000000B1 /* AccessGateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC00000000000000000000B0 /* AccessGateTests.swift */; };
 		AA00000000000000000A000B /* ReviewPrompter.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA00000000000000000A000A /* ReviewPrompter.swift */; };
 		0B5E00000000000000000002 /* AppShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5E00000000000000000001 /* AppShortcuts.swift */; };
 		0B5E00000000000000000004 /* LockCountdownDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B5E00000000000000000003 /* LockCountdownDriver.swift */; };
@@ -90,6 +91,7 @@
 		5E57000000000000000000B2 /* BarcodeScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000B3 /* BarcodeScanner.swift */; };
 		5E57000000000000000000C2 /* BackupFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000C3 /* BackupFiles.swift */; };
 		5E57000000000000000000C4 /* FirstRunLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000C5 /* FirstRunLaunch.swift */; };
+		AC00000000000000000000A1 /* AccessWall.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC00000000000000000000A0 /* AccessWall.swift */; };
 		5E57000000000000000000AE /* ShellModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000AF /* ShellModel.swift */; };
 		5E57000000000000000000B0 /* ShieldCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000B1 /* ShieldCoordinator.swift */; };
 		5E57000000000000000000AA /* TaskWriterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E57000000000000000000AB /* TaskWriterTests.swift */; };
@@ -149,6 +151,7 @@
 		AA00000000000000000A0004 /* NativeRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeRouter.swift; sourceTree = "<group>"; };
 		AA00000000000000000A0006 /* RevenueAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RevenueAttributes.swift; sourceTree = "<group>"; };
 		AA00000000000000000A0008 /* ReviewPromptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPromptTests.swift; sourceTree = "<group>"; };
+		AC00000000000000000000B0 /* AccessGateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessGateTests.swift; sourceTree = "<group>"; };
 		AA00000000000000000A000A /* ReviewPrompter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewPrompter.swift; sourceTree = "<group>"; };
 		0B5E00000000000000000001 /* AppShortcuts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppShortcuts.swift; sourceTree = "<group>"; };
 		0B5E00000000000000000003 /* LockCountdownDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockCountdownDriver.swift; sourceTree = "<group>"; };
@@ -219,6 +222,7 @@
 		5E57000000000000000000B3 /* BarcodeScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarcodeScanner.swift; sourceTree = "<group>"; };
 		5E57000000000000000000C3 /* BackupFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackupFiles.swift; sourceTree = "<group>"; };
 		5E57000000000000000000C5 /* FirstRunLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FirstRunLaunch.swift; sourceTree = "<group>"; };
+		AC00000000000000000000A0 /* AccessWall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccessWall.swift; sourceTree = "<group>"; };
 		5E57000000000000000000AF /* ShellModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShellModel.swift; sourceTree = "<group>"; };
 		5E57000000000000000000B1 /* ShieldCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShieldCoordinator.swift; sourceTree = "<group>"; };
 		5E57000000000000000000AB /* TaskWriterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskWriterTests.swift; sourceTree = "<group>"; };
@@ -338,6 +342,7 @@
 				5E57000000000000000000B3 /* BarcodeScanner.swift */,
 				5E57000000000000000000C3 /* BackupFiles.swift */,
 				5E57000000000000000000C5 /* FirstRunLaunch.swift */,
+				AC00000000000000000000A0 /* AccessWall.swift */,
 				5E57000000000000000000AF /* ShellModel.swift */,
 				AA00000000000000000A0003 /* App.entitlements */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -432,6 +437,7 @@
 				5E5700000000000000000061 /* AptabaseClientTests.swift */,
 				5E5700000000000000000063 /* OnboardingFlowTests.swift */,
 				AA00000000000000000A0008 /* ReviewPromptTests.swift */,
+				AC00000000000000000000B0 /* AccessGateTests.swift */,
 				5E5700000000000000000069 /* ScreenTimeAuthClassifierTests.swift */,
 				5E5700000000000000000073 /* TrialReminderTests.swift */,
 				5E5700000000000000000075 /* PaywallRulesTests.swift */,
@@ -730,6 +736,7 @@
 				5E57000000000000000000B2 /* BarcodeScanner.swift in Sources */,
 				5E57000000000000000000C2 /* BackupFiles.swift in Sources */,
 				5E57000000000000000000C4 /* FirstRunLaunch.swift in Sources */,
+				AC00000000000000000000A1 /* AccessWall.swift in Sources */,
 				5E57000000000000000000AE /* ShellModel.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -798,6 +805,7 @@
 				5E5700000000000000000060 /* AptabaseClientTests.swift in Sources */,
 				5E5700000000000000000062 /* OnboardingFlowTests.swift in Sources */,
 				AA00000000000000000A0009 /* ReviewPromptTests.swift in Sources */,
+				AC00000000000000000000B1 /* AccessGateTests.swift in Sources */,
 				5E5700000000000000000068 /* ScreenTimeAuthClassifierTests.swift in Sources */,
 				5E5700000000000000000072 /* TrialReminderTests.swift in Sources */,
 				5E5700000000000000000074 /* PaywallRulesTests.swift in Sources */,
