@@ -83,7 +83,7 @@ final class FeedbackPresenter {
         await question.askOnce()
         while !Task.isCancelled, let prompt = question.waiting {
             watchTouches()
-            if isRightMoment { present(prompt, question: question) }
+            if isRightMoment(touches: touches, invited: invited) { present(prompt, question: question) }
             try? await Task.sleep(for: Self.momentInterval)
         }
         if !Task.isCancelled { forgetTouches() }
@@ -103,7 +103,7 @@ final class FeedbackPresenter {
             || isBusy()
     }
 
-    private var isRightMoment: Bool {
+    func isRightMoment(touches: TouchWatch?, invited: Bool) -> Bool {
         guard let shell = NativeRouter.shell, let touches, UIApplication.shared.applicationState == .active else { return false }
         return FeedbackMoment.isRight(FeedbackMoment.Signals(
             firstRunDone: FirstRunFlags.read(.onboarded, in: .shared) == true,
@@ -183,7 +183,7 @@ final class FeedbackPresenter {
     }
 }
 
-private final class TouchWatch: UIGestureRecognizer {
+final class TouchWatch: UIGestureRecognizer {
     private var fingers = 0
     private var lastTouch = ProcessInfo.processInfo.systemUptime
 

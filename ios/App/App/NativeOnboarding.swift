@@ -253,7 +253,9 @@ enum FirstRunFinish {
     }
 
     static func complete(_ result: FirstRunCompletion.Result) -> FirstRunCompletion.Next {
-        FirstRunCompletion.complete(result, status: liveStatus())
+        let next = FirstRunCompletion.complete(result, status: liveStatus())
+        if next != .alreadyDone { AdAttribution.shared.reached(.setupFinished) }
+        return next
     }
 
     static func follow(_ next: FirstRunCompletion.Next) {
