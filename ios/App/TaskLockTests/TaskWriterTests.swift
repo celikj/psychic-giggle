@@ -1456,7 +1456,49 @@ final class EngagementRulesTests: XCTestCase {
         XCTAssertEqual(page.first { $0.kind == .streak7 }?.earned, true)
         XCTAssertEqual(page.first { $0.kind == .streak14 }?.progress, 0)
         XCTAssertEqual(page.first { $0.kind == .tasks50 }?.progress, 12)
-        XCTAssertEqual(page.count, MilestoneKind.allCases.count)
+        XCTAssertEqual(page.map(\.kind), MilestoneKind.allCases.filter { $0 != .januaryHat }, "the hat shows only once it is earned")
+        let withHat = MilestoneRules.progress(broken, record: ["january_hat": "2027-01-02"])
+        XCTAssertEqual(withHat.last?.kind, .januaryHat)
+        XCTAssertEqual(withHat.last?.earnedOn, "2027-01-02")
+        XCTAssertEqual(withHat.last?.progress, 1)
+    }
+
+    func testTheHatIsEarnedByAnOpeningOrAKeptRoutineInJanuary() {
+        func earns(openedOn: String?, done: [String] = []) -> Bool {
+            let input = MilestoneRules.input(tasks: [], dailies: [daily("d", done: done)], habits: [], schedules: [], sleep: nil, calendar: nil, today: "2027-02-03", openedOn: openedOn)
+            return MilestoneRules.newlyEarned(input, record: [:]).contains(.januaryHat)
+        }
+        XCTAssertEqual(["2026-12-31", "2027-01-01", "2027-01-31", "2027-02-01"].map { earns(openedOn: $0) }, [false, true, true, false])
+        XCTAssertFalse(earns(openedOn: nil))
+        XCTAssertTrue(earns(openedOn: "2027-02-03", done: ["2027-01-31"]), "a routine that iCloud brings to another device brings the hat too")
+        XCTAssertFalse(earns(openedOn: "2027-02-03", done: ["2026-12-31", "2027-02-01"]))
+    }
+
+    func testTheHatFollowsTheMonthUntilThePersonChooses() {
+        let earned = ["january_hat": "2027-01-02"]
+        XCTAssertNil(HatRules.hat(record: [:], choice: .hat), "nothing to wear before it is earned")
+        XCTAssertEqual(HatRules.hat(record: earned, choice: nil), .january)
+        XCTAssertEqual(HatRules.hat(record: earned, choice: .hat), .always)
+        XCTAssertNil(HatRules.hat(record: earned, choice: .streak))
+        XCTAssertNil(HatRules.choice(wearsHat: true, on: "2027-01-10"))
+        XCTAssertEqual(HatRules.choice(wearsHat: false, on: "2027-01-10"), .streak)
+        XCTAssertEqual(HatRules.choice(wearsHat: true, on: "2027-02-10"), .hat)
+        XCTAssertNil(HatRules.choice(wearsHat: false, on: "2027-02-10"))
+    }
+
+    func testTheHatsMomentWaitsForAJanuaryDayAfterTheFirst() {
+        let earned = ["day_one": "2026-12-01", "january_hat": "2027-01-02"]
+        func waits(_ record: [String: String], celebrated: Bool = false, onboarded: Bool = true, today: String = "2027-01-02") -> Bool {
+            HatRules.momentWaits(record: record, settings: HatSettings(celebrated: celebrated), onboarded: onboarded, today: today)
+        }
+        XCTAssertTrue(waits(earned))
+        XCTAssertFalse(waits(["day_one": "2026-12-01"]))
+        XCTAssertFalse(waits(earned, celebrated: true))
+        XCTAssertFalse(waits(earned, onboarded: false))
+        XCTAssertFalse(waits(earned, today: "2027-02-01"))
+        let newcomer = ["day_one": "2027-01-02", "january_hat": "2027-01-02"]
+        XCTAssertFalse(waits(newcomer), "never on the day of the first run")
+        XCTAssertTrue(waits(newcomer, today: "2027-01-03"))
     }
 
     func testTheInputCountsTheBestStreakDoneTasksAndRoutineDaysButNotTheSleepBlock() {
@@ -1591,6 +1633,15 @@ final class EngagementRulesTests: XCTestCase {
     }
 }
 
+private final class HatClock: @unchecked Sendable {
+    var now: Date
+    var zone = TimeZone(identifier: "UTC")!
+
+    init(_ text: String) { now = ISO8601DateFormatter().date(from: text)! }
+
+    func set(_ text: String) { now = ISO8601DateFormatter().date(from: text)! }
+}
+
 @MainActor
 final class EngagementModelTests: XCTestCase {
     private let suite = "test.tasklock.engagement"
@@ -1642,6 +1693,86 @@ final class EngagementModelTests: XCTestCase {
         XCTAssertEqual(sink.events.last?.props["milestone"], .string("tasks_1"))
         engagement.dismissCelebration()
         XCTAssertEqual(engagement.celebration, [])
+    }
+
+    private func hatModel(_ clock: HatClock, quiet: @escaping @MainActor () -> Bool = { true }) -> EngagementModel {
+        EngagementModel(store: store, telemetry: telemetry, isQuiet: quiet, now: { clock.now }, timeZone: { clock.zone })
+    }
+
+    func testOpeningTheAppInJanuaryGivesTheHatForGood() throws {
+        try store.setText(#"{"day_one":"2026-12-01","streak_7":"2026-12-20"}"#, forKey: StoredKey.milestones.rawKey, origin: .native)
+        let clock = HatClock("2026-12-31T23:00:00Z")
+        let engagement = hatModel(clock)
+        engagement.foreground()
+        XCTAssertFalse(engagement.hasHat)
+        XCTAssertEqual(engagement.wear, .nothing)
+
+        clock.set("2027-01-01T00:00:30Z")
+        XCTAssertFalse(hatModel(clock).hasHat, "starting in the background is not opening the app")
+        engagement.foreground()
+        XCTAssertEqual(MilestoneRules.read(in: store), ["day_one": "2026-12-01", "streak_7": "2026-12-20", "january_hat": "2027-01-01"])
+        XCTAssertEqual(engagement.wear, .hat)
+        XCTAssertEqual(sink.events.last?.props["milestone"], .string("january_hat"))
+        XCTAssertEqual(engagement.celebration, [], "the hat has its own moment")
+
+        clock.set("2027-02-01T08:00:00Z")
+        engagement.foreground()
+        XCTAssertTrue(engagement.hasHat)
+        XCTAssertEqual(engagement.wear, .nothing)
+        engagement.setWearsHat(true)
+        XCTAssertEqual(engagement.wear, .hat)
+        XCTAssertEqual(hatModel(clock).wear, .hat, "the choice is stored")
+        engagement.setWearsHat(false)
+        XCTAssertEqual(engagement.wear, .nothing)
+        XCTAssertNil(HatSettings.read(in: store).choice, "back to following the month")
+
+        clock.set("2028-01-05T08:00:00Z")
+        engagement.foreground()
+        XCTAssertEqual(engagement.wear, .hat)
+        XCTAssertEqual(events.filter { $0 == "milestone_earned" }.count, 1)
+    }
+
+    func testTheHatGoesByThePersonsOwnTimeZone() {
+        let clock = HatClock("2026-12-31T21:30:00Z")
+        let engagement = hatModel(clock)
+        engagement.foreground()
+        XCTAssertFalse(engagement.hasHat)
+        clock.zone = TimeZone(identifier: "Europe/Istanbul")!
+        engagement.foreground()
+        XCTAssertEqual(MilestoneRules.read(in: store)["january_hat"], "2027-01-01")
+        clock.zone = TimeZone(identifier: "America/New_York")!
+        engagement.foreground()
+        XCTAssertTrue(engagement.hasHat, "flying back into December takes nothing away")
+        XCTAssertEqual(engagement.wear, .nothing)
+    }
+
+    func testTheHatsMomentIsShownOnceAndNeverOverSomething() throws {
+        try store.setText(#"{"day_one":"2026-12-01"}"#, forKey: StoredKey.milestones.rawKey, origin: .native)
+        try FirstRunFlags.set(.onboarded, in: store)
+        let clock = HatClock("2027-01-10T08:00:00Z")
+        var quiet = false
+        let engagement = hatModel(clock, quiet: { quiet })
+        engagement.foreground()
+        XCTAssertTrue(engagement.hatMomentWaits)
+        engagement.showHatMoment()
+        XCTAssertEqual(engagement.celebration, [], "a lock or a sheet is up")
+        quiet = true
+        engagement.showHatMoment()
+        XCTAssertEqual(engagement.celebration, [.januaryHat])
+        engagement.dismissCelebration()
+        engagement.showHatMoment()
+        XCTAssertEqual(engagement.celebration, [])
+        XCTAssertFalse(hatModel(clock).hatMomentWaits, "not after a relaunch either")
+        engagement.setWearsHat(false)
+        XCTAssertEqual(HatSettings.read(in: store), HatSettings(choice: .streak, celebrated: true))
+    }
+
+    func testTheHatsRecordKeepsWhatItDoesNotKnow() throws {
+        let read = try XCTUnwrap(StoredJSON.decode(HatSettings.self, #"{"choice":"scarf","celebrated":true,"colour":"green"}"#))
+        XCTAssertNil(read.choice)
+        XCTAssertTrue(read.celebrated)
+        XCTAssertEqual(read.unknownFields, ["colour": .string("green")])
+        XCTAssertEqual(StoredJSON.decode(HatSettings.self, "{}"), HatSettings())
     }
 
     func testACelebrationWaitsWhileSomethingCoversTheShell() throws {

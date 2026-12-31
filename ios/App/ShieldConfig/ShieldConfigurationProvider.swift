@@ -23,7 +23,11 @@ class ShieldConfigurationProvider: ShieldConfigurationDataSource {
         if let mood = LockMood.shown(for: reason) {
             icon = PeekPicture.image(
                 mood: mood,
-                wear: .of(streak: ShieldContent.streak(in: snapshot, now: now)),
+                wear: .worn(
+                    streak: ShieldContent.streak(in: snapshot, now: now),
+                    hat: snapshot?.hat.flatMap(PeekHat.init(rawValue:)),
+                    on: TaskLockShared.localDateString(now)
+                ),
                 colors: PeekColors(body: theme.accent),
                 height: 88
             )

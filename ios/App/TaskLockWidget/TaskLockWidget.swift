@@ -61,7 +61,7 @@ struct LockEntry: TimelineEntry {
     let date: Date
     let model: LockWidgetModel
     var appearance: WidgetAppearance = .system
-    var streak = 0
+    var wear = LockWear.nothing
 }
 
 struct LockWidgetModel {
@@ -234,11 +234,12 @@ struct LockStateProvider: TimelineProvider {
 
     private static func entry(at date: Date) -> LockEntry {
         let snapshot = TaskLockShared.loadShieldSnapshot()
+        let today = TaskLockShared.localDateString(date)
         return LockEntry(
             date: date,
             model: LockWidgetModel.make(state: TaskLockShared.loadWidgetState(), snapshot: snapshot, now: date),
             appearance: WidgetAppearance.load(),
-            streak: snapshot?.days?[TaskLockShared.localDateString(date)]?.streak ?? 0
+            wear: .worn(streak: snapshot?.days?[today]?.streak ?? 0, hat: snapshot?.hat.flatMap(PeekHat.init(rawValue:)), on: today)
         )
     }
 
@@ -348,7 +349,7 @@ struct TaskLockWidgetEntryView: View {
     @ViewBuilder
     private func lock(size: CGFloat, status: LockWidgetModel.Status) -> some View {
         if renderingMode == .fullColor {
-            PeekFigure(size: size, mood: entry.model.mood, wear: .of(streak: entry.streak), colors: PeekColors(body: palette.peek))
+            PeekFigure(size: size, mood: entry.model.mood, wear: entry.wear, colors: PeekColors(body: palette.peek))
                 .accessibilityHidden(true)
         } else {
             Image(systemName: status.icon)

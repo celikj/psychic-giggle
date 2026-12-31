@@ -224,7 +224,7 @@ public struct SettingsScreen: View {
             Form {
                 Group {
                     if let engagement = model.engagement {
-                        portrait(engagement.streakNow.streak)
+                        portrait(engagement)
                     }
                     billingBanner
                     subscription
@@ -279,11 +279,11 @@ public struct SettingsScreen: View {
         .tint(SettingsTheme.accent)
     }
 
-    private func portrait(_ streak: Int) -> some View {
+    private func portrait(_ engagement: EngagementModel) -> some View {
         Section {
             VStack(spacing: 8) {
-                HouseLock(size: 96, mood: .started, wear: .of(streak: streak), playful: true)
-                Text(EngagementText.currentStreak(streak))
+                HouseLock(size: 96, mood: .started, wear: engagement.wear, playful: true)
+                Text(EngagementText.currentStreak(engagement.streakNow.streak))
                     .font(.headline)
             }
             .frame(maxWidth: .infinity)
