@@ -99,3 +99,18 @@ public struct TodayLine: Identifiable, Equatable {
         }
     }
 }
+
+public enum FirstCheckTip {
+    public static let rounds = 3
+    public static let travel: CGFloat = 52
+
+    public static func itemId(_ list: TodayList, tasks: [ToDo], dailies: [Daily]) -> String? {
+        guard !tasks.contains(where: \.completed), !dailies.contains(where: { !($0.completedDates ?? []).isEmpty }) else { return nil }
+        return list.sections.first { $0.kind == .unlocks }?.items.first { !needsScan($0) }?.id
+    }
+
+    private static func needsScan(_ item: TodayItem) -> Bool {
+        guard case .daily(let daily) = item else { return false }
+        return daily.barcode?.isEmpty == false
+    }
+}

@@ -45,6 +45,10 @@ public enum RowSwipe: Equatable {
         return travel > 0 ? room + past : -room - past
     }
 
+    public static func progress(_ offset: CGFloat) -> CGFloat {
+        min(1, max(0, offset / threshold))
+    }
+
     public static func armed(_ offset: CGFloat, canCheck: Bool) -> RowSwipe? {
         if offset >= threshold { return canCheck ? .check : nil }
         return offset <= -threshold ? .delete : nil

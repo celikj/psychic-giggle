@@ -135,7 +135,8 @@ The rows above from #80, #96, #107, #127 and #152 that name the old screens (Try
 - [ ] **Strict Mode refusing:** with Strict Mode on and a locking item pending, deleting and unmarking are refused, and the dimmed control says why. (#91)
 - [ ] **Overdue to-dos:** one moves to today; "move all" moves the rest. (#91)
 - [ ] **Drag to reorder** within a row's own group; a locking row cannot be dropped among the plain ones. (#91)
-- [ ] **Swipe right** toggles done, **swipe left** deletes. (#91)
+- [ ] **Swipe right** toggles done, **swipe left** deletes. (#91) The open check's ring fills with the finger and closes where letting go checks it off. (P3-57)
+- [ ] **The first check-off (P3-57):** until anything was ever checked off, the first open locking row on today says "Swipe right when it's done." and slides a little to the right by itself, three times at most, never checking itself. Touching the row stops it; the first check-off, by swipe or by the circle, ends it for good; an open form hides it. A row that needs a scan never shows it. With Reduce Motion only the words show; VoiceOver's check button is unchanged.
 - [ ] **The free limit.** A locking to-do over the limit opens the paywall and offers "Add without locking"; when the throttle holds the paywall back, the inline note appears in its place; "See Premium" opens the paywall. (#91)
 - [ ] **Ordering:** open locking to-dos sit at the top of the open group, then the other open ones, then completed ones. (#82)
 - [ ] **Feel of the Tasks tab:** the tick and delete haptics, the undo banner's slide spring, and the editor opening and closing feel as intended. (#103)

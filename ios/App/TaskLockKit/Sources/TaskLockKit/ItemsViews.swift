@@ -305,6 +305,7 @@ struct ItemsCheck: View {
     let done: Bool
     var color: Color = ItemsTheme.accent
     var symbol: String? = nil
+    var progress: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -314,6 +315,12 @@ struct ItemsCheck: View {
                     AppIcon.image(symbol).font(.title3).foregroundStyle(Palette.textSecondary)
                 } else {
                     Circle().strokeBorder(Palette.textTertiary, lineWidth: 1.5)
+                    Circle()
+                        .trim(from: 0, to: progress)
+                        .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                        .padding(1.5)
+                        .opacity(progress > 0 ? 1 : 0)
                 }
             }
             .opacity(done ? 0 : 1)

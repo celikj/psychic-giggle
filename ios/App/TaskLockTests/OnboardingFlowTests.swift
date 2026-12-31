@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import XCTest
 import TaskLockKit
 
@@ -1312,6 +1313,21 @@ final class OnboardingModelTests: XCTestCase {
 }
 
 final class LockPracticeTests: XCTestCase {
+    @MainActor
+    func testItFitsASmallPhoneAtEveryTextSize() {
+        for size in [DynamicTypeSize.large, .xxxLarge, .accessibility5] {
+            for done in [false, true] {
+                let view = LockPractice(
+                    task: "Finish one task I've been putting off", hint: "Swipe the task right, or tap it.",
+                    finished: "That's how your apps open.", locked: "Locked", unlocked: "Open", done: done
+                ).environment(\.dynamicTypeSize, size)
+                let fit = UIHostingController(rootView: view).sizeThatFits(in: CGSize(width: 256, height: CGFloat.greatestFiniteMagnitude))
+                XCTAssertLessThanOrEqual(fit.width, 256.5, "\(size)")
+                XCTAssertGreaterThan(fit.height, 176 + 60, "\(size)")
+            }
+        }
+    }
+
     func testTheRingFollowsTheFingerAndStopsAtFull() {
         XCTAssertEqual(LockPracticeRules.ring(-40), 0)
         XCTAssertEqual(LockPracticeRules.ring(0), 0)
