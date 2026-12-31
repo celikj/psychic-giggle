@@ -192,6 +192,7 @@ final class AccessGateTests: XCTestCase {
             aptabaseKey: "A-0000000000", isDebug: false, appVersion: "1.3.0", postHogKey: "",
             context: TelemetryContext(build: "46", iosMajor: "26", distribution: .appStore)
         )))
+        telemetry.processLaunched(inForeground: true)
     }
 
     private func makeGate() -> AccessGate {
