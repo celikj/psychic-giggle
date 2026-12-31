@@ -183,7 +183,7 @@ and its "This Week" card is the weekly card on Progress.
 - [ ] **Progress:** the Screen time card, the block count, Milestones and the weekly card each open their page or the report, and the streak freezes count. Leaving the tab and coming back shows the same cards without loading them again. (#195, #197)
 - [ ] **Profile** opens from Peek at the top right of every tab, as a sheet, and closes by its X and by pulling it down. It holds the billing banner, the subscription, the preferences, Backup & Data (with iCloud Sync) and About, with the version line at the bottom. "Get Premium" beside Peek shows on the free plan only. (#195)
 - [ ] **A pull down closes what a cross closes (P3-62):** the paywall, the weekly report, the barcode scanner and "Replay the intro" are sheets with a grabber. A short pull springs back; a long one closes and does what the cross does: the paywall's reason question follows, the scanner answers nothing and the daily stays open. With the phone on its side too. A code being typed holds the scanner; its cross still closes it. The replayed intro has a cross where the first run has Skip, and with Strict Mode holding a lock its app list only adds. On an iPad a tap beside the sheet closes it as well. After buying, pulling the confirmation down is its Done.
-- [ ] **What a pull never closes (P3-62):** the first run and the paywall inside it, the routine builder, the waiting room, the room before ending a lock early, and the streak introduction.
+- [ ] **What a pull never closes (P3-62):** the first run and the paywall inside it, the paywall that new users without a plan cannot close, the routine builder, the waiting room, the room before ending a lock early, and the streak introduction.
 - [ ] **Pages go back with a swipe (P3-62):** every page of Blocks, Progress and Profile goes back from the left edge; on iOS 26 also from the middle of the page.
 - [ ] **A daily with a barcode tapped on the widget while the paywall or the weekly report is open:** the scanner opens once it is closed. (P3-62)
 
@@ -477,6 +477,19 @@ of section 4 as failed for the sandbox's timing. (#74, #107)
 - [ ] **Plan errors are plain in the App Store build:** offline, the paywall says so in the device's language, and any other failure shows only the "not available" line; a TestFlight or debug build still shows the store's own error under it.
 - [ ] **Only the lifetime plan loaded:** with the current offering empty (a test project), the lifetime plan can be bought at once and the paywall asks for the others once more when it opens.
 - [ ] **The RevenueCat key from the build's `Info.plist` actually configures** (purchases work); an empty key in a build leaves purchases off rather than failing. (#74, #90, #105)
+
+### New users who start with the trial (P3-59)
+
+How to pick a group in TestFlight: [`docs/paywall-test.md`](../paywall-test.md). Reset app data keeps the group and starts the first run again.
+
+- [ ] **A new user who needs Premium:** no paywall in the middle of the first run; at its end the Premium page comes with a back button on its inner pages and no X. The price, the trial's length, the renewal line, Other plans, Restore, Terms and Privacy are all there, no smaller than on the ordinary paywall. Starting the trial opens Today with the locks on.
+- [ ] **A new user with the free plan** and **someone from before 1.3:** everything as in 1.2: Premium offered once in the middle, closable, and the free limits after that.
+- [ ] **The trial ends** (a sandbox yearly trial, cancelled): with the app closed, blocked apps open at the end, the uninstall lock lets go and a running Strict Mode block ends. Opening the app shows the Premium page.
+- [ ] **My tasks and data:** to-dos, dailies and streaks can be read, a backup can be exported and "Manage Subscription" opens Apple's page. Subscribing again brings every lock, reminder and widget back.
+- [ ] **No connection at the end of the first run:** the app opens as with the free plan. Back online, the next opening shows the Premium page.
+- [ ] **A purchase that waits for approval, or a failed one:** "Continue for now" appears and gives a day; approval opens everything by itself.
+- [ ] **While the Premium page is up:** Siri's lock status says Premium is needed, the widget shows no locked items, no reminder arrives, no streak freeze is spent.
+- [ ] **An upgrade from 1.2** as a free user, in a trial, as a subscriber and with a lifetime purchase: nothing changes for any of them.
 
 ### The paywall in the reference's structure (P3-23)
 

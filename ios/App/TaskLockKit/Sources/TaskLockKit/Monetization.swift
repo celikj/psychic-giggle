@@ -21,6 +21,7 @@ public struct RevenueAttributesState: Codable, Equatable {
 
     public static let allowedValues: [String: [String]] = [
         "tl_onboarding": ["completed", "skipped"],
+        "tl_paywall_group": ["existing", "free", "hard", "unassigned"],
         "tl_first_item": ["typed", "suggestion", "none"],
         "tl_try_now": ["started", "declined", "locked_by_item", "unavailable"],
         "tl_first_shield": ["tasks", "schedule", "focus"],

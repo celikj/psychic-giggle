@@ -38,12 +38,22 @@ enum NativeRouter {
 
     static func didDismiss(_ host: UIViewController) {
         if current === host { current = nil }
+        AccessWall.presentSoon()
     }
 }
 
 @MainActor
 enum PaywallPresenter {
     private static var listener: PurchaseService.Listener?
+    private static weak var required: PaywallModel?
+
+    static func releaseRequired() {
+        if PurchaseService.shared.isPremium {
+            required?.premiumArrived()
+        } else {
+            required?.noLongerRequired()
+        }
+    }
 
     static func present(payload: Any?, from presenter: UIViewController?, onShown: @escaping @MainActor (Bool) -> Void = { _ in }, onGone: @escaping () -> Void = {}, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
         let service = PurchaseService.shared
@@ -93,6 +103,7 @@ enum PaywallPresenter {
     private static func show(_ request: PaywallModel.Request, from presenter: UIViewController, over report: UIViewController?, onShown: @escaping @MainActor (Bool) -> Void, onGone: @escaping () -> Void, completion: @escaping @MainActor (PaywallActions.Resolution) -> Void) {
         let service = PurchaseService.shared
         let model = PaywallModel(request: request, store: service, reminders: service.reminders, stoppedThisWeek: stoppedThisWeek())
+        if request.required { required = model }
         let gone = OnceGone {
             NativeBarcodeScanner.presentKept()
             onGone()
@@ -106,6 +117,7 @@ enum PaywallPresenter {
         } else {
             host = UIHostingController(rootView: PaywallScreen(model: model))
             host.modalPresentationStyle = .fullScreen
+            host.isModalInPresentation = request.required
         }
         host.overrideUserInterfaceStyle = .dark
         model.onOpenURL = { [weak host] url in
@@ -174,7 +186,7 @@ enum WeeklyReportPresenter {
         let outcome = WeeklyReportRules.day7WeeklyReport(
             WeeklyReportRules.Day7Input(
                 installDate: store.value(String.self, for: .installDate) ?? TelemetryUsage.unknownInstall,
-                isPremium: service.answered ? service.isPremium : nil,
+                isPremium: service.answered && (service.isPremium || !AccessGate.shared.isHard) ? service.isPremium : nil,
                 shown: Day7ReportShown.isShown(in: store),
                 onboardingVisible: NativeOnboardingPresenter.isPresented,
                 paywallOpen: NativeRouter.isPresented,

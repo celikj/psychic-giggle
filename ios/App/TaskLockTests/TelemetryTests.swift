@@ -68,6 +68,7 @@ final class TelemetryTests: XCTestCase {
             "install_week": .string(TelemetryBuckets.isoWeek(today) ?? ""),
             "days_since_install": "0",
             "plan": "unknown",
+            "paywall_group": "undecided",
             "build": "42",
             "ios_major": "26",
             "distribution": "appstore",

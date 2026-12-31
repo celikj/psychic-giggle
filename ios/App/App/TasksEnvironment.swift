@@ -26,6 +26,7 @@ enum TasksEnvironment {
     private static var headerPaywall: @MainActor () -> Void = {}
 
     static func makeModels(shell: ShellModel) -> ShellModels {
+        _ = AccessGate.shared
         let paywall = ShellPaywall()
         let throttle = paywallThrottle
         let haptics = Self.haptics
@@ -57,6 +58,7 @@ enum TasksEnvironment {
         var streakIntroRef: StreakIntroModel?
         let engagement = makeEngagementModel(introShowing: { streakIntroRef?.presented != nil || shell.profileShown })
         settings.engagement = engagement
+        settings.accessGate = AccessGate.shared
         let uninstallLock = UninstallLockModel(
             premium: { PurchaseService.shared.premiumIfAnswered },
             showPaywall: { [weak settings] in settings?.showPaywall() },
@@ -111,7 +113,7 @@ enum TasksEnvironment {
             appName: AppBrand.displayName,
             premiumName: PaywallText.premiumName,
             version: AppVersion.current,
-            links: SettingsLinks(privacyPolicy: PaywallLinks.privacyPolicy, termsOfUse: PaywallLinks.termsOfUse, manageSubscription: URL(string: "https://apps.apple.com/account/subscriptions")!, updatePayment: SettingsLinks.applePaymentMethod),
+            links: SettingsLinks(privacyPolicy: PaywallLinks.privacyPolicy, termsOfUse: PaywallLinks.termsOfUse, manageSubscription: PaywallLinks.manageSubscriptions, updatePayment: SettingsLinks.applePaymentMethod),
             isPremium: { PurchaseService.shared.isPremium },
             billingIssue: { PurchaseService.shared.billingIssue },
             premiumSource: { PurchaseService.shared.premiumSource },
@@ -143,7 +145,7 @@ enum TasksEnvironment {
                 return FirstUnlockWatch.Shields(task: false, other: false)
                 #endif
             },
-            isPremium: { PurchaseService.shared.isPremium },
+            isPremium: { PurchaseService.shared.isPremium || AccessGate.shared.isHard },
             onboardingVisible: { NativeOnboardingPresenter.isPresented || StarterPresenter.isPresented },
             isActive: { UIApplication.shared.applicationState == .active },
             offer: { opened in
@@ -389,7 +391,7 @@ final class ItemsDrivers {
     private func runFreezes() {
         let today = TasksFormat.localDay(Date())
         freezeDay = today
-        guard freezeCheck == nil, FreezeDriver.isDue(today: today, isPremium: PurchaseService.shared.isPremium) else { return }
+        guard freezeCheck == nil, !AccessGate.shared.closed, FreezeDriver.isDue(today: today, isPremium: PurchaseService.shared.isPremium) else { return }
         freezeCheck = Task { [weak self] in
             await CloudSync.shared.fetchLatest(within: Self.syncWaitSeconds)
             self?.freezeCheck = nil

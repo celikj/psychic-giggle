@@ -1,0 +1,14 @@
+{
+  "_comment": "The saved tasks and data behind the paywall a user can't pass without Premium (SavedDataScreen.swift): what is stored, a backup and the subscription. English is the source in the Swift file.",
+  "saved_data.title": { "tr": "Görevlerim ve verilerim", "de": "Meine Aufgaben und Daten", "es": "Mis tareas y datos", "fr": "Mes tâches et données" },
+  "saved_data.note": { "tr": "Eklediğiniz her şey kayıtlı duruyor. Premium başlayınca hepsi yeniden çalışır.", "de": "Alles, was du hinzugefügt hast, bleibt gespeichert. Mit Premium funktioniert alles wieder.", "es": "Todo lo que añadiste sigue guardado. Vuelve a funcionar cuando empieza Premium.", "fr": "Tout ce que tu as ajouté reste enregistré. Tout refonctionne dès que Premium commence." },
+  "saved_data.open": { "tr": "Yapılacaklar", "de": "Aufgaben", "es": "Tareas pendientes", "fr": "Tâches en attente" },
+  "saved_data.done": { "tr": "Bitti", "de": "Erledigt", "es": "Hechas", "fr": "Terminées" },
+  "saved_data.dailies": { "tr": "Günlük görevler", "de": "Tägliche Aufgaben", "es": "Tareas diarias", "fr": "Tâches quotidiennes" },
+  "saved_data.empty": { "tr": "Henüz kayıtlı bir şey yok.", "de": "Noch nichts gespeichert.", "es": "Aún no hay nada guardado.", "fr": "Rien d’enregistré pour l’instant." },
+  "saved_data.export": { "tr": "Yedeği dışa aktar", "de": "Backup exportieren", "es": "Exportar una copia", "fr": "Exporter une sauvegarde" },
+  "saved_data.manage": { "tr": "Aboneliği yönet", "de": "Abo verwalten", "es": "Gestionar suscripción", "fr": "Gérer l’abonnement" },
+  "saved_data.close": { "tr": "Kapat", "de": "Schließen", "es": "Cerrar", "fr": "Fermer" },
+  "saved_data.streak.one": { "tr": "1 günlük seri", "de": "1 Tag Serie", "es": "Racha de 1 día", "fr": "Série de 1 jour" },
+  "saved_data.streak.other": { "tr": "{count} günlük seri", "de": "{count} Tage Serie", "es": "Racha de {count} días", "fr": "Série de {count} jours" }
+}

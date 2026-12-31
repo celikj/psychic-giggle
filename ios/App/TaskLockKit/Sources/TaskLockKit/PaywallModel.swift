@@ -54,13 +54,15 @@ public final class PaywallModel {
         public let itemType: String?
         public let throttled: Int
         public let withoutLockingLabel: String?
+        public let required: Bool
 
-        public init(source: String, trigger: String, itemType: String? = nil, throttled: Int = 0, withoutLockingLabel: String? = nil) {
+        public init(source: String, trigger: String, itemType: String? = nil, throttled: Int = 0, withoutLockingLabel: String? = nil, required: Bool = false) {
             self.source = source
             self.trigger = trigger
             self.itemType = itemType
             self.throttled = throttled
             self.withoutLockingLabel = withoutLockingLabel
+            self.required = required
         }
 
         public init?(payload: Any?) {
@@ -73,7 +75,8 @@ public final class PaywallModel {
                 trigger: trigger,
                 itemType: payload["itemType"] as? String,
                 throttled: (payload["throttled"] as? NSNumber)?.intValue ?? 0,
-                withoutLockingLabel: label
+                withoutLockingLabel: label,
+                required: payload["required"] as? Bool ?? false
             )
         }
     }
@@ -86,6 +89,7 @@ public final class PaywallModel {
     private let telemetry: Telemetry
     private let views: PaywallSessionViews
     private let now: @Sendable () -> Date
+    private let patience: TimeInterval
     private let gate = PaywallActions.Gate()
 
     public private(set) var running: PaywallActions.Action?
@@ -94,6 +98,8 @@ public final class PaywallModel {
     public private(set) var step: Step = .lead
     public private(set) var notice: Notice?
     public private(set) var pendingPurchase = false
+    public private(set) var storeTrouble = false
+    private var plansAreSlow = false
     private var converted = false
     private var resolved = false
     private var viewed = false
@@ -112,6 +118,7 @@ public final class PaywallModel {
         telemetry: Telemetry = .shared,
         stoppedThisWeek: Int? = nil,
         views: PaywallSessionViews = .shared,
+        patience: TimeInterval = 10,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.request = request
@@ -120,6 +127,7 @@ public final class PaywallModel {
         self.telemetry = telemetry
         self.stoppedThisWeek = stoppedThisWeek
         self.views = views
+        self.patience = patience
         self.now = now
     }
 
@@ -156,7 +164,16 @@ public final class PaywallModel {
         !busy && confirmation == nil && selected != nil
     }
 
-    public var pullsDown: Bool { request.source != "onboarding" }
+    public var pullsDown: Bool { !request.required && request.source != "onboarding" }
+
+    public var mayContinue: Bool {
+        guard request.required, !resolved, confirmation == nil, !busy else { return false }
+        return pendingPurchase || storeTrouble || plans == .unavailable || (plansAreSlow && plans == .loading)
+    }
+
+    public var requiredBody: PaywallMessage {
+        PaywallStructure.requiredBody(trigger: request.trigger, trialDays: headline.flatMap { PaywallStructure.trialDays($0.product, eligibility(for: $0)) })
+    }
 
     public var isLimit: Bool { request.source == "locking" || request.source == "daily" }
 
@@ -206,6 +223,12 @@ public final class PaywallModel {
         if store.packages.isEmpty || store.missesCurrentPlans, !store.offeringsLoading {
             Task { await self.store.fetchOfferings() }
         }
+        if request.required {
+            Task { [weak self, patience] in
+                try? await Task.sleep(for: .seconds(patience))
+                self?.plansAreSlow = true
+            }
+        }
     }
 
     public func select(_ package: PaywallPackage) {
@@ -216,6 +239,17 @@ public final class PaywallModel {
     public func showPages() {
         guard confirmation == nil, step == .lead else { return }
         step = .pages
+    }
+
+    public func stepBack() {
+        guard request.required, confirmation == nil, !busy, !continuing else { return }
+        switch step {
+        case .lead: return
+        case .pages: step = .lead
+        case .reminder:
+            step = .lead
+            selectedIdentifier = headline?.identifier
+        }
     }
 
     public func pageShown(_ page: String) {
@@ -302,7 +336,7 @@ public final class PaywallModel {
     }
 
     public func close() {
-        guard !resolved, confirmation == nil else { return }
+        guard !resolved, confirmation == nil, !request.required else { return }
         if !converted {
             telemetry.track(.paywallDismissed, [
                 "source": .string(request.source),
@@ -311,6 +345,21 @@ public final class PaywallModel {
             ])
         }
         resolve(PaywallActions.Resolution(outcome: .dismissed, via: .close, purchaseInFlight: running != nil, purchasePending: pendingPurchase))
+    }
+
+    public func continueForNow() {
+        guard mayContinue else { return }
+        telemetry.track(.paywallDismissed, [
+            "source": .string(request.source),
+            "trigger": .string(request.trigger),
+            "via": "continue",
+        ])
+        resolve(PaywallActions.Resolution(outcome: .dismissed, via: .continueForNow, purchaseInFlight: false, purchasePending: pendingPurchase))
+    }
+
+    public func noLongerRequired() {
+        guard request.required, !resolved, !busy, confirmation == nil else { return }
+        resolve(PaywallActions.Resolution(outcome: .dismissed))
     }
 
     public func continueWithoutLocking() {
@@ -365,6 +414,7 @@ public final class PaywallModel {
             confirmation = Confirmation(started: kind, timeline: kind == .trial ? trialTimeline : nil)
         case .notice(let tone, let message, let pending):
             pendingPurchase = pendingPurchase || pending
+            storeTrouble = storeTrouble || tone == .error
             guard !resolved else { return }
             notice = tone == .info ? Notice.info(message) : Notice.error(message)
         case .silent(let pending):
@@ -379,6 +429,7 @@ public final class PaywallModel {
             guard !resolved, confirmation == nil else { return }
             confirmation = Confirmation(started: .restored, timeline: trialTimeline)
         case .notice(let tone, let message, _):
+            storeTrouble = storeTrouble || tone == .error
             guard !resolved else { return }
             notice = tone == .info ? Notice.info(message) : Notice.error(message)
         case .silent:

@@ -18,6 +18,7 @@ enum ShortcutText {
     static func addedOverLimit(_ title: String) -> String {
         String(localized: "intent.add.over_limit", defaultValue: "Added \"\(title)\" to today, without locking: today's free locking items are used. Premium removes the limit.")
     }
+    static let needsPremium = String(localized: "intent.status.needs_premium", defaultValue: "Your locks are off until Premium starts. Open the app to start it.")
     static let emptyTitle = String(localized: "intent.add.empty", defaultValue: "The task needs a title.")
     static let couldNotSave = String(localized: "intent.add.could_not_save", defaultValue: "The task could not be saved. Open the app and try again.")
 }
@@ -25,6 +26,7 @@ enum ShortcutText {
 enum ShortcutStatus {
     @MainActor
     static func sentence(store: PersistedStore = .shared, now: Date = Date()) -> String {
+        if AccessGate.shared.closed { return ShortcutText.needsPremium }
         let zone = TimeZone.current
         let lock = TaskRules.lockState(
             tasks: store.list(ToDo.self, for: .tasks)?.items ?? [],
@@ -81,6 +83,7 @@ struct AddTaskIntent: AppIntent {
         for _ in 0..<30 where purchases.configured && !purchases.answered {
             try? await Task.sleep(for: .milliseconds(100))
         }
+        if AccessGate.shared.closed { return .result(dialog: "\(ShortcutText.needsPremium)") }
         let store = PersistedStore.shared
         let today = TasksFormat.localDay(Date(), timeZone: .current)
         let tasks = store.list(ToDo.self, for: .tasks)?.items ?? []

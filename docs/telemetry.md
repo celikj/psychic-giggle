@@ -56,6 +56,7 @@ something on screen, which identifies no one:
 | `install_week` | ISO week, e.g. `2026-W49`; `pre`; `unknown` | since P1-17 on every event (before, `appLaunched` only); see the cohort table below |
 | `days_since_install` | `0` `1` `2` `3-6` `7-13` `14-29` `30-59` `60-89` `90+`; `pre`; `unknown` | since P1-17 on every event, recomputed when the event is sent, so a session that crosses midnight moves to the next day's bucket |
 | `plan` | `free` · `trial` · `premium` · `unknown` | P1-17: the RevenueCat `premium` entitlement. `trial` while it is in its free trial, `premium` for any other active Premium (paid, intro price, restored), `unknown` until RevenueCat has answered after launch; `free` in builds without a RevenueCat key, and in the browser builds before P3-08. `PurchaseService` (native) sets it from the customer info since P2-05b; since P3-08 it is the only writer |
+| `paywall_group` | `existing` · `free` · `hard` · `unassigned` · `undecided` | since 1.3: whether this install has a free plan, and why ([paywall test](paywall-test.md)). `existing` had the app before 1.3, `free` and `hard` are the two groups of new users, `unassigned` could not be decided within a day of the first run or arrived while the wall was switched off, `undecided` until the first decision. Fixed once decided. Compare `free` with `hard` only |
 
 Aptabase adds its own `appVersion` (from `package.json`), locale and an
 `isDebug` flag (true only in Vite dev). On a device (P2-08b) that is the
@@ -315,6 +316,7 @@ install's first days went:
 | `tl_first_shield` | `tasks` · `schedule` · `focus` | the install's first shield (`first_shield_applied`'s `context`), written when that event is sent and only then (the native build names it only when `first_shield_applied` went out in that call, as the web build did on `sent`). Installs whose first shield came before P1-17 never get it |
 | `tl_paywall_dismiss` | the `reason` values above | the dismiss question is answered or skipped |
 | `tl_acquisition_channel` | `app_store` · `social` · `video` · `friend` · `search` · `article` · `other` | the onboarding's "where did you hear about us" step is left with an answer, first runs only: the same moment and value as PostHog's `acquisition_channel`, so trials and revenue can be compared by channel. First value wins. Installs that answered before 1.3 never get it |
+| `tl_paywall_group` | `existing` · `free` · `hard` · `unassigned` | the install's group is decided (from 1.3 on); the same value as `paywall_group` on every event and as PostHog's person property `paywall_group`. Never `undecided` |
 
 Only these keys and values can be sent (anything else is dropped before the
 SDK call). Writes wait until RevenueCat is configured, never hold up the UI,
@@ -772,6 +774,12 @@ In the order a new user moves through it (`FUNNEL_EVENTS` in
 | `trial_started` / `purchase_completed` | `package` | entitlement active (trial vs paid) |
 | `purchase_cancelled` / `purchase_pending` / `purchase_failed` | `package`, `code` | purchase outcome |
 | `restore_started` / `restore_completed` (`premium`) / `restore_failed` (`code`) | | restore |
+
+From 1.3 the paywall of someone without a free plan has `source = required`, with
+`trigger = setup` right after the first run and `trigger = open` afterwards. It has no
+close button. `paywall_dismissed.via = continue` is its "Continue for now", which it
+offers only when the store fails or a purchase waits for approval; a wall taken away by
+the off switch sends nothing. No dismiss-reason question follows it.
 
 **Since P2-05b, on a device the paywall events are sent by native code**
 (`PaywallModel`, `PurchaseService` and `TrialReminderScheduler`, through
