@@ -35001,41 +35001,6 @@
         }
       }
     },
-    "feedback.gift.year": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 year of Premium is yours"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 yıllık Premium sizin"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 Jahr Premium gehört dir"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 año de Premium es tuyo"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 an de Premium est à toi"
-          }
-        }
-      }
-    },
     "feedback.gift.until": {
       "extractionState": "manual",
       "localizations": {
@@ -35137,6 +35102,41 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dis-nous quoi améliorer"
+          }
+        }
+      }
+    },
+    "feedback.gift.premium": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium is yours"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium sizin"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium gehört dir"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium es tuyo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium est à toi"
           }
         }
       }

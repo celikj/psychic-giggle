@@ -368,9 +368,9 @@ list serves both channels.
   with one entry per language; a missing language falls back to `en`, and a
   missing text to the app's own. Each `id` (lower case letters, digits and `-`)
   shows once per install, so a new round needs a new `id`.
-- **The gift** (2027-01-01). `"gift": "year"` in the payload puts two steps
-  before the question: Peek's lock with a bow, then the year of Premium with its
-  end date. Their words are the app's own; `title` and `body` stay the
+- **The gift** (2027-01-01). `"gift": "premium"` in the payload puts two steps
+  before the question: Peek's lock with a bow, then Premium with its end
+  date, which is the only place that says how long it lasts. Their words are the app's own; `title` and `body` stay the
   question's. It only appears while the app itself sees a Premium granted in
   RevenueCat (`PremiumSource.gift` with an end date), and until then the prompt
   waits and is not used up. Grant first, then switch the flag on. Any other

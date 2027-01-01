@@ -271,7 +271,7 @@ final class FeedbackPromptTests: XCTestCase {
         )
     }
 
-    private let giftPayload = #"{"id":"early-gift-1","gift":"year","text":{"en":{"title":"Hello"}}}"#
+    private let giftPayload = #"{"id":"early-gift-1","gift":"premium","text":{"en":{"title":"Hello"}}}"#
 
     func testAWrittenAnswerGoesToMailOnceAndEndsTheQuestion() async throws {
         let outside = Outside()
