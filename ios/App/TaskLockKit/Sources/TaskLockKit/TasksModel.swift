@@ -427,6 +427,10 @@ public final class TasksModel {
         !task.completed && tasks(in: task.isLocking ? .openLocking : .openOther).count > 1
     }
 
+    public func deleteAsks(_ task: ToDo) -> Bool { task.isLocking && !task.completed && !deleteIsStrictBlocked(task) }
+
+    public var asksAboutEdited: Bool { deleteConfirmation != nil && deleteConfirmation?.id == editor?.editingId }
+
     public func requestDelete(_ task: ToDo) {
         if TaskRules.strictModeRefuses(task, strictActive: strict.isActive) {
             alert = .strictBlocksDelete
@@ -441,6 +445,7 @@ public final class TasksModel {
 
     public func confirmDelete() {
         guard let task = deleteConfirmation else { return }
+        if asksAboutEdited { cancelEditing() }
         deleteConfirmation = nil
         delete(task)
     }

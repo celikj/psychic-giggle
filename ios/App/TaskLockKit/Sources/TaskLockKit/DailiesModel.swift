@@ -201,6 +201,10 @@ public final class DailiesModel {
         }
     }
 
+    public func deleteAsks(_ daily: Daily) -> Bool { deleteWarns(daily) && !deleteIsStrictBlocked(daily) }
+
+    public var asksAboutEdited: Bool { deleteConfirmation != nil && deleteConfirmation?.id == editor?.editingId }
+
     public func requestDelete(_ daily: Daily) {
         if deleteIsStrictBlocked(daily) {
             alert = .strictBlocksDelete
@@ -215,6 +219,7 @@ public final class DailiesModel {
 
     public func confirmDelete() {
         guard let daily = deleteConfirmation else { return }
+        if asksAboutEdited { cancelEditing() }
         deleteConfirmation = nil
         delete(daily)
     }
