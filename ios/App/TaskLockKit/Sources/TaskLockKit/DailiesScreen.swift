@@ -282,6 +282,10 @@ struct DailyEditorView: View {
                     }
                     if let onDelete {
                         ItemsIconButton(systemImage: "trash", label: ItemsMenuText.delete, action: onDelete)
+                            .deleteWarning(
+                                DailiesText.deleteWarning, confirm: DailiesText.deleteConfirm, cancel: DailiesText.cancel,
+                                shown: model.asksAboutEdited, onConfirm: { model.confirmDelete() }, onCancel: { model.cancelDelete() }
+                            )
                     }
                     ItemsIconButton(systemImage: "xmark", label: DailiesText.cancel) { model.cancelEditing() }
                 }

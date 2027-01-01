@@ -95,6 +95,10 @@ final class Models {
             ScheduledBlock(id: "b3", label: "Dinner", startTime: "05:00", endTime: "05:30", days: [1], enabled: true),
         ]), forKey: StoredKey.schedules.rawValue, origin: .web)
         try! store.write(true, for: .screenTimeEnabled)
+        try! store.setText(StoredJSON.encode([
+            Daily(id: "d1", title: "Read ten pages", emoji: "B", targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: true, completedDates: []),
+            Daily(id: "d2", title: "Make the bed", emoji: "M", targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: true, completedDates: []),
+        ]), forKey: StoredKey.dailies.rawValue, origin: .web)
         if ProcessInfo.processInfo.environment["EMPTY"] == "1" {
             try! BackupArchive.text(from: store, exportedAt: BlockerRules.isoString(Date())).write(to: Self.documents.appendingPathComponent("zz-test-backup.json"), atomically: true, encoding: .utf8)
             try! store.setText("[]", forKey: StoredKey.tasks.rawValue, origin: .web)
@@ -148,7 +152,7 @@ final class Root: UIViewController {
 
 struct LogLine: View {
     var body: some View {
-        Text(Log.shared.text + " tasks:\(Models.shared.tasks.tasks.count)").font(.system(size: 8)).accessibilityIdentifier("log").allowsHitTesting(false)
+        Text(Log.shared.text + " tasks:\(Models.shared.tasks.tasks.count) dailies:\(Models.shared.dailies.dailies.count)").font(.system(size: 8)).accessibilityIdentifier("log").allowsHitTesting(false)
     }
 }
 

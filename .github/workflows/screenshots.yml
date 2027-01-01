@@ -1,11 +1,11 @@
 name: Screenshots
 on:
   push:
-    branches: ['screenshots/dialog-export']
+    branches: ['screenshots/dialog-form']
 permissions:
   contents: read
 concurrency:
-  group: dialog-export
+  group: dialog-form
   cancel-in-progress: true
 jobs:
   dialogs:

@@ -46,55 +46,43 @@ final class DialogTests: XCTestCase {
 
     private var log: String { app.staticTexts.matching(identifier: "log").allElementsBoundByIndex.last?.label ?? "no log" }
 
-    private var failed: Bool { app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "could not")).firstMatch.exists }
-
-    private func importing(fix: String, pick: Bool) {
-        app = XCUIApplication()
-        app.launchEnvironment = ["TAB": "backup", "FIX": fix, "EMPTY": "1"]
-        app.launch()
-        sleep(2)
-        say("fix \(fix) start: \(log)")
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Import data")).firstMatch.tap()
-        sleep(1)
-        app.buttons["OK"].firstMatch.tap()
-        sleep(5)
-        if pick {
-            let file = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "zz-test-backup")).firstMatch
-            say("file there: \(file.waitForExistence(timeout: 5))")
-            shot("pick-\(fix)")
-            if file.exists { file.tap() }
-        } else {
-            app.buttons["Cancel"].firstMatch.tap()
-        }
-        sleep(4)
-        say("fix \(fix) pick \(pick): \(log); failure text \(failed)")
-        shot("picked-\(fix)-\(pick)")
+    private func row(_ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND NOT label CONTAINS[c] %@", name, "done")).firstMatch
     }
 
-    func test1Import() {
-        importing(fix: "0", pick: true)
-        importing(fix: "1", pick: true)
-        importing(fix: "1", pick: false)
-    }
-
-    func test2Export() {
-        app = XCUIApplication()
-        app.launchEnvironment = ["TAB": "backup", "FIX": "1"]
-        app.launch()
-        sleep(2)
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Export data")).firstMatch.tap()
-        sleep(7)
-        say("export: \(log); failure text \(failed)")
-    }
-
-    func test3Today() {
+    private func form(_ name: String) {
         launch("today")
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND NOT label CONTAINS[c] %@", "Call the dentist", "done")).firstMatch.tap()
+        row(name).tap()
         sleep(2)
+        let trash = app.buttons["Delete"].firstMatch
+        let from = trash.frame
+        trash.tap()
+        sleep(2)
+        shot("form-\(name.prefix(4))")
+        let pop = app.popovers.firstMatch, sheet = app.sheets.firstMatch
+        say("form \(name): trash \(box(from)); popover \(pop.exists ? box(pop.frame) : "-"); sheet \(sheet.exists ? box(sheet.frame) : "-")")
+        if app.buttons["Cancel"].firstMatch.exists, sheet.exists, !pop.exists { sheet.buttons["Cancel"].firstMatch.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.04)).tap() }
+        sleep(2)
+        say("after no: \(log); form open \(app.textFields.firstMatch.exists)")
         app.buttons["Delete"].firstMatch.tap()
         sleep(2)
-        shot("today")
-        let pop = app.popovers.firstMatch
-        say("today: popover \(pop.exists ? box(pop.frame) : "-"); sheet \(app.sheets.firstMatch.exists ? box(app.sheets.firstMatch.frame) : "-")")
+        let yes = pop.exists ? pop.buttons["Delete"].firstMatch : sheet.buttons["Delete"].firstMatch
+        if yes.exists { yes.tap() } else { say("no yes") }
+        sleep(2)
+        shot("gone-\(name.prefix(4))")
+        say("after yes: \(log); form open \(app.textFields.firstMatch.exists); row there \(row(name).exists)")
+    }
+
+    func test1Task() { form("Call the dentist") }
+    func test2Daily() { form("Make the bed") }
+
+    func test3Swipe() {
+        launch("today")
+        let r = row("Pay the bill")
+        r.swipeLeft(velocity: .fast)
+        sleep(2)
+        shot("swipe")
+        let pop = app.popovers.firstMatch, sheet = app.sheets.firstMatch
+        say("swipe: row \(box(r.frame)); popover \(pop.exists ? box(pop.frame) : "-"); sheet \(sheet.exists ? box(sheet.frame) : "-")")
     }
 }
