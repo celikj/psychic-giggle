@@ -51,9 +51,30 @@ final class SwipeTests: XCTestCase {
         }
     }
 
+    private func sheet(bare: Bool) {
+        let app = XCUIApplication()
+        app.launchEnvironment = ["TAB": "sheet", "BARE": bare ? "1" : "0"]
+        app.launch()
+        sleep(4)
+        let bar = app.navigationBars.firstMatch
+        let before = bar.frame.minY
+        let name = bar.identifier
+        shot("sheet-\(bare)")
+        let x = 8 / app.frame.width
+        app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.35)).press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.98)), withVelocity: 1500, thenHoldForDuration: 0)
+        sleep(2)
+        say("sheet bare=\(bare) \(name): top before \(before), after a pull on the edge \(bar.exists ? "\(bar.frame.minY)" : "closed")")
+        guard !bare, bar.exists else { return }
+        drag(app, 0.6, hold: 0, speed: 900, from: x)
+        sleep(2)
+        say("sheet back swipe: bar now \(app.navigationBars.allElementsBoundByIndex.map(\.identifier))")
+    }
+
     func testPushedPages() {
         pages(tab: "control", ["BarePhotos", "KeptPhotos", "BareFamily", "KeptFamily"].map { ($0, $0) })
         pages(tab: "stats", [("Screen time", "Screen time"), ("milestones earned", "Milestones")])
+        sheet(bare: true)
+        sheet(bare: false)
         XCTFail("RESULTS\n" + lines.joined(separator: "\n"))
     }
 }

@@ -48,12 +48,28 @@ struct RootHost: UIViewControllerRepresentable {
 final class Root: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
-        let host = ProcessInfo.processInfo.environment["TAB"] == "control" ? UIHostingController(rootView: AnyView(SystemPages())) : UIHostingController(rootView: AnyView(ShellLike()))
+        let host = ProcessInfo.processInfo.environment["TAB"] == "control" ? UIHostingController(rootView: AnyView(SystemPages())) : ProcessInfo.processInfo.environment["TAB"] == "sheet" ? UIHostingController(rootView: AnyView(Color.gray)) : UIHostingController(rootView: AnyView(ShellLike()))
         addChild(host)
         host.view.frame = view.bounds
         host.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(host.view)
         host.didMove(toParent: self)
+    }
+
+    private var presented = false
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard ProcessInfo.processInfo.environment["TAB"] == "sheet", !presented else { return }
+        presented = true
+        let bare = ProcessInfo.processInfo.environment["BARE"] == "1"
+        let list = bare ? AnyView(NavigationStack { HStack(spacing: 0) { Color.white.frame(width: 20); Photos() }.navigationTitle("Bare").navigationBarTitleDisplayMode(.inline) }) : AnyView(AppListScreen(title: "Apps", items: [], suggestions: [], startsInCatalog: true, add: { _ in }, remove: { _ in }, cancel: {}, save: {}, catalogOpened: {}) { Photos() })
+        let sheet = UIHostingController(rootView: list)
+        sheet.modalPresentationStyle = .formSheet
+        sheet.sheetPresentationController?.detents = [.medium(), .large()]
+        sheet.sheetPresentationController?.selectedDetentIdentifier = .large
+        sheet.sheetPresentationController?.prefersGrabberVisible = true
+        present(sheet, animated: false)
     }
 }
 
