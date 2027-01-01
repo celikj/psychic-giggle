@@ -85,7 +85,7 @@ Decide on revenue per new install, not on trial starts. A wall always raises tri
 ## Trying it in TestFlight
 
 TestFlight can't tell the original version, so a fresh install there gets the group of the
-offering, which is `free` until the test runs. To choose one: Profile › About, hold the
-version line for two seconds, and pick a group. The same line is at the bottom of "My tasks
+offering, which is `free` until the test runs. To choose one: open Profile, hold the version
+line at the bottom of that page for two seconds, and pick a group. The same line is at the bottom of "My tasks
 and data". The menu exists only in TestFlight and sandbox builds. A group picked there is
 decided again once the App Store version runs.
