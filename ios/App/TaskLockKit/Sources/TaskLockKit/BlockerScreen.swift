@@ -470,6 +470,21 @@ public struct BlockerScreen: View {
             .secondaryButtonStyle()
             .buttonBorderShape(.roundedRectangle(radius: 12))
             .tint(Color.secondary)
+            .confirmationDialog(
+                BlockerText.useYourEmergencyPass,
+                isPresented: Binding(get: { model.confirmation == .emergencyPass }, set: { if !$0 { model.cancelConfirmation() } }),
+                titleVisibility: .visible
+            ) {
+                Button(BlockerText.unlock) { model.unlockTapped() }
+                Button(BlockerText.cancel, role: .cancel) { model.cancelConfirmation() }
+            } message: {
+                Text(model.emergencyPassesPerDay > 1
+                     ? BlockerText.unlocksYourAppsLeft(BlockerModel.emergencyPassMinutes, model.emergencyPassesLeft, model.emergencyPassesPerDay)
+                     : BlockerText.unlocksYourApps(BlockerModel.emergencyPassMinutes))
+            }
+            .onDisappear {
+                if model.confirmation == .emergencyPass { model.cancelConfirmation() }
+            }
         }
     }
 
@@ -692,6 +707,20 @@ public struct BlockerScreen: View {
         model.strict.isActive ? BlockerText.strictActive : model.strictHolds ? EarlyStopText.strictLine : model.strictEnabled ? BlockerText.strictArmed : BlockerText.strictOff
     }
 
+    private var strictMessage: String {
+        [
+            BlockerText.whileLockingPending,
+            "\u{2022} " + BlockerText.turnOffTheBlocker,
+            "\u{2022} " + BlockerText.deleteLockingTasks,
+            "\u{2022} " + BlockerText.removeTheLockingFlag,
+            "\u{2022} " + BlockerText.removeApps,
+            "\u{2022} " + BlockerText.putOffDaily,
+            "",
+            BlockerText.resetsAtMidnight,
+            EarlyStopText.strictAlso,
+        ].joined(separator: "\n")
+    }
+
     private var strictCard: some View {
         BlockerTheme.card {
             VStack(alignment: .leading, spacing: 12) {
@@ -708,6 +737,16 @@ public struct BlockerScreen: View {
                     Spacer()
                     BlockerSwitch(isOn: model.strictEnabled, tint: ItemsTheme.accent, dimmed: false, label: BlockerText.strictMode) {
                         model.toggleStrict()
+                    }
+                    .confirmationDialog(
+                        BlockerText.enableStrictMode,
+                        isPresented: Binding(get: { model.confirmation == .enableStrict }, set: { if !$0 { model.cancelConfirmation() } }),
+                        titleVisibility: .visible
+                    ) {
+                        Button(BlockerText.enable) { model.confirmEnableStrict() }
+                        Button(BlockerText.cancel, role: .cancel) { model.cancelConfirmation() }
+                    } message: {
+                        Text(strictMessage)
                     }
                 }
                 if model.strict.isActive {
@@ -806,6 +845,7 @@ public struct BlockerScreen: View {
                 ItemsIconButton(systemImage: "trash", label: BlockerText.deleteSchedule(name)) {
                     if paused == nil { model.askDeleteSchedule(block.id) } else { model.deleteSchedule(block.id) }
                 }
+                .snoozeOffer(model.snooze, for: block.id)
             }
             if let paused {
                 SnoozedBlockLine(snooze: paused) { model.snooze.unsnooze(block.id) }
@@ -939,28 +979,6 @@ struct BlockerPresentations: ViewModifier {
     func body(content: Content) -> some View {
         content
             .blockerAlert(model)
-            .confirmationDialog(
-                BlockerText.enableStrictMode,
-                isPresented: Binding(get: { model.confirmation == .enableStrict }, set: { if !$0 { model.cancelConfirmation() } }),
-                titleVisibility: .visible
-            ) {
-                Button(BlockerText.enable) { model.confirmEnableStrict() }
-                Button(BlockerText.cancel, role: .cancel) { model.cancelConfirmation() }
-            } message: {
-                Text(strictMessage)
-            }
-            .confirmationDialog(
-                BlockerText.useYourEmergencyPass,
-                isPresented: Binding(get: { model.confirmation == .emergencyPass }, set: { if !$0 { model.cancelConfirmation() } }),
-                titleVisibility: .visible
-            ) {
-                Button(BlockerText.unlock) { model.unlockTapped() }
-                Button(BlockerText.cancel, role: .cancel) { model.cancelConfirmation() }
-            } message: {
-                Text(model.emergencyPassesPerDay > 1
-                     ? BlockerText.unlocksYourAppsLeft(BlockerModel.emergencyPassMinutes, model.emergencyPassesLeft, model.emergencyPassesPerDay)
-                     : BlockerText.unlocksYourApps(BlockerModel.emergencyPassMinutes))
-            }
             .sheet(isPresented: Binding(get: { model.waitingRoomSeconds != nil }, set: { if !$0 { model.finishWaitingRoom(unlock: false) } })) {
                 WaitingRoomView(seconds: model.waitingRoomSeconds ?? 30) { unlock in model.finishWaitingRoom(unlock: unlock) }
             }
@@ -977,19 +995,5 @@ struct BlockerPresentations: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 model.checkTheTime()
             }
-    }
-
-    private var strictMessage: String {
-        [
-            BlockerText.whileLockingPending,
-            "\u{2022} " + BlockerText.turnOffTheBlocker,
-            "\u{2022} " + BlockerText.deleteLockingTasks,
-            "\u{2022} " + BlockerText.removeTheLockingFlag,
-            "\u{2022} " + BlockerText.removeApps,
-            "\u{2022} " + BlockerText.putOffDaily,
-            "",
-            BlockerText.resetsAtMidnight,
-            EarlyStopText.strictAlso,
-        ].joined(separator: "\n")
     }
 }

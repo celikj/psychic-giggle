@@ -477,8 +477,19 @@ public struct SettingsBackupPage: View {
                     busyButton(SettingsText.exportData, detail: SettingsText.saveAJsonBackup, symbol: "square.and.arrow.up", busy: model.busy == .export) {
                         Task { await model.exportData() }
                     }
+                    .background(ShareAnchor())
                     busyButton(SettingsText.importData, detail: SettingsText.restoreFromA, symbol: "square.and.arrow.down", busy: model.busy == .importFile) {
                         model.confirmImport = true
+                    }
+                    .confirmationDialog(
+                        SettingsText.importReplaces,
+                        isPresented: Binding(get: { model.confirmImport }, set: { if !$0 { model.confirmImport = false } }),
+                        titleVisibility: .visible
+                    ) {
+                        Button(SettingsText.ok) { Task { await model.importData() } }
+                        Button(SettingsText.cancel, role: .cancel) {}
+                    } message: {
+                        if CloudSync.shared.isEnabled { Text(CloudSyncText.importNote) }
                     }
                 } footer: {
                     if let failure = model.failureText {
@@ -492,6 +503,16 @@ public struct SettingsBackupPage: View {
                         Label(SettingsText.resetAppData, icon: "arrow.counterclockwise")
                             .foregroundStyle(Palette.danger)
                     }
+                    .confirmationDialog(
+                        SettingsText.resetConfirmTitle,
+                        isPresented: Binding(get: { model.confirmReset }, set: { if !$0 { model.confirmReset = false } }),
+                        titleVisibility: .visible
+                    ) {
+                        Button(SettingsText.reset, role: .destructive) { model.resetAppData() }
+                        Button(SettingsText.cancel, role: .cancel) {}
+                    } message: {
+                        Text(SettingsText.resetConfirmMessage)
+                    }
                 } footer: {
                     Text(SettingsText.resetRemovesEverything).foregroundStyle(Palette.textSecondary)
                 }
@@ -503,26 +524,6 @@ public struct SettingsBackupPage: View {
         .navigationTitle(SettingsText.backupAndData)
         .navigationBarTitleDisplayMode(.inline)
         .tint(SettingsTheme.accent)
-        .confirmationDialog(
-            SettingsText.importReplaces,
-            isPresented: Binding(get: { model.confirmImport }, set: { if !$0 { model.confirmImport = false } }),
-            titleVisibility: .visible
-        ) {
-            Button(SettingsText.ok) { Task { await model.importData() } }
-            Button(SettingsText.cancel, role: .cancel) {}
-        } message: {
-            if CloudSync.shared.isEnabled { Text(CloudSyncText.importNote) }
-        }
-        .confirmationDialog(
-            SettingsText.resetConfirmTitle,
-            isPresented: Binding(get: { model.confirmReset }, set: { if !$0 { model.confirmReset = false } }),
-            titleVisibility: .visible
-        ) {
-            Button(SettingsText.reset, role: .destructive) { model.resetAppData() }
-            Button(SettingsText.cancel, role: .cancel) {}
-        } message: {
-            Text(SettingsText.resetConfirmMessage)
-        }
     }
 
     private func busyButton(_ title: String, detail: String, symbol: String, busy: Bool, action: @escaping () -> Void) -> some View {

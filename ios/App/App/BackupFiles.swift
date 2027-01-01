@@ -40,9 +40,15 @@ enum SettingsBackup {
         try text.write(to: url, atomically: true, encoding: .utf8)
         let sheet = UIActivityViewController(activityItems: [url], applicationActivities: nil)
         Haptic.light()
-        if let popover = sheet.popoverPresentationController, let view = NativeRouter.shell?.view {
-            popover.sourceView = view
-            popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+        if let popover = sheet.popoverPresentationController {
+            if let row = ShareAnchor.view, row.window != nil {
+                popover.sourceView = row
+                popover.sourceRect = row.bounds
+            } else if let view = NativeRouter.shell?.view {
+                popover.sourceView = view
+                popover.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+                popover.permittedArrowDirections = []
+            }
         }
         let shown = await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
             var answered = false

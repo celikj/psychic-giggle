@@ -188,6 +188,15 @@ and its "This Week" card is the weekly card on Progress.
 - [ ] **The pages Apple draws go back from the left edge too (P3-64):** the Screen time page over its report (Today and Last 7 days, once the numbers are there), and Apple's app list behind "Add an app or website". A swipe that starts further in, on the report or the list, does nothing, also on iOS 26. The report and the list still scroll, the app list's circles and arrows still answer a tap, and a drag down along its left edge does not close the sheet. A real phone only: a simulator has no report.
 - [ ] **A daily with a barcode tapped on the widget while the paywall or the weekly report is open:** the scanner opens once it is closed. (P3-62)
 
+### Confirmations open at their button (P3-65)
+
+On an iPhone with iOS 26 and on an iPad, the bubble's arrow touches the button that was tapped. On iOS 18 an iPhone shows the same questions from the bottom edge.
+
+- [ ] **Backup & data:** "Import data" and "Reset app data" each ask at their own row; on an iPad the share sheet of "Export data" points at its row.
+- [ ] **Blocks:** the emergency pass asks at its button, and with the waiting room on the wait opens after "Unlock". Strict Mode asks at its switch.
+- [ ] **Scheduled blocks, with two or more:** the trash of each one asks there; "Pause it for a while" opens the pause sheet and "Delete it for good" deletes that one.
+- [ ] **Today:** deleting a to-do and a daily asks at its row.
+
 ### The January hat
 
 - [ ] **Set the phone's date to a January day and open the app:** Peek wears the hat on Today, in the header button, in the profile, on the widget and on the block screen; the Milestones page lists "Christmas hat" with the row "Peek wears". On 31 December and on a first opening in February without a routine kept in January there is no hat.
