@@ -116,9 +116,37 @@ describe('rotating line pool', () => {
   });
 });
 
-describe('block screen button', () => {
-  it('says what it does: iOS cannot open the app from a shield', () => {
+describe('block screen buttons', () => {
+  const handler = readFileSync(ROOT + 'ios/App/ShieldActions/ShieldActionHandler.swift', 'utf8');
+  const settings = JSON.parse(readFileSync(ROOT + 'ios/App/App/Localizable.xcstrings', 'utf8'));
+  const inSettings = (key, lang) => settings.strings[key]?.localizations?.[lang]?.stringUnit?.value.replace('%1$@', '%@');
+
+  it('say what they do: open the app, open it through a notification, or close the blocked one', () => {
+    expect(singles.get('shield.button.open')).toBe('Open %@');
+    expect(singles.get('shield.button.notify')).toBe('Open via notification');
     expect(singles.get('shield.button.close')).toBe('Close app');
-    expect(swift).not.toMatch(/Back to Tasks/i);
+  });
+
+  it('stay short in every language', () => {
+    for (const key of ['shield.button.open', 'shield.button.notify', 'shield.button.close']) {
+      for (const lang of ['en', 'tr', 'de', 'es', 'fr']) {
+        const [text] = values(key, lang);
+        expect(text.replace('%@', 'Steadlock').length, `${key} [${lang}]: ${text}`).toBeLessThanOrEqual(24);
+      }
+    }
+  });
+
+  it('read the same in the preview in Settings', () => {
+    for (const lang of ['en', 'tr', 'de', 'es', 'fr']) {
+      expect(inSettings('block.screen.open', lang), lang).toBe(values('shield.button.open', lang)[0]);
+      expect(inSettings('block.screen.notify', lang), lang).toBe(values('shield.button.notify', lang)[0]);
+      expect(inSettings('close.app', lang), lang).toBe(values('shield.button.close', lang)[0]);
+    }
+  });
+
+  it('never touch the lock: the handler has no settings store and always answers', () => {
+    expect(handler).not.toMatch(/ManagedSettingsStore|DeviceActivityCenter|TaskLockShield|\.defer\b|\.none\b/);
+    expect(handler.match(/override func handle\(/g)).toHaveLength(3);
+    expect(handler.match(/respond\(\.(openParentalControlsApp|close)\)/g)).toHaveLength(4);
   });
 });

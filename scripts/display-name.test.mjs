@@ -109,7 +109,7 @@ describe('the display name', () => {
   });
 
   it('reaches every Info.plist through the build setting, never as a literal', () => {
-    const plists = { App: '', ShieldConfig: ' Shield', TaskMonitor: ' Monitor', TaskLockWidget: ' Widget', ScreenTimeReport: ' Report' };
+    const plists = { App: '', ShieldConfig: ' Shield', ShieldActions: ' Shield Buttons', TaskMonitor: ' Monitor', TaskLockWidget: ' Widget', ScreenTimeReport: ' Report' };
     for (const [target, suffix] of Object.entries(plists)) {
       const plist = parsePropertyList(read(`ios/App/${target}/Info.plist`));
       expect(plist.CFBundleDisplayName, target).toBe(`$(APP_DISPLAY_NAME)${suffix}`);

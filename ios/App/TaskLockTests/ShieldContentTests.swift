@@ -153,6 +153,81 @@ final class ShieldContentTests: XCTestCase {
     }
 }
 
+final class ShieldButtonsTests: XCTestCase {
+
+    private let now = Date(timeIntervalSince1970: 1_767_268_800)
+    private var store: UserDefaults!
+    private let suite = "shield-buttons-tests"
+
+    override func setUp() {
+        super.setUp()
+        store = UserDefaults(suiteName: suite)
+        store.removePersistentDomain(forName: suite)
+    }
+
+    override func tearDown() {
+        store.removePersistentDomain(forName: suite)
+        super.tearDown()
+    }
+
+    func testTheOfferFollowsWhatTheSystemCanDo() {
+        XCTAssertEqual(ShieldOffer.current(opensApp: true, canNotify: { XCTFail("not asked where the app opens"); return false }), .app)
+        XCTAssertEqual(ShieldOffer.current(opensApp: false, canNotify: { true }), .notification)
+        XCTAssertEqual(ShieldOffer.current(opensApp: false, canNotify: { false }), .close)
+    }
+
+    func testTheMainButtonDoesWhatItSaid() {
+        XCTAssertEqual(ShieldOffer.step(primary: true, offered: .app, opensApp: true), .openApp)
+        XCTAssertEqual(ShieldOffer.step(primary: true, offered: .notification, opensApp: false), .notify)
+        XCTAssertEqual(ShieldOffer.step(primary: true, offered: .close, opensApp: false), .close)
+        XCTAssertEqual(ShieldOffer.step(primary: true, offered: nil, opensApp: false), .close)
+        XCTAssertEqual(ShieldOffer.step(primary: true, offered: .app, opensApp: false), .close)
+    }
+
+    func testTheSecondButtonAlwaysCloses() {
+        for offered in [ShieldOffer.app, .notification, .close, nil] {
+            for opensApp in [true, false] {
+                XCTAssertEqual(ShieldOffer.step(primary: false, offered: offered, opensApp: opensApp), .close)
+            }
+        }
+    }
+
+    func testTheLabelsNameTheStepAndASecondButtonOnlyAppearsBesideAnother() {
+        func copy(_ offer: ShieldOffer) -> ShieldContent.Copy {
+            ShieldContent.copy(for: .unknown, snapshot: nil, blockedName: nil, offer: offer, now: now)
+        }
+        XCTAssertEqual(copy(.app).button, "Open \(AppBrand.displayName)")
+        XCTAssertEqual(copy(.app).secondButton, "Close app")
+        XCTAssertEqual(copy(.notification).button, "Open via notification")
+        XCTAssertEqual(copy(.notification).secondButton, "Close app")
+        XCTAssertEqual(copy(.close).button, "Close app")
+        XCTAssertNil(copy(.close).secondButton)
+    }
+
+    func testTheShownOfferIsKeptForThePress() {
+        XCTAssertNil(TaskLockShared.loadShieldOffer(store: store))
+        TaskLockShared.saveShieldOffer(ShieldOffer.notification.rawValue, store: store)
+        XCTAssertEqual(TaskLockShared.loadShieldOffer(store: store).flatMap(ShieldOffer.init(rawValue:)), .notification)
+        TaskLockShared.saveShieldOffer(ShieldOffer.close.rawValue, store: store)
+        XCTAssertEqual(TaskLockShared.loadShieldOffer(store: store).flatMap(ShieldOffer.init(rawValue:)), .close)
+    }
+
+    func testARequestToOpenIsTakenOnceAndOnlyWhileFresh() {
+        XCTAssertFalse(TaskLockShared.takeOpenRequest(at: now, store: store))
+
+        TaskLockShared.requestOpen(at: now, store: store)
+        XCTAssertTrue(TaskLockShared.takeOpenRequest(at: now.addingTimeInterval(2), store: store))
+        XCTAssertFalse(TaskLockShared.takeOpenRequest(at: now.addingTimeInterval(3), store: store))
+
+        TaskLockShared.requestOpen(at: now, store: store)
+        XCTAssertFalse(TaskLockShared.takeOpenRequest(at: now.addingTimeInterval(TaskLockShared.openRequestWindow + 1), store: store))
+        XCTAssertFalse(TaskLockShared.takeOpenRequest(at: now, store: store))
+
+        TaskLockShared.requestOpen(at: now, store: store)
+        XCTAssertFalse(TaskLockShared.takeOpenRequest(at: now.addingTimeInterval(-60), store: store))
+    }
+}
+
 final class ShieldThemeTests: XCTestCase {
 
     func testEveryIdResolvesAndAnythingElseFallsBackToTheDefault() {

@@ -62,18 +62,19 @@ the automated scan flags.
 The Screen Time helpers now live in `ios/App/Shared/TaskLockShield.swift`, which
 only the app and `TaskMonitor` targets compile. `TaskLockShared.swift` — the
 part the widget needs — is free of Screen Time imports and must stay that way.
-(It is compiled into five targets today: the app, all three extensions —
+(It is compiled into the app, every extension —
 `ShieldConfig` included — and the `TaskLockTests` bundle. The rule is the same
 for each of them.)
 
 ### What to do now
 
 1. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list),
-   confirm **Family Controls** is enabled under Capabilities for both App IDs
+   confirm **Family Controls** is enabled under Capabilities for the App IDs
    that need it:
    - `com.celikj.tasklock` (the app)
    - `com.celikj.tasklock.TaskMonitor` (DeviceActivity monitor)
    - `com.celikj.tasklock.ShieldConfig` (shield UI — links ManagedSettings)
+   - `com.celikj.tasklock.ShieldActions` (the shield's buttons — links ManagedSettings)
 
    `com.celikj.tasklock.TaskLockWidget` does **not** need it, and shouldn't have
    it. Automatic signing cannot enable a restricted capability for you; if it

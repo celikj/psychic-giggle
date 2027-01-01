@@ -73,6 +73,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func applicationDidBecomeActive(_ application: UIApplication) {
         FeedbackPresenter.shared.start()
         AdAttribution.shared.appBecameActive()
+        if TaskLockShared.takeOpenRequest() { ShellModel.shared.openToday() }
         guard StorageGate.shared.check() else { return }
         AccessGate.shared.appBecameActive()
         AccessWall.presentIfDue()

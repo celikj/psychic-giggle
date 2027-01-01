@@ -201,6 +201,33 @@ extension TaskLockShared {
     }
 }
 
+extension TaskLockShared {
+    static let shieldOfferKey = "tasklock.shieldOffer"
+    static let openRequestKey = "tasklock.openRequestedAt"
+    static let openRequestWindow: TimeInterval = 30
+    static let shieldNoticeId = "tasklock.shield.open"
+
+    static func saveShieldOffer(_ offer: String, store: UserDefaults? = defaults) {
+        guard store?.string(forKey: shieldOfferKey) != offer else { return }
+        store?.set(offer, forKey: shieldOfferKey)
+    }
+
+    static func loadShieldOffer(store: UserDefaults? = defaults) -> String? {
+        store?.string(forKey: shieldOfferKey)
+    }
+
+    static func requestOpen(at date: Date = Date(), store: UserDefaults? = defaults) {
+        store?.set(date.timeIntervalSince1970, forKey: openRequestKey)
+    }
+
+    static func takeOpenRequest(at date: Date = Date(), store: UserDefaults? = defaults) -> Bool {
+        guard let store, store.object(forKey: openRequestKey) != nil else { return false }
+        let age = date.timeIntervalSince1970 - store.double(forKey: openRequestKey)
+        store.removeObject(forKey: openRequestKey)
+        return age >= 0 && age <= openRequestWindow
+    }
+}
+
 enum WidgetAppearance: String, CaseIterable {
     case system
     case light
