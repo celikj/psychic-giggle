@@ -12,7 +12,8 @@ extension AccessGate {
                 premium: purchases.isPremium,
                 confirmed: purchases.infoConfirmed,
                 plansReady: !purchases.packages.isEmpty,
-                setUp: FirstRunFlags.read(.onboarded, in: .shared) == true
+                setUp: FirstRunFlags.read(.onboarded, in: .shared) == true,
+                storeAsked: purchases.configureAsked
             )
         },
         origin: {

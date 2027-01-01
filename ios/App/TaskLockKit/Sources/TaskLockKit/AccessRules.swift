@@ -83,13 +83,15 @@ public enum AccessRules {
         public var confirmed: Bool
         public var plansReady: Bool
         public var setUp: Bool
+        public var storeAsked: Bool
 
-        public init(configured: Bool, premium: Bool, confirmed: Bool, plansReady: Bool, setUp: Bool) {
+        public init(configured: Bool, premium: Bool, confirmed: Bool, plansReady: Bool, setUp: Bool, storeAsked: Bool = true) {
             self.configured = configured
             self.premium = premium
             self.confirmed = confirmed
             self.plansReady = plansReady
             self.setUp = setUp
+            self.storeAsked = storeAsked
         }
     }
 
@@ -148,7 +150,7 @@ public enum AccessRules {
     }
 
     public static func isClosed(_ record: AccessRecord, _ facts: Facts, nowMs: Double) -> Bool {
-        guard record.group == .hard, !record.off, facts.configured, !facts.premium, facts.setUp else { return false }
+        guard record.group == .hard, !record.off, facts.configured || !facts.storeAsked, !facts.premium, facts.setUp else { return false }
         if continues(record, nowMs: nowMs) { return false }
         return record.closed || (facts.confirmed && facts.plansReady)
     }

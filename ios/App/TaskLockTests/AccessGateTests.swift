@@ -126,6 +126,17 @@ final class AccessRulesTests: XCTestCase {
         XCTAssertTrue(AccessRules.isClosed(AccessRecord(group: .hard, closed: true), offline, nowMs: now))
     }
 
+    func testBeforeTheStoreIsAskedOnlyAClosedAppIsClosed() {
+        let launching = AccessRules.Facts(configured: false, premium: false, confirmed: false, plansReady: false, setUp: true, storeAsked: false)
+        XCTAssertTrue(AccessRules.isClosed(AccessRecord(group: .hard, closed: true), launching, nowMs: now))
+        XCTAssertFalse(AccessRules.isClosed(AccessRecord(group: .hard), launching, nowMs: now))
+        XCTAssertFalse(AccessRules.isClosed(AccessRecord(group: .hard, off: true, closed: true), launching, nowMs: now))
+        XCTAssertFalse(AccessRules.isClosed(AccessRecord(group: .hard, closed: true, openUntil: now + 1), launching, nowMs: now))
+        for group in [nil, PaywallGroup.existing, .free, .unassigned] {
+            XCTAssertFalse(AccessRules.isClosed(AccessRecord(group: group, closed: true), launching, nowMs: now))
+        }
+    }
+
     func testContinuingLastsADayAndNoLongerWhenTheClockIsMoved() {
         let record = AccessRecord(group: .hard, openUntil: now + AccessRules.continuesForMs)
         XCTAssertFalse(AccessRules.isClosed(record, ready, nowMs: now))
@@ -311,6 +322,39 @@ final class AccessGateTests: XCTestCase {
         XCTAssertTrue(offline.closed)
         offline.start()
         XCTAssertTrue(offline.closed)
+    }
+
+    func testAClosedAppIsStillClosedWhenItIsLaunchedAgain() async {
+        let gate = await hardUser()
+        finishSetup()
+        gate.refresh()
+        XCTAssertTrue(gate.closed)
+        changes = 0
+        world.facts = AccessRules.Facts(configured: false, premium: false, confirmed: false, plansReady: false, setUp: true, storeAsked: false)
+        let next = makeGate()
+        next.start()
+        next.appBecameActive()
+        XCTAssertTrue(next.closed)
+        XCTAssertTrue(makeGate().closed)
+        world.facts.configured = true
+        world.facts.storeAsked = true
+        next.refresh()
+        XCTAssertTrue(next.closed)
+        XCTAssertEqual(changes, 0)
+        world.facts.premium = true
+        next.refresh()
+        XCTAssertFalse(next.closed)
+        XCTAssertEqual(changes, 1)
+    }
+
+    func testABuildWithoutAStoreKeyOpensAClosedApp() async {
+        let gate = await hardUser()
+        finishSetup()
+        gate.refresh()
+        world.facts = AccessRules.Facts(configured: false, premium: false, confirmed: false, plansReady: false, setUp: true)
+        let next = makeGate()
+        next.start()
+        XCTAssertFalse(next.closed)
     }
 
     func testTheOffSwitchOpensAClosedAppAtOnce() async {

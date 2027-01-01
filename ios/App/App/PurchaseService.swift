@@ -30,7 +30,7 @@ final class PurchaseService: PaywallStore {
     let reminders: TrialReminderScheduler
 
     private var storePackages: [Package] = []
-    private var configureAsked = false
+    private(set) var configureAsked = false
     private var actionInFlight = false
     private var eligibilityRequest = 0
     private var listeners: [Int: @MainActor () -> Void] = [:]
@@ -90,6 +90,7 @@ final class PurchaseService: PaywallStore {
             answered = true
             infoKnown = true
             Telemetry.shared.setPlan(.free)
+            AccessGate.shared.refresh()
             notify()
             return false
         }
