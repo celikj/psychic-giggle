@@ -33,6 +33,10 @@ public enum SettingsText {
     public static let nextUp = String(localized: "next.up.brush.teeth", defaultValue: "Next up: 🦷 Brush teeth")
     public static let aNewLineEveryDay = String(localized: "a.new.line.every.day", defaultValue: "A new line every day")
     public static let closeApp = String(localized: "close.app", defaultValue: "Close app")
+    public static func openApp(_ appName: String) -> String {
+        String(localized: "block.screen.open", defaultValue: "Open \(appName)")
+    }
+    public static let openViaNotification = String(localized: "block.screen.notify", defaultValue: "Open via notification")
     public static let color = String(localized: "color", defaultValue: "Color")
     public static let premiumBadge = String(localized: "premium.2", defaultValue: "Premium")
     public static let blockScreenColor = String(localized: "block.screen.color", defaultValue: "Block screen color")
@@ -102,7 +106,7 @@ public enum SettingsText {
     public static let resetAppData = String(localized: "settings.reset.title", defaultValue: "Reset app data")
     public static let resetRemovesEverything = String(localized: "settings.reset.subtitle", defaultValue: "Removes every to-do, daily, schedule and setting on this device")
     public static let resetConfirmTitle = String(localized: "settings.reset.confirm_title", defaultValue: "Reset app data?")
-    public static let resetConfirmMessage = String(localized: "settings.reset.confirm_message", defaultValue: "This removes every to-do, daily, schedule and setting on this device, and it can't be undone. Import a backup first if there is one. Premium isn't affected: your purchase stays with your App Store account.")
+    public static let resetConfirmMessage = String(localized: "settings.reset.confirm_message", defaultValue: "This removes every to-do, daily, schedule and setting on this device, and it can't be undone. Export your data first to keep your to-dos and dailies. Premium isn't affected: your purchase stays with your App Store account.")
     public static let reset = String(localized: "settings.reset.confirm_button", defaultValue: "Reset")
 
     public static func foundBackup(_ appName: String) -> String {

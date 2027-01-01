@@ -20,6 +20,7 @@ const TARGETS = {
     ],
   },
   ShieldConfig: { reasons: ['1C8F.1'], collected: [] },
+  ShieldActions: { reasons: ['1C8F.1'], collected: [] },
   TaskMonitor: { reasons: ['1C8F.1'], collected: [] },
   TaskLockWidget: { reasons: ['1C8F.1'], collected: [] },
   ScreenTimeReport: { reasons: ['1C8F.1'], collected: [] },
@@ -32,7 +33,7 @@ const manifests = Object.fromEntries(
 const sorted = (list) => [...list].sort();
 
 describe('privacy manifests', () => {
-  it('exist for the five shipping targets', () => {
+  it('exist for the six shipping targets', () => {
     for (const target of Object.keys(TARGETS)) {
       expect(existsSync(ROOT + `ios/App/${target}/PrivacyInfo.xcprivacy`), target).toBe(true);
     }

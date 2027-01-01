@@ -67,6 +67,18 @@
   "close.app": {
     "web": "close.app"
   },
+  "block.screen.open": {
+    "tr": "{appName}'u aç",
+    "de": "{appName} öffnen",
+    "es": "Abrir {appName}",
+    "fr": "Ouvrir {appName}"
+  },
+  "block.screen.notify": {
+    "tr": "Bildirimle aç",
+    "de": "Per Mitteilung öffnen",
+    "es": "Abrir con un aviso",
+    "fr": "Ouvrir par notification"
+  },
   "color": {
     "web": "color"
   },
@@ -189,7 +201,7 @@
     "es": "¿Restablecer los datos de la app?",
     "fr": "Réinitialiser les données de l’app ?"
   },
-  "settings.reset.confirm_message": { "tr": "Bu, cihazınızdaki tüm görevleri, günlük görevleri, zamanlanmış engellemeleri ve ayarları kaldırır ve geri alınamaz. Varsa önce bir yedeği içe aktarın. Premium etkilenmez: satın alımınız App Store hesabınızla bağlı kalır.", "de": "Dadurch werden alle Aufgaben, täglichen Aufgaben, geplanten Sperren und Einstellungen auf diesem Gerät entfernt, und das lässt sich nicht rückgängig machen. Importiere vorher ein Backup, falls du eines hast. Premium ist nicht betroffen: Dein Kauf bleibt an dein App Store-Konto gebunden.", "es": "Esto elimina todas las tareas, tareas diarias, bloqueos programados y ajustes de este dispositivo, y no se puede deshacer. Importa antes una copia de seguridad si tienes una. Premium no se ve afectado: tu compra sigue ligada a tu cuenta del App Store.", "fr": "Cela supprime toutes les tâches, tâches quotidiennes, blocages programmés et réglages de cet appareil, et c’est irréversible. Importe d’abord une sauvegarde si tu en as une. Premium n’est pas concerné : ton achat reste lié à ton compte App Store." },
+  "settings.reset.confirm_message": { "tr": "Bu, cihazınızdaki tüm görevleri, günlük görevleri, zamanlanmış engellemeleri ve ayarları kaldırır ve geri alınamaz. Görevlerinizi ve günlük görevlerinizi saklamak için önce verileri dışa aktarın. Premium etkilenmez: satın alımınız App Store hesabınızla bağlı kalır.", "de": "Dadurch werden alle Aufgaben, täglichen Aufgaben, geplanten Sperren und Einstellungen auf diesem Gerät entfernt, und das lässt sich nicht rückgängig machen. Exportiere vorher deine Daten, um deine Aufgaben und täglichen Aufgaben zu behalten. Premium ist nicht betroffen: Dein Kauf bleibt an dein App Store-Konto gebunden.", "es": "Esto elimina todas las tareas, tareas diarias, bloqueos programados y ajustes de este dispositivo, y no se puede deshacer. Exporta antes tus datos para conservar tus tareas y tareas diarias. Premium no se ve afectado: tu compra sigue ligada a tu cuenta del App Store.", "fr": "Cela supprime toutes les tâches, tâches quotidiennes, blocages programmés et réglages de cet appareil, et c’est irréversible. Exporte d’abord tes données pour garder tes tâches et tes tâches quotidiennes. Premium n’est pas concerné : ton achat reste lié à ton compte App Store." },
   "settings.reset.confirm_button": {
     "tr": "Sıfırla",
     "de": "Zurücksetzen",

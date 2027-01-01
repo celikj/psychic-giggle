@@ -13097,31 +13097,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This removes every to-do, daily, schedule and setting on this device, and it can't be undone. Import a backup first if there is one. Premium isn't affected: your purchase stays with your App Store account."
+            "value": "This removes every to-do, daily, schedule and setting on this device, and it can't be undone. Export your data first to keep your to-dos and dailies. Premium isn't affected: your purchase stays with your App Store account."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bu, cihazınızdaki tüm görevleri, günlük görevleri, zamanlanmış engellemeleri ve ayarları kaldırır ve geri alınamaz. Varsa önce bir yedeği içe aktarın. Premium etkilenmez: satın alımınız App Store hesabınızla bağlı kalır."
+            "value": "Bu, cihazınızdaki tüm görevleri, günlük görevleri, zamanlanmış engellemeleri ve ayarları kaldırır ve geri alınamaz. Görevlerinizi ve günlük görevlerinizi saklamak için önce verileri dışa aktarın. Premium etkilenmez: satın alımınız App Store hesabınızla bağlı kalır."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dadurch werden alle Aufgaben, täglichen Aufgaben, geplanten Sperren und Einstellungen auf diesem Gerät entfernt, und das lässt sich nicht rückgängig machen. Importiere vorher ein Backup, falls du eines hast. Premium ist nicht betroffen: Dein Kauf bleibt an dein App Store-Konto gebunden."
+            "value": "Dadurch werden alle Aufgaben, täglichen Aufgaben, geplanten Sperren und Einstellungen auf diesem Gerät entfernt, und das lässt sich nicht rückgängig machen. Exportiere vorher deine Daten, um deine Aufgaben und täglichen Aufgaben zu behalten. Premium ist nicht betroffen: Dein Kauf bleibt an dein App Store-Konto gebunden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esto elimina todas las tareas, tareas diarias, bloqueos programados y ajustes de este dispositivo, y no se puede deshacer. Importa antes una copia de seguridad si tienes una. Premium no se ve afectado: tu compra sigue ligada a tu cuenta del App Store."
+            "value": "Esto elimina todas las tareas, tareas diarias, bloqueos programados y ajustes de este dispositivo, y no se puede deshacer. Exporta antes tus datos para conservar tus tareas y tareas diarias. Premium no se ve afectado: tu compra sigue ligada a tu cuenta del App Store."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cela supprime toutes les tâches, tâches quotidiennes, blocages programmés et réglages de cet appareil, et c’est irréversible. Importe d’abord une sauvegarde si tu en as une. Premium n’est pas concerné : ton achat reste lié à ton compte App Store."
+            "value": "Cela supprime toutes les tâches, tâches quotidiennes, blocages programmés et réglages de cet appareil, et c’est irréversible. Exporte d’abord tes données pour garder tes tâches et tes tâches quotidiennes. Premium n’est pas concerné : ton achat reste lié à ton compte App Store."
           }
         }
       }
@@ -34542,6 +34542,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tenue de la série"
+          }
+        }
+      }
+    },
+    "block.screen.open": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open %1$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@'u aç"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir %1$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir %1$@"
+          }
+        }
+      }
+    },
+    "block.screen.notify": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open via notification"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bildirimle aç"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per Mitteilung öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir con un aviso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir par notification"
           }
         }
       }

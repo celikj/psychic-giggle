@@ -98,7 +98,7 @@
       }
     },
     "shield.button.close" : {
-      "comment" : "Block screen button. iOS cannot open the app from the block screen; the button closes the blocked app. Keep it short.",
+      "comment" : "Block screen button: closes the blocked app. The second button, or the only one where the app can't be opened from the block screen. Keep it short.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -129,6 +129,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fermer l’app"
+          }
+        }
+      }
+    },
+    "shield.button.notify" : {
+      "comment" : "Block screen's main button before iOS 26.5, where only a notification can open the app: sends one right away and closes the blocked app. Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open via notification"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimle aç"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per Mitteilung öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir con un aviso"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir par notification"
+          }
+        }
+      }
+    },
+    "shield.button.open" : {
+      "comment" : "Block screen's main button on iOS 26.5 and later: opens the app on today's list. %@ = the app name (never translated; the Turkish ending fits today's name). Keep it short.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@'u aç"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir %@"
           }
         }
       }
@@ -1137,6 +1209,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ta liste du jour est plus courte qu’elle en a l’air."
+          }
+        }
+      }
+    },
+    "shield.notice.body" : {
+      "comment" : "Body of the notification that the block screen's button sends before iOS 26.5; a tap on it opens the app on today's list.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap here to see what's left today."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bugün neler kaldığını görmek için buraya dokunun."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe hier, um zu sehen, was heute noch ansteht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca aquí para ver qué te queda hoy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touche ici pour voir ce qu’il te reste à faire aujourd’hui."
+          }
+        }
+      }
+    },
+    "shield.notice.title" : {
+      "comment" : "Title of the notification that the block screen's button sends before iOS 26.5; a tap on it opens the app. %@ = the app name (never translated; the Turkish ending fits today's name).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open %@"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@'u aç"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir %@"
           }
         }
       }

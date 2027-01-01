@@ -1,5 +1,33 @@
 import Foundation
 
+enum ShieldOffer: String {
+    case app
+    case notification
+    case close
+
+    enum Step: Equatable {
+        case openApp
+        case notify
+        case close
+    }
+
+    static var opensApp: Bool {
+        if #available(iOS 26.5, *) { return true }
+        return false
+    }
+
+    static func current(opensApp: Bool = ShieldOffer.opensApp, canNotify: () -> Bool) -> ShieldOffer {
+        if opensApp { return .app }
+        return canNotify() ? .notification : .close
+    }
+
+    static func step(primary: Bool, offered: ShieldOffer?, opensApp: Bool = ShieldOffer.opensApp) -> Step {
+        guard primary else { return .close }
+        if opensApp { return .openApp }
+        return offered == .notification ? .notify : .close
+    }
+}
+
 enum ShieldContent {
 
     enum Reason: Equatable {
@@ -18,6 +46,7 @@ enum ShieldContent {
         let title: String
         let subtitle: String
         let button: String
+        let secondButton: String?
         let themeId: String?
     }
 
@@ -98,6 +127,7 @@ enum ShieldContent {
         for reason: Reason,
         snapshot: ShieldSnapshot?,
         blockedName: String?,
+        offer: ShieldOffer,
         now: Date,
         calendar: Calendar = ShieldContent.gregorian()
     ) -> Copy {
@@ -166,8 +196,24 @@ enum ShieldContent {
             icon: icon,
             title: title,
             subtitle: lines.joined(separator: "\n"),
-            button: L("shield.button.close", "Close app"),
+            button: button(for: offer),
+            secondButton: offer == .close ? nil : button(for: .close),
             themeId: snapshot?.style?.theme
+        )
+    }
+
+    static func button(for offer: ShieldOffer) -> String {
+        switch offer {
+        case .app: return format(L("shield.button.open", "Open %@"), AppBrand.displayName)
+        case .notification: return L("shield.button.notify", "Open via notification")
+        case .close: return L("shield.button.close", "Close app")
+        }
+    }
+
+    static func notice() -> (title: String, body: String) {
+        (
+            format(L("shield.notice.title", "Open %@"), AppBrand.displayName),
+            L("shield.notice.body", "Tap here to see what's left today.")
         )
     }
 
