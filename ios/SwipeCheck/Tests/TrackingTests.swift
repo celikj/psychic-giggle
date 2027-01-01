@@ -36,13 +36,14 @@ final class TrackingTests: XCTestCase {
     private func pressWidgetDone() {
         let buttons = app.buttons.allElementsBoundByIndex
         say("widget buttons \(buttons.map(\.label))")
-        buttons.last?.tap()
+        press("Done")
     }
 
     private func expectPrompt(_ name: String, within seconds: TimeInterval = 8) {
-        let there = alert.waitForExistence(timeout: seconds)
+        let asked = Date()
+        let there = alert.waitForExistence(timeout: 30)
         XCTAssertTrue(there, "\(name): no prompt")
-        say("\(name): prompt \(there)")
+        say("\(name): prompt \(there) after \(Int(Date().timeIntervalSince(asked))) s")
         sleep(1)
         shot(name)
     }

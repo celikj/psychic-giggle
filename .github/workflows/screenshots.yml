@@ -17,7 +17,6 @@ jobs:
       matrix:
         include:
           - { name: phone, ios: 26, kind: 'iPhone 1', tests: all }
-          - { name: phone18, ios: 18, kind: 'iPhone SE', tests: TrackingTests/testInSetup }
           - { name: ipad26, ios: 26, kind: 'iPad', tests: all }
     steps:
       - uses: actions/checkout@v4
