@@ -329,6 +329,7 @@ On an iPhone with iOS 26 and on an iPad, the bubble's arrow touches the button t
 ### Backup
 
 - [ ] **Export:** the sheet works, the file's name and contents are right, and the share sheet presents as a popover on iPad. (#102)
+- [ ] **Export and import answer (P3-66):** while the share sheet is open and after it closes, no "Could not export your data" shows on the page. "Import data" with a picked file brings its items back.
 - [ ] **Import:** a file the old version exported and one this version exported both restore items, habits and dailies; a wrong file is refused with the not-a-backup message. (#102)
 - [ ] **The automatic backup** says "This device" in all five languages, and its "last saved" line updates a few seconds after a change. Delete the app and install it again: no backup is offered, and with iCloud Sync on the items come back through sync.
 - [ ] **An empty backup is not offered:** quit the app during the first run before anything is saved, wait ten seconds, open it again: the first run goes on and no restore question shows.

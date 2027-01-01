@@ -11,6 +11,8 @@ enum NativeRouter {
 
     static weak var shell: UIViewController?
 
+    private static let systemScreenWait = Duration.seconds(5)
+
     static var isPresented: Bool { current != nil }
 
     static func presenter() -> UIViewController? {
@@ -33,7 +35,12 @@ enum NativeRouter {
             onShown(shown)
         }
         top.present(host, animated: true) { answer(host.presentingViewController != nil) }
-        if top.presentedViewController !== host { answer(false) }
+        guard top.presentedViewController !== host else { return }
+        guard host is UIActivityViewController || host is UIDocumentPickerViewController else { return answer(false) }
+        Task {
+            try? await Task.sleep(for: systemScreenWait)
+            if host.presentingViewController == nil { answer(false) }
+        }
     }
 
     static func didDismiss(_ host: UIViewController) {
