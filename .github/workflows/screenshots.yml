@@ -1,11 +1,11 @@
 name: Screenshots
 on:
   push:
-    branches: ['screenshots/tracking-prompt']
+    branches: ['screenshots/tracking-languages']
 permissions:
   contents: read
 concurrency:
-  group: tracking-prompt
+  group: tracking-languages
   cancel-in-progress: true
 jobs:
   rating:
@@ -16,8 +16,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: phone, ios: 26, kind: 'iPhone 1', tests: all }
-          - { name: ipad26, ios: 26, kind: 'iPad', tests: all }
+          - { name: sys-tr, ios: 26, kind: 'iPhone 1', tests: TrackingTests/testSystemLanguage, lang: tr }
+          - { name: sys-de, ios: 26, kind: 'iPhone 1', tests: TrackingTests/testSystemLanguage, lang: de }
+          - { name: sys-es, ios: 26, kind: 'iPhone 1', tests: TrackingTests/testSystemLanguage, lang: es }
+          - { name: sys-fr, ios: 26, kind: 'iPhone 1', tests: TrackingTests/testSystemLanguage, lang: fr }
     steps:
       - uses: actions/checkout@v4
       - name: Draw
@@ -40,6 +42,9 @@ jobs:
           fi
           xcrun simctl boot "$udid" || true
           xcrun simctl bootstatus "$udid" -b
+          xcrun simctl spawn "$udid" defaults write "Apple Global Domain" AppleLanguages -array ${{ matrix.lang }}
+          xcrun simctl spawn "$udid" defaults write "Apple Global Domain" AppleLocale -string ${{ matrix.lang }}
+          xcrun simctl shutdown "$udid"; xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b
           only=""; [ "${{ matrix.tests }}" = all ] || only="-only-testing:SwipeTests/${{ matrix.tests }}"
           cd ios/SwipeCheck
           xcodebuild -project SwipeCheck.xcodeproj -scheme SwipeTests -configuration Debug -destination "id=$udid" $only test 2>&1 | tee /tmp/full.log | grep -E "error:|\[dialog\]|Test Case|TEST|MISSING" || { tail -60 /tmp/full.log; exit 1; }

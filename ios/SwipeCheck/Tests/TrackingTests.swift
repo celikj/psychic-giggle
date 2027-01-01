@@ -117,6 +117,18 @@ final class TrackingTests: XCTestCase {
         expectNoPrompt("no-key")
     }
 
+    func testSystemLanguage() {
+        app = XCUIApplication()
+        app.resetAuthorizationStatus(for: .userTracking)
+        app.launchEnvironment = ["STEP": "attribution"]
+        app.launch()
+        sleep(3)
+        let titles = ["Devam et", "Weiter", "Continuar", "Continuer"]
+        press(titles.first { app.buttons[$0].exists } ?? "Continue")
+        expectPrompt("system")
+        say("text \(alert.staticTexts.allElementsBoundByIndex.map(\.label)) \(alert.buttons.allElementsBoundByIndex.map(\.label))")
+    }
+
     func testLanguages() {
         for (language, next) in ["tr": "Devam et", "de": "Weiter", "es": "Continuar", "fr": "Continuer"] {
             launch(["STEP": "attribution"], language: language)
