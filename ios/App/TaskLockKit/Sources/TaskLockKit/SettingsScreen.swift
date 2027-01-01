@@ -6,6 +6,10 @@ public enum SettingsText {
     public static let subscription = String(localized: "subscription", defaultValue: "Subscription")
     public static let active = String(localized: "active.unlimited.locking.tasks.and.routines", defaultValue: "Active: unlimited locking tasks and routines")
     public static let activeLifetime = String(localized: "settings.premium.lifetime", defaultValue: "Lifetime: paid once, nothing renews")
+    public static func activeGift(until date: String) -> String {
+        String(localized: "settings.premium.gift", defaultValue: "A gift until \(date): nothing to pay, nothing renews")
+    }
+    public static let activeGiftForGood = String(localized: "settings.premium.gift_for_good", defaultValue: "A gift for good: nothing to pay, nothing renews")
     public static let lifetimeSubscriptionNote = String(localized: "settings.premium.lifetime_subscription", defaultValue: "Premium is yours for life. If you also had a subscription, make sure it's cancelled so it doesn't renew.")
     public static let manageSubscription = String(localized: "manage.subscription", defaultValue: "Manage subscription")
     public static func upgradeTo(_ premiumName: String) -> String {
@@ -326,7 +330,12 @@ public struct SettingsScreen: View {
     }
 
     private var premiumDetail: String {
-        if model.premiumSource != .subscription { return SettingsText.activeLifetime }
+        switch model.premiumSource {
+        case .lifetime: return SettingsText.activeLifetime
+        case .gift(let until?, _): return SettingsText.activeGift(until: until.formatted(date: .long, time: .omitted))
+        case .gift(nil, _): return SettingsText.activeGiftForGood
+        case .subscription: break
+        }
         return model.billingIssueState == .inGracePeriod ? SettingsText.activePaymentRetry : SettingsText.active
     }
 
