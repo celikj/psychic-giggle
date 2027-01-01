@@ -17,6 +17,7 @@ final class ReviewPrompter {
         ask: { Self.requestStoreReview() },
         presentSheet: { [weak self] in self?.presentSheet() ?? false }
     )
+    var wear: @MainActor () -> LockWear = { .nothing }
     private weak var sheetHost: UIViewController?
     private var paywallOpen = false
     private var reportOpen = false
@@ -108,13 +109,7 @@ final class ReviewPrompter {
             openURL: { UIApplication.shared.open($0) },
             close: { [weak self] in self?.sheetHost?.dismiss(animated: true) }
         )
-        let host = UIHostingController(rootView: PreRatingSheet(model: model))
-        host.modalPresentationStyle = .pageSheet
-        if let sheet = host.sheetPresentationController {
-            sheet.detents = [.medium(), .large()]
-            sheet.prefersGrabberVisible = false
-            sheet.preferredCornerRadius = 28
-        }
+        let host = PreRatingHost(model: model, wear: wear())
         top.present(host, animated: true)
         sheetHost = host
         return true

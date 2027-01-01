@@ -71,6 +71,7 @@ enum TasksEnvironment {
                 && tasks?.celebrating != true && firstUnlock?.pending != true && engagement?.celebration.isEmpty != false
         })
         streakIntroRef = streakIntro
+        ReviewPrompter.shared.wear = { [weak engagement] in engagement?.wear ?? .nothing }
         FeedbackPresenter.shared.isBusy = { [weak tasks, weak dailies, weak blocker, weak firstUnlock, weak engagement, weak streakIntro] in
             if shell.profileShown || shell.streakSaved != nil { return true }
             if let tasks, tasks.editor != nil || tasks.pendingUndo != nil || tasks.celebrating { return true }

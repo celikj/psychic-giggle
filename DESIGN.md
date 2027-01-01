@@ -173,7 +173,7 @@ One palette with two kinds of entry: the house tokens, which have a single value
 - **House Raised** (#211D1C, `houseRaised`): a row, a chip, a field, a card and the prompt preview on the house ground.
 - **House Screen** (#FBF1E8, `houseScreen`): the screen, as in a cinema screen. Text on the house and the one pill button of each screen. At reduced alpha it is the second and third rank of text: 0.72 and 0.68 for detail lines, 0.6 for Skip and footnote notes, 0.55 for a placeholder, 0.52 and 0.5 for the quietest lines, 0.3 for the sheet's grabber, 0.14 for the progress track, 0.07 for an unchosen check's fill.
 - **Accent** (#FF6B7D in dark, the house's only value since it is always dark, `accent`): the padlock, the check of a chosen row or chip, the progress line, the typed caret, the estimate figure and the slider tint.
-- **Visitor** (#FFD27A, `visitor`; #F59A4A, `visitorGlow`): Peek, the light that lives in the padlock, and the room behind the keyhole. The same in both appearances, and used nowhere else.
+- **Visitor** (#FFD27A, `visitor`; #F59A4A, `visitorGlow`): Peek, the light that lives in the padlock, and the room behind the keyhole. The same in both appearances, and used elsewhere only for the lit stars of the star window.
 - **Done** (#34D399, `done`): only "open": the practice task's check once it is off and the pile's "Open" label. The practice screen's app pile takes its own colours.
 - **Alert** (#FBBF24, `alert`): the refusal line under the Screen Time permission and the first item's save failure, in footnote.
 
@@ -262,6 +262,7 @@ Continuous corners throughout the house: 16 points for a row, a chip, a field, t
 - **Practice** (`LockPractice`, 2026-12-31): the app pile at 176 points over one task on `house`, 60 points or taller, 16 radius, that the user checks off before Screen Time access is asked for. It uses Today's own swipe (`RowSwipe`), so what is learned here holds there; a `done` ring fills with the finger, then the check lands in the same colour, Peek jumps out and the pile opens. A fingertip shows the swipe up to three times and stops at the first touch. Behaviour borrowed from Open UI's recordings 1643 (a coachmark shows the drag), snippet 069 (the ring follows the finger) and 0463 (the value beside the ask).
 - **Prompt preview**, **widget steps**, **notification badge**: drawn stand-ins in `houseRaised` with `houseScreen` shapes.
 - **Rating sheet** (`OnboardingRatingSheet`): the house as a sheet, a 36 by 5 grabber at 0.3, the padlock at 64, one question, a pill and a text button.
+- **Star window** (`PreRatingSheet`, design chosen by Ali from three, 2027-01-01): the same house as a sheet, as tall as what it holds (`PreRatingHost`), dark in both appearances. Peek at 104 points, in the clothes he wears elsewhere, over the question, five filled stars of 36 points on 52 point targets (`houseScreen` at 0.35, `visitor` once lit), one line in `visitor` that says what the stars mean, and Not now. Peek's face follows the stars: stern, hidden in the dark, hands on the edge, at the keyhole, out of the lock. No star is lit at the start. The stars rest for 0.9 seconds before the next step, and another tap in that time changes the answer. Peek stays in place through the later steps while only the words under him change; he leaves the feedback step to the keyboard.
 
 **Plain system look parts.**
 
