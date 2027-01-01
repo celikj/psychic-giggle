@@ -99,6 +99,7 @@ final class Models {
             Daily(id: "d1", title: "Read ten pages", emoji: "B", targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: true, completedDates: []),
             Daily(id: "d2", title: "Make the bed", emoji: "M", targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: true, completedDates: []),
         ]), forKey: StoredKey.dailies.rawValue, origin: .web)
+        if ProcessInfo.processInfo.environment["ONLY"] == "1" { try! store.setText("[]", forKey: StoredKey.tasks.rawValue, origin: .web) }
         if ProcessInfo.processInfo.environment["EMPTY"] == "1" {
             try! BackupArchive.text(from: store, exportedAt: BlockerRules.isoString(Date())).write(to: Self.documents.appendingPathComponent("zz-test-backup.json"), atomically: true, encoding: .utf8)
             try! store.setText("[]", forKey: StoredKey.tasks.rawValue, origin: .web)

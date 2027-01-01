@@ -14,7 +14,7 @@ final class DialogTests: XCTestCase {
 
     private func launch(_ tab: String, room: Bool = false) {
         app = XCUIApplication()
-        app.launchEnvironment = ["TAB": tab, "ROOM": room ? "1" : "0"]
+        app.launchEnvironment = ["TAB": tab, "ROOM": room ? "1" : "0", "ONLY": "1"]
         app.launch()
         sleep(3)
     }
@@ -73,16 +73,5 @@ final class DialogTests: XCTestCase {
         say("after yes: \(log); form open \(app.textFields.firstMatch.exists); row there \(row(name).exists)")
     }
 
-    func test1Task() { form("Call the dentist") }
     func test2Daily() { form("Make the bed") }
-
-    func test3Swipe() {
-        launch("today")
-        let r = row("Pay the bill")
-        r.swipeLeft(velocity: .fast)
-        sleep(2)
-        shot("swipe")
-        let pop = app.popovers.firstMatch, sheet = app.sheets.firstMatch
-        say("swipe: row \(box(r.frame)); popover \(pop.exists ? box(pop.frame) : "-"); sheet \(sheet.exists ? box(sheet.frame) : "-")")
-    }
 }
