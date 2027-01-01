@@ -14,14 +14,15 @@ public struct TrialReminderContent: Equatable, Sendable {
         timeline: TrialTimeline.Timeline,
         premiumName: String,
         product: PaywallProduct?,
+        now: Date = Date(),
         locale: Locale = .current,
         timeZone: TimeZone = .current,
         resolve: (PaywallMessage) -> String = PaywallCopy.englishText
     ) -> TrialReminderContent {
         let values = [
             "premiumName": premiumName,
-            "date": PaywallDates.date(timeline.endsAt, locale: locale, timeZone: timeZone),
-            "cancelDate": PaywallDates.date(timeline.cancelBefore, locale: locale, timeZone: timeZone),
+            "date": PaywallDates.date(timeline.endsAt, now: now, locale: locale, timeZone: timeZone),
+            "cancelDate": PaywallDates.date(timeline.cancelBefore, now: now, locale: locale, timeZone: timeZone),
             "cancelTime": PaywallDates.time(timeline.cancelBefore, locale: locale, timeZone: timeZone),
         ]
         let cadence = product.flatMap { SubscriptionCopy.cadence(SubscriptionCopy.parsePeriod($0.subscriptionPeriod), resolve: resolve) } ?? ""

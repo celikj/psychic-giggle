@@ -183,6 +183,7 @@ public struct AppListScreen<Catalog: View>: View {
             }
             .navigationDestination(for: Step.self) { _ in
                 catalog()
+                    .keepsBackSwipeOverSystemView()
                     .navigationTitle(AppListText.add)
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar { doneItem }

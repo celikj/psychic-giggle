@@ -144,6 +144,7 @@ public struct ScreenTimePage: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .keepsBackSwipeOverSystemView()
         .onChange(of: range) { _, now in opened.insert(now) }
         .keepsFresh($asOf, active: active)
         .task {
