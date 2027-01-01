@@ -13,6 +13,7 @@ final class AdAttribution {
     private var measurement: AdMeasurement?
     private var asking: Task<Void, Never>?
     private var touches: TouchWatch?
+    private var setupJustClosed = false
 
     private init() {}
 
@@ -47,6 +48,15 @@ final class AdAttribution {
         Task { await measurement.trialBecamePaid() }
     }
 
+    func askInSetup() {
+        guard let measurement, measurement.wantsToAsk else { return }
+        Task { await ask(measurement) }
+    }
+
+    func setupClosed() {
+        setupJustClosed = measurement?.wantsToAsk == true
+    }
+
     func appBecameActive() {
         guard let measurement, asking == nil else { return }
         asking = Task { [weak self] in
@@ -59,21 +69,27 @@ final class AdAttribution {
     func appEnteredBackground() {
         asking?.cancel()
         asking = nil
+        setupJustClosed = false
         forgetTouches()
     }
 
     private func askAtTheRightMoment(_ measurement: AdMeasurement) async {
         while !Task.isCancelled, measurement.wantsToAsk {
             watchTouches()
-            if FeedbackPresenter.shared.isRightMoment(touches: touches, invited: false) {
-                ReviewPrompter.shared.setQuestionOpen(true)
-                _ = await ATTrackingManager.requestTrackingAuthorization()
-                ReviewPrompter.shared.setQuestionOpen(false)
-                await measurement.deliver()
+            if !AccessGate.shared.closed, FeedbackPresenter.shared.isRightMoment(touches: touches, invited: setupJustClosed) {
+                setupJustClosed = false
+                await ask(measurement)
                 return
             }
             try? await Task.sleep(for: Self.momentInterval)
         }
+    }
+
+    private func ask(_ measurement: AdMeasurement) async {
+        ReviewPrompter.shared.setQuestionOpen(true)
+        _ = await ATTrackingManager.requestTrackingAuthorization()
+        ReviewPrompter.shared.setQuestionOpen(false)
+        await measurement.deliver()
     }
 
     private func watchTouches() {

@@ -393,6 +393,8 @@ private final class FakeOnboardingServices: OnboardingServices {
     var finishes: [FirstRunCompletion.Result] = []
     var closes = 0
     var reviewRequests = 0
+    var trackingAsks: [OnboardingStep?] = []
+    var shownStep: () -> OnboardingStep? = { nil }
     var opened: [URL] = []
 
     var holdsAccess = false
@@ -442,6 +444,10 @@ private final class FakeOnboardingServices: OnboardingServices {
 
     func setMilestones(_ attributes: [String: String]) {
         milestones.append(attributes)
+    }
+
+    func askToTrack() {
+        trackingAsks.append(shownStep())
     }
 
     func finish(_ result: FirstRunCompletion.Result) {
@@ -590,6 +596,53 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(events("review_prompt_requested").count, 0)
         XCTAssertEqual(sink.person.filter { $0.props["acquisition_channel"] == "friend" }.count, 1)
         XCTAssertEqual(events("onboarding_skipped").count, 0)
+    }
+
+    private func reachTheAttribution(_ model: OnboardingModel) {
+        services.shownStep = { [weak model] in model?.state.step }
+        model.appear()
+        for _ in 0..<10 where model.state.step != .attribution { model.next() }
+        XCTAssertEqual(model.state.step, .attribution)
+        XCTAssertTrue(services.trackingAsks.isEmpty)
+    }
+
+    func testTrackingIsAskedForRightAfterTheQuestionAboutWhereTheyHeardOfTheApp() {
+        let model = make()
+        reachTheAttribution(model)
+        model.attribution = .social
+        model.next()
+        XCTAssertEqual(services.trackingAsks, [.howItWorks], "the next screen is there before the prompt, whatever comes of it")
+        model.next()
+        XCTAssertEqual(model.state.step, .screenTimePermission)
+        XCTAssertEqual(services.trackingAsks.count, 1)
+    }
+
+    func testTrackingIsAskedForWithoutAnAnswerToo() {
+        let model = make()
+        reachTheAttribution(model)
+        model.next()
+        XCTAssertEqual(services.trackingAsks, [.howItWorks])
+    }
+
+    func testTrackingIsNotAskedForWhenTheQuestionIsSkippedOrLeftBackwards() {
+        let model = make()
+        reachTheAttribution(model)
+        model.attribution = .social
+        model.back()
+        XCTAssertTrue(services.trackingAsks.isEmpty)
+        for _ in 0..<10 where model.state.step != .attribution { model.next() }
+        model.skip()
+        XCTAssertEqual(model.state.step, .screenTimePermission)
+        XCTAssertTrue(services.trackingAsks.isEmpty)
+    }
+
+    func testTheReplayNeverAsksForTracking() {
+        let model = make(.replay)
+        reachTheAttribution(model)
+        model.attribution = .social
+        model.next()
+        XCTAssertEqual(model.state.step, .howItWorks)
+        XCTAssertTrue(services.trackingAsks.isEmpty)
     }
 
     func testPremiumIsPassedOverForASubscriber() async throws {

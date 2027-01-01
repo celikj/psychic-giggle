@@ -55,10 +55,6 @@ final class AdMeasurementTests: XCTestCase {
         try store.setText(StoredJSON.encode(TelemetryBuckets.localDay(day)), forKey: StoredKey.installDate.rawKey, origin: .native)
     }
 
-    private func unlockedOnce() throws {
-        try store.setText(ReviewPromptRules.storedText(ReviewPromptState(unlockDays: 1)), forKey: StoredKey.reviewPrompt.rawKey, origin: .native)
-    }
-
     private func makeMeasurement() throws -> AdMeasurement {
         let partner = try XCTUnwrap(AdPartnerClient(sdkKey: key, bundleId: "app.id", osVersion: "26.1", transport: transport))
         return AdMeasurement(
@@ -170,7 +166,6 @@ final class AdMeasurementTests: XCTestCase {
     func testAnInstallFromBeforeIsNeitherCountedNorAsked() async throws {
         date = installDay.addingTimeInterval(24 * 60 * 60)
         permission = .allowed
-        try unlockedOnce()
         let measurement = try makeMeasurement()
         await measurement.launched()
         await measurement.reached(.purchase)
@@ -191,12 +186,10 @@ final class AdMeasurementTests: XCTestCase {
         XCTAssertEqual(posted, [.install, .trialStarted, .purchase])
     }
 
-    func testItAsksAfterTheFirstUnlockWithinAWeekAndNeverTwice() async throws {
+    func testItAsksFromTheFirstLaunchWithinAWeekAndNeverTwice() async throws {
         let measurement = try makeMeasurement()
         XCTAssertFalse(measurement.wantsToAsk)
         await measurement.launched()
-        XCTAssertFalse(measurement.wantsToAsk)
-        try unlockedOnce()
         XCTAssertTrue(measurement.wantsToAsk)
         date = installDay.addingTimeInterval(7 * 24 * 60 * 60)
         XCTAssertTrue(measurement.wantsToAsk)

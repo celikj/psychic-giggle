@@ -74,11 +74,25 @@ Checked on 2026-12-30, from the companies' own pages unless noted.
 
 ## Who is asked, and when
 
-Only a new install, once, within seven days, after its first unlocked day, at a
-quiet moment: nothing on screen, no lock running, no touch for four seconds, and
-not within ten minutes of a paywall or a rating question. Nothing in the app
-depends on the answer. An install that predates the feature is never asked or counted.
-The user can change the answer in iOS Settings → Privacy & Security → Tracking.
+Only a new install, once, within seven days. iOS shows its own prompt; the app has no
+screen before it. An install that predates the feature, and the replayed intro, are
+never asked. The moments, in order:
+
+1. **In the setup,** when the user continues from "Where did you hear about us", with
+   an answer or without one. The next screen is already there, so nothing waits for the
+   prompt. The app doesn't use the answer to the question to decide anything here.
+2. **When the setup closes,** for a user who skipped that question, or when iOS couldn't
+   show the prompt before. It waits until nothing is on screen (the starter questions, a
+   required Premium screen) and one second has passed without a touch.
+3. **At a quiet moment later:** nothing on screen, no lock running, no touch for four
+   seconds, and not within ten minutes of a paywall, the setup or a rating question.
+
+It never comes over a paywall, the Screen Time or the notification prompt, or a rating
+question, nor while a required Premium screen is due. Nothing in the app depends on the
+answer. The user can change it in iOS Settings → Privacy & Security → Tracking.
+
+Until build 49 of 1.3.0 the prompt waited for the first unlocked day. Ali moved it into
+the setup on 2027-01-01, because more people get that far.
 
 ## While it is off
 
@@ -107,9 +121,9 @@ its four translations. Builds 46 to 48 of 1.3.0 still had it.
    trial, `purchase` (3) to Subscribe. 0 is the install alone. Tenjin takes the values as
    a table and gives a link that Meta's Events Manager imports; TikTok takes the
    table itself. Send one test install from a TestFlight build and look for it in Tenjin.
-5. In App Review's notes, say where the prompt appears: "The tracking prompt
-   appears within the first week, after the first time all locking tasks are done
-   and the app has been idle for a few seconds."
+5. In App Review's notes, say where the prompt appears: "The tracking prompt appears in
+   the setup, after the question 'Where did you hear about Steadlock?'. If that question is
+   skipped, it appears when the setup closes."
 
 Keep off, or installs and purchases are counted twice: RevenueCat's Tenjin, Meta
 Ads and similar integrations, and any other SDK that sets conversion values.
