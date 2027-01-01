@@ -37,7 +37,8 @@ final class Root: UIViewController {
                 return true
             },
             openURL: { _ in },
-            close: { [weak self] in self?.sheet?.dismiss(animated: true) }
+            close: { [weak self] in self?.sheet?.dismiss(animated: true) },
+            after: { wait, work in ReviewPromptWatch.mainActorDelay(wait + (Double(ProcessInfo.processInfo.environment["HOLD"] ?? "0") ?? 0), work) }
         )
         let host = PreRatingHost(model: model, wear: LockWear(rawValue: ProcessInfo.processInfo.environment["WEAR"] ?? "nothing") ?? .nothing)
         present(host, animated: true)

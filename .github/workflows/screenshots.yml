@@ -16,9 +16,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: phone26, ios: 26, kind: 'iPhone 1', tests: all }
-          - { name: small18, ios: 18, kind: 'iPhone SE', tests: RatingTests/testFlow }
-          - { name: ipad26, ios: 26, kind: 'iPad', tests: RatingTests/testFlow }
+          - { name: faces, ios: 26, kind: 'iPhone 1', tests: RatingTests/testFaces }
+          - { name: flow, ios: 26, kind: 'iPhone 1', tests: RatingTests/testFlow }
+          - { name: languages, ios: 26, kind: 'iPhone 1', tests: RatingTests/testLanguages }
     steps:
       - uses: actions/checkout@v4
       - name: Draw

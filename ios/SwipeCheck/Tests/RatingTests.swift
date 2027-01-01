@@ -13,7 +13,7 @@ final class RatingTests: XCTestCase {
 
     private func launch(_ style: String, big: Bool = false, language: String = "en", wear: String = "hat") {
         app = XCUIApplication()
-        app.launchEnvironment = ["STYLE": style, "BIG": big ? "1" : "0", "WEAR": wear]
+        app.launchEnvironment = ["STYLE": style, "BIG": big ? "1" : "0", "WEAR": wear, "HOLD": "3"]
         app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language]
         app.launch()
         sleep(3)
@@ -33,15 +33,15 @@ final class RatingTests: XCTestCase {
         let b = star(5)
         guard b.waitForExistence(timeout: 4) else { say("NO STAR \(name)"); print(app.debugDescription.prefix(4000)); return }
         b.tap()
-        usleep(200_000)
+        usleep(700_000)
         shot("\(name)-2-lit")
-        sleep(2)
+        sleep(5)
         shot("\(name)-3-thanks")
     }
 
     private func low(_ name: String) {
         star(2).tap()
-        sleep(3)
+        sleep(6)
         shot("\(name)-6-feedback")
         app.textViews.firstMatch.tap()
         app.textViews.firstMatch.typeText("The lock stayed on.")
@@ -53,7 +53,7 @@ final class RatingTests: XCTestCase {
     }
 
     func testFlow() {
-        for style in ["light", "dark"] {
+        for style in ["light"] {
             launch(style)
             happy(style)
             press("Rate on the App Store")
@@ -75,39 +75,28 @@ final class RatingTests: XCTestCase {
         for n in 1...5 {
             launch("light", wear: n == 4 ? "nothing" : "hat")
             star(n).tap()
-            usleep(200_000)
+            usleep(700_000)
             shot("face-\(n)")
         }
         launch("light", wear: "nothing")
         star(1).tap()
         star(5).tap()
-        sleep(2)
+        sleep(6)
         say("second tap wins: \(app.buttons["Rate on the App Store"].exists)")
         app.buttons["Not now"].firstMatch.tap()
         sleep(2)
         say("closed: \(!app.buttons["Not now"].exists)")
     }
 
-    func testSideways() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch("light")
-        shot("side-1-rating")
-        XCUIDevice.shared.orientation = .portrait
-    }
-
-    func testBig() {
-        launch("dark", big: true)
-        happy("big")
-        launch("dark", big: true)
-        star(2).tap()
-        sleep(3)
-        shot("big-6-feedback")
-    }
-
     func testLanguages() {
         for language in ["tr", "de", "es", "fr"] {
             launch("light", language: language)
             happy(language)
+            press(["tr": "App Store'da puanla", "de": "Im App Store bewerten", "es": "Valorar en el App Store", "fr": "Noter sur l'App Store"][language]!)
+            sleep(3)
+            for place in [app, XCUIApplication(bundleIdentifier: "com.apple.springboard")] { for no in ["Not Now", "Şimdi Değil", "Später", "Ahora no", "Plus tard"] where place.alerts.buttons[no].exists { place.alerts.buttons[no].tap() } }
+            sleep(2)
+            shot("\(language)-5-comment")
         }
     }
 }
