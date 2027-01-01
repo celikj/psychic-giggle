@@ -39,13 +39,7 @@ final class Root: UIViewController {
             openURL: { _ in },
             close: { [weak self] in self?.sheet?.dismiss(animated: true) }
         )
-        let host = UIHostingController(rootView: PreRatingSheet(model: model))
-        host.modalPresentationStyle = .pageSheet
-        if let sheet = host.sheetPresentationController {
-            sheet.detents = [.medium(), .large()]
-            sheet.prefersGrabberVisible = false
-            sheet.preferredCornerRadius = 28
-        }
+        let host = PreRatingHost(model: model, wear: LockWear(rawValue: ProcessInfo.processInfo.environment["WEAR"] ?? "nothing") ?? .nothing)
         present(host, animated: true)
         sheet = host
     }
