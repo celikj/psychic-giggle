@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parsePropertyList } from './property-list.mjs';
 
@@ -9,7 +9,8 @@ const parsePlist = parsePropertyList;
 
 const TARGETS = {
   App: {
-    reasons: ['CA92.1', '1C8F.1'],
+    reasons: { NSPrivacyAccessedAPICategoryUserDefaults: ['CA92.1', '1C8F.1'], NSPrivacyAccessedAPICategorySystemBootTime: ['35F9.1'] },
+    code: ['App', 'Shared', 'TaskLockKit/Sources'],
     collected: [
       { type: 'NSPrivacyCollectedDataTypeUserID', purposes: ['NSPrivacyCollectedDataTypePurposeAnalytics', 'NSPrivacyCollectedDataTypePurposeAppFunctionality'] },
       { type: 'NSPrivacyCollectedDataTypeProductInteraction', purposes: ['NSPrivacyCollectedDataTypePurposeAnalytics'] },
@@ -19,12 +20,27 @@ const TARGETS = {
       { type: 'NSPrivacyCollectedDataTypeDeviceID', purposes: ['NSPrivacyCollectedDataTypePurposeAppFunctionality'] },
     ],
   },
-  ShieldConfig: { reasons: ['1C8F.1'], collected: [] },
-  ShieldActions: { reasons: ['1C8F.1'], collected: [] },
-  TaskMonitor: { reasons: ['1C8F.1'], collected: [] },
-  TaskLockWidget: { reasons: ['1C8F.1'], collected: [] },
-  ScreenTimeReport: { reasons: ['1C8F.1'], collected: [] },
+  ShieldConfig: { reasons: { NSPrivacyAccessedAPICategoryUserDefaults: ['1C8F.1'] }, code: ['ShieldConfig', 'Shared'], collected: [] },
+  ShieldActions: { reasons: { NSPrivacyAccessedAPICategoryUserDefaults: ['1C8F.1'] }, code: ['ShieldActions', 'Shared'], collected: [] },
+  TaskMonitor: { reasons: { NSPrivacyAccessedAPICategoryUserDefaults: ['1C8F.1'] }, code: ['TaskMonitor', 'Shared'], collected: [] },
+  TaskLockWidget: { reasons: { NSPrivacyAccessedAPICategoryUserDefaults: ['1C8F.1'] }, code: ['TaskLockWidget', 'Shared'], collected: [] },
+  ScreenTimeReport: { reasons: { NSPrivacyAccessedAPICategoryUserDefaults: ['1C8F.1'] }, code: ['ScreenTimeReport', 'Shared'], collected: [] },
 };
+
+const REASONED_APIS = {
+  NSPrivacyAccessedAPICategoryUserDefaults: /\bUserDefaults\b|@AppStorage\b/,
+  NSPrivacyAccessedAPICategorySystemBootTime: /\bsystemUptime\b|\bmach_absolute_time\b|\bkern\.boottime\b/,
+  NSPrivacyAccessedAPICategoryFileTimestamp: /\b(creationDateKey|contentModificationDateKey|creationDate|modificationDate|fileModificationDate|getattrlist|getattrlistbulk|fgetattrlist|getattrlistat|fstatat|lstat|fstat)\b|\bstat\(/,
+  NSPrivacyAccessedAPICategoryDiskSpace: /\b(volumeAvailableCapacity\w*|volumeTotalCapacity\w*|systemFreeSize|systemSize|statfs|statvfs|fstatfs|fstatvfs)\b/,
+  NSPrivacyAccessedAPICategoryActiveKeyboards: /\bactiveInputModes\b/,
+};
+
+function swiftIn(folder) {
+  return readdirSync(ROOT + `ios/App/${folder}`, { recursive: true })
+    .filter((name) => name.endsWith('.swift'))
+    .map((name) => read(`ios/App/${folder}/${name}`))
+    .join('\n');
+}
 
 const manifests = Object.fromEntries(
   Object.keys(TARGETS).map((target) => [target, parsePlist(read(`ios/App/${target}/PrivacyInfo.xcprivacy`))])
@@ -57,11 +73,24 @@ describe('privacy manifests', () => {
     }
   });
 
-  it('declare UserDefaults, the only required-reason API the app code uses, with each target\'s reasons', () => {
+  it('declare the required-reason APIs of each target with their reasons', () => {
     for (const [target, manifest] of Object.entries(manifests)) {
-      expect(manifest.NSPrivacyAccessedAPITypes.length, target).toBe(1);
-      expect(manifest.NSPrivacyAccessedAPITypes[0].NSPrivacyAccessedAPIType, target).toBe('NSPrivacyAccessedAPICategoryUserDefaults');
-      expect(sorted(manifest.NSPrivacyAccessedAPITypes[0].NSPrivacyAccessedAPITypeReasons), target).toEqual(sorted(TARGETS[target].reasons));
+      const declared = Object.fromEntries(
+        manifest.NSPrivacyAccessedAPITypes.map((api) => [api.NSPrivacyAccessedAPIType, sorted(api.NSPrivacyAccessedAPITypeReasons)])
+      );
+      const expected = Object.fromEntries(Object.entries(TARGETS[target].reasons).map(([type, reasons]) => [type, sorted(reasons)]));
+      expect(manifest.NSPrivacyAccessedAPITypes.length, target).toBe(Object.keys(expected).length);
+      expect(declared, target).toEqual(expected);
+    }
+  });
+
+  it('leave out no required-reason API that the Swift code of the target names', () => {
+    for (const [target, manifest] of Object.entries(manifests)) {
+      const declared = manifest.NSPrivacyAccessedAPITypes.map((api) => api.NSPrivacyAccessedAPIType);
+      const code = TARGETS[target].code.map(swiftIn).join('\n');
+      for (const [type, names] of Object.entries(REASONED_APIS)) {
+        if (names.test(code)) expect(declared, `${target} uses ${code.match(names)[0]}`).toContain(type);
+      }
     }
   });
 
