@@ -47,7 +47,7 @@ final class DialogTests: XCTestCase {
     private var log: String { app.staticTexts.matching(identifier: "log").allElementsBoundByIndex.last?.label ?? "no log" }
 
     private func row(_ name: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND NOT label CONTAINS[c] %@", name, "done")).firstMatch
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label BEGINSWITH[c] %@", name, "edit")).firstMatch
     }
 
     private func form(_ name: String) {
