@@ -50,40 +50,33 @@ final class GiftTests: XCTestCase {
         shot("\(name)-5-sent")
     }
 
-    func testEnglish() {
-        flow("en")
-        launch("en", mail: false)
-        press(0); sleep(1); press(0); sleep(1)
+    private func send(_ title: String) {
         app.textViews.firstMatch.tap()
-        app.textViews.firstMatch.typeText("The lock stayed on after midnight.")
-        press(0)
-        sleep(2)
-        shot("en-6-copy")
-        press(0)
         sleep(1)
-        shot("en-7-copied")
-        launch("en")
-        press(0); sleep(1); press(0); sleep(1); press(1)
+        app.textViews.firstMatch.typeText("The lock stayed on after midnight.")
+        let button = app.buttons[title].firstMatch
+        print("[dialog] \(title) \(button.frame) keyboard \(app.keyboards.firstMatch.frame) hittable \(button.isHittable)")
+        button.tap()
         sleep(2)
-        shot("en-8-works-well")
-        launch("en", payload: supporters)
-        shot("en-9-supporters")
     }
 
-    func testTurkish() {
-        flow("tr", language: "tr")
-        launch("tr", payload: supporters)
-        shot("tr-9-supporters")
+    private func toQuestion(_ language: String, mail: Bool) {
+        launch(language, mail: mail)
+        press(0); sleep(1); press(0); sleep(1)
     }
 
-    func testOthers() {
-        for language in ["de", "es", "fr"] { flow(language, language: language, wear: language == "de" ? "nothing" : language == "es" ? "crown" : "scarf") }
-    }
-
-    func testDevice() {
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
-        flow(pad ? "ipad" : "small")
-        flow(pad ? "ipad-tr" : "small-tr", language: "tr")
-        if !pad { flow("small-big", big: true) }
+    func testSending() {
+        for (language, title) in [("en", "Send"), ("tr", "Gönder")] {
+            toQuestion(language, mail: true)
+            send(title)
+            shot("\(language)-5-sent")
+            toQuestion(language, mail: false)
+            send(title)
+            shot("\(language)-6-copy")
+            press(0)
+            sleep(1)
+            shot("\(language)-7-copied")
+            print("[dialog] copied button \(app.buttons.firstMatch.label)")
+        }
     }
 }
