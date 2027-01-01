@@ -49,6 +49,7 @@ enum NativeRouter {
             onShown(shown)
         }
         top.present(host, animated: true) { answer(host.presentingViewController != nil) }
+        Log.shared.add("top=\(type(of: top)) got=\(top.presentedViewController.map { String(describing: type(of: $0)) } ?? "nil") from=\(host.presentingViewController.map { String(describing: type(of: $0)) } ?? "nil") shell=\(presenter.presentedViewController.map { String(describing: type(of: $0)) } ?? "nil")")
         if top.presentedViewController !== host { answer(false) }
     }
 
@@ -101,15 +102,15 @@ final class Models {
 }
 
 @main
-struct HostApp: App {
-    var body: some Scene {
-        WindowGroup { RootHost().ignoresSafeArea() }
+final class HostApp: UIResponder, UIApplicationDelegate {
+    var window: UIWindow?
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
+        let window = UIWindow(frame: UIScreen.main.bounds)
+        window.rootViewController = Root()
+        window.makeKeyAndVisible()
+        self.window = window
+        return true
     }
-}
-
-struct RootHost: UIViewControllerRepresentable {
-    func makeUIViewController(context: Context) -> UIViewController { Root() }
-    func updateUIViewController(_ controller: UIViewController, context: Context) {}
 }
 
 final class Root: UIViewController {

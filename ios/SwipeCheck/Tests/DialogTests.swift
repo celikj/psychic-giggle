@@ -46,85 +46,42 @@ final class DialogTests: XCTestCase {
 
     private var log: String { app.staticTexts.matching(identifier: "log").allElementsBoundByIndex.last?.label ?? "no log" }
 
-    func test1Backup() {
+    private var failed: Bool { app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "could not")).firstMatch.exists }
+
+    func test1Export() {
         launch("backup")
-        ask("reset", any("label == %@ AND elementType == 9", "Reset app data"), answer: "Reset")
-        press("Reset")
-        say("after reset: \(log)")
-        launch("backup")
-        ask("import", app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Import data")).firstMatch, answer: "OK")
-        press("OK")
-        sleep(2)
-        shot("import-after")
-        say("after import: \(log)")
-        launch("backup")
-        let export = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Export data")).firstMatch
-        let from = export.frame
-        export.tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Export data")).firstMatch.tap()
         sleep(4)
+        say("export: \(log); failure text \(failed)")
         shot("export")
-        let pop = app.popovers.firstMatch
-        say("export: button \(box(from)); popover \(pop.exists ? box(pop.frame) : "-"); \(log)")
     }
 
-    func test2Blocks() {
-        for room in [false, true] {
-            launch("blocks", room: room)
-            ask("emergency-\(room)", app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "emergency")).firstMatch, answer: "Unlock")
-            press("Unlock")
-            sleep(1)
-            shot("emergency-after-\(room)")
-            say("after unlock room=\(room): \(log); texts \(app.staticTexts.allElementsBoundByIndex.prefix(12).map(\.label))")
-        }
-    }
-
-    func test3Strict() {
-        launch("blocks")
-        let tile = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Strict Mode")).firstMatch
-        if !tile.isHittable { app.swipeUp(); sleep(1) }
-        tile.tap()
+    func test2Import() {
+        launch("backup")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Import data")).firstMatch.tap()
         sleep(2)
-        let knob = any("label == %@ AND (value == %@ OR value == %@)", "Strict Mode", "Off", "On")
-        ask("strict", knob, answer: "Enable")
-        press("Enable")
-        say("after enable: value \(String(describing: knob.value))")
-        shot("strict-after")
+        press("OK")
+        sleep(3)
+        say("import: \(log)")
+        shot("picker")
+        let cancel = app.buttons["Cancel"].firstMatch
+        say("cancel there: \(cancel.exists)")
+        if cancel.exists { cancel.tap() }
+        sleep(3)
+        say("after cancel: state \(app.state.rawValue) \(app.state == .runningForeground ? log : "NOT RUNNING")")
+        shot("picker-after")
     }
 
-    func test4Schedules() {
-        launch("blocks")
-        let tile = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Scheduled")).firstMatch
-        if !tile.isHittable { app.swipeUp(); sleep(1) }
-        tile.tap()
-        sleep(2)
-        func trash(_ name: String) -> XCUIElement { app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@ AND label CONTAINS %@", "Delete", name)).firstMatch }
-        ask("schedule-first", trash("Work"), answer: "Delete it for good")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()
-        sleep(2)
-        say("dismissed: dialog \(app.buttons["Delete it for good"].exists), Work \(trash("Work").exists)")
-        ask("schedule-last", trash("Dinner"), answer: "Pause it for a while")
-        press("Pause it for a while")
-        say("after pause: picker \(app.staticTexts["Pause for how long?"].exists)")
-        shot("schedule-pause")
-        press("Cancel")
-        ask("schedule-last-again", trash("Dinner"), answer: "Delete it for good")
-        press("Delete it for good")
-        shot("schedule-after")
-        say("after delete: Work \(trash("Work").exists) Study \(trash("Study").exists) Dinner \(trash("Dinner").exists)")
-    }
-
-    func test5Today() {
+    func test3Today() {
         launch("today")
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Water the plants")).firstMatch
-        row.swipeLeft()
-        sleep(1)
-        shot("today-swiped")
-        let delete = app.buttons.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "Delete")).allElementsBoundByIndex.first { $0.isHittable }
-        say("today row \(box(row.frame)) delete \(delete.map { box($0.frame) } ?? "none")")
-        delete?.tap()
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Pay the bill")).firstMatch
+        let y = row.frame.midY
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let w = app.frame.width
+        origin.withOffset(CGVector(dx: w * 0.8, dy: y)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: w * 0.15, dy: y)), withVelocity: 500, thenHoldForDuration: 0.1)
         sleep(2)
         shot("today")
         let pop = app.popovers.firstMatch
-        say("today: popover \(pop.exists ? box(pop.frame) : "-")")
+        say("today: row y \(y); popover \(pop.exists ? box(pop.frame) : "-"); sheet \(app.sheets.firstMatch.exists ? box(app.sheets.firstMatch.frame) : "-")")
     }
 }

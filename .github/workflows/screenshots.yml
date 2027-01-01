@@ -1,11 +1,11 @@
 name: Screenshots
 on:
   push:
-    branches: ['screenshots/dialog-places']
+    branches: ['screenshots/dialog-export']
 permissions:
   contents: read
 concurrency:
-  group: dialog-places
+  group: dialog-export
   cancel-in-progress: true
 jobs:
   dialogs:
@@ -16,11 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { ios: 26, kind: iPhone, code: before }
           - { ios: 26, kind: iPhone, code: after }
           - { ios: 18, kind: iPhone, code: after }
-          - { ios: 26, kind: iPad, code: after }
-          - { ios: 18, kind: iPad, code: after }
     steps:
       - uses: actions/checkout@v4
         with:
