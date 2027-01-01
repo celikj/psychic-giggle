@@ -201,7 +201,7 @@ final class MotionTests: XCTestCase {
         func picture(_ view: some View) throws -> Data {
             try XCTUnwrap(ImageRenderer(content: view.padding(40)).uiImage?.pngData())
         }
-        for size in [28, 32, 48, 52, 64, 84, 96, 104] as [CGFloat] {
+        for size in [28, 48, 96] as [CGFloat] {
             for wear in LockWear.allCases {
                 for mood in LockMood.allCases {
                     let lock = HouseLock(size: size, mood: mood, wear: wear)

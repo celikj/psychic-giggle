@@ -81,6 +81,7 @@ enum PeekPath {
     static let width: CGFloat = 160
     static let height: CGFloat = 176
     static let hoopWidth: CGFloat = 14
+    static let openHeadroom: CGFloat = 4
 
     static func unit(size: CGFloat) -> CGFloat { size * 1.4 / height }
 

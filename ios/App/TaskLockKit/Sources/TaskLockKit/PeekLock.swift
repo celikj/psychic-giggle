@@ -29,15 +29,15 @@ public struct HouseLock: View {
         self.init(size: size, mood: .of(lit: lit, open: open), wear: wear, playful: playful)
     }
 
-    public static func headroom(size: CGFloat, wear: LockWear) -> CGFloat {
+    public static func headroom(size: CGFloat, mood: LockMood, wear: LockWear) -> CGFloat {
         switch wear {
-        case .nothing, .scarf: return 0
+        case .nothing, .scarf: return mood == .open ? PeekPath.openHeadroom * PeekPath.unit(size: size) : 0
         case .beanie, .crown, .hat: return PeekPicture.headroom * PeekPath.unit(size: size)
         }
     }
 
     public func withHeadroom() -> some View {
-        padding(.top, Self.headroom(size: size, wear: wear))
+        padding(.top, Self.headroom(size: size, mood: mood, wear: wear))
     }
 
     static var colors: PeekColors {
