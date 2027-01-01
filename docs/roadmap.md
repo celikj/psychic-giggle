@@ -660,6 +660,7 @@ the plan and its pure logic first, the build second.
 | P3-65 | Confirmations open at the button that asks (reported by Ali, 2027-01-01): "Reset app data" asked near the top of the page, far from its row, and so did the import, Strict Mode, the emergency pass and the deletion of a schedule; on the iPad "Export data" opened in the middle of the screen | P3-64 | no | done | #241 |
 | P3-66 | Export and import answer (found while testing P3-65, 2027-01-01): iOS opens the share sheet and the file picker a moment after it is asked, the app took that for a refusal, said the export had failed and ignored the picked file | P3-65 | no | done | #242 |
 | P3-67 | The delete question from the edit form on Today opens at the form's trash (found while testing P3-65, 2027-01-01): the form closed first, and on iOS 26 the question pointed at the item above | P3-65 | no | done | #243 |
+| P3-68 | The star window in the house's look (asked by Ali, 2027-01-01, who chose it from three drawings): Peek's face follows the stars, a word says what they mean, and the sheet is as tall as what it holds. The flow is the same. Its last step no longer thanks for a rating: iOS never says whether its prompt showed, and in TestFlight it never shows | P3-20 | no | done | #246 |
 
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into

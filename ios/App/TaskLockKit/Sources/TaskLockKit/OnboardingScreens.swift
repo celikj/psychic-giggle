@@ -447,13 +447,13 @@ private struct StepSwitch<Step: Equatable, Screen: View>: View {
     }
 }
 
-private struct HousePress: ButtonStyle {
+struct HousePress: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
     }
 }
 
-private struct HouseButton: View {
+struct HouseButton: View {
     let title: String
     var disabled = false
     let action: () -> Void
@@ -539,7 +539,7 @@ private struct AccessWaitStatus: View {
     }
 }
 
-private struct HouseTextButton: View {
+struct HouseTextButton: View {
     let title: String
     var disabled = false
     let action: () -> Void
@@ -605,7 +605,7 @@ private struct HouseRow: View {
     }
 }
 
-private struct HouseTitle: View {
+struct HouseTitle: View {
     let title: String
     var detail: String? = nil
     var centered = true

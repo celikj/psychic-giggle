@@ -24606,41 +24606,6 @@
         }
       }
     },
-    "prerating.rating.detail": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap a star to rate your experience so far."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Şimdiye kadarki deneyiminizi puanlamak için bir yıldıza dokunun."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tippe auf einen Stern, um deine bisherige Erfahrung zu bewerten."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toca una estrella para valorar tu experiencia hasta ahora."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Touche une étoile pour noter ton expérience jusqu'ici."
-          }
-        }
-      }
-    },
     "prerating.star.one": {
       "extractionState": "manual",
       "localizations": {
@@ -25102,31 +25067,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thanks for the rating"
+            "value": "Want to add a few words?"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puanınız için teşekkürler"
+            "value": "Birkaç kelime yazmak ister misiniz?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Danke für deine Bewertung"
+            "value": "Magst du noch ein paar Worte schreiben?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gracias por tu valoración"
+            "value": "¿Quieres escribir unas palabras?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Merci pour ta note"
+            "value": "Envie d'écrire quelques mots ?"
           }
         }
       }
@@ -25137,31 +25102,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Got a minute more? A few words in a review mean a lot."
+            "value": "A short review on the App Store tells other people what to expect."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bir dakikanız daha var mı? Bir yorumda birkaç kelime çok şey ifade eder."
+            "value": "App Store'daki kısa bir yorum, başkalarına ne bekleyeceklerini anlatır."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch eine Minute? Ein paar Worte in einer Rezension bedeuten viel."
+            "value": "Eine kurze Rezension im App Store zeigt anderen, was sie erwartet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Tienes un minuto más? Unas palabras en una reseña significan mucho."
+            "value": "Una reseña corta en el App Store les cuenta a otras personas qué pueden esperar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encore une minute ? Quelques mots dans un avis comptent beaucoup."
+            "value": "Un court avis sur l'App Store dit aux autres à quoi s'attendre."
           }
         }
       }
@@ -34612,6 +34577,216 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ouvrir par notification"
+          }
+        }
+      }
+    },
+    "prerating.rating.tap": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a star"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir yıldıza dokunun"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf einen Stern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca una estrella"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touche une étoile"
+          }
+        }
+      }
+    },
+    "prerating.word.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not for me"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bana göre değil"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts für mich"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No es para mí"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas pour moi"
+          }
+        }
+      }
+    },
+    "prerating.word.two": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could be better"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha iyi olabilir"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Könnte besser sein"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Podría ser mejor"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peut mieux faire"
+          }
+        }
+      }
+    },
+    "prerating.word.three": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It's okay"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İdare eder"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganz okay"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No está mal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ça va"
+          }
+        }
+      }
+    },
+    "prerating.word.four": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I like it"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beğeniyorum"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gefällt mir"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Me gusta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J'aime bien"
+          }
+        }
+      }
+    },
+    "prerating.word.five": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I love it"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bayılıyorum"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich liebe es"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Me encanta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "J'adore"
           }
         }
       }
