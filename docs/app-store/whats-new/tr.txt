@@ -2,6 +2,7 @@ Steadlock'a yeni bir görünüm, gününüzle aranızda daha az adım.
 
 • Peek ile tanışın: asma kilidin içindeki küçük ışık, listenizi bitirdikçe yaklaşır ve uygulamalarınız açılınca dışarı fırlar. Widget'ınızda, engelleme ekranınızda ve yeni uygulama simgesinde de Peek var.
 • Üç sekme: Bugün, Engeller ve İlerleme. Uyku kilidi artık Engeller'de; profiliniz sağ üstteki Peek'ten açılır.
+• Engelleme ekranındaki Steadlock'u aç düğmesi sizi doğrudan bugün kalanlara götürür. iOS 26.5 öncesinde bunu bir bildirimle yapar.
 • Vazgeçmek artık daha zor: süren bir kilidi erken bitirmek her seferinde uzayan bir bekleme ister, Sıkı Mod da zamanlanmış engellemeleri ve odak oturumlarını korur.
 • Uyku kilidinin iki seviyesi: Yavaşlama bir beklemeden sonra bitirilebilir, Bütün gece uyanana kadar sürer.
 • Yeni renkler: sıcak siyah bir koyu tema ve serin, sakin bir açık tema.

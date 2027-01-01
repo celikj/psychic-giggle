@@ -2,6 +2,7 @@ Ein neuer Look für Steadlock und weniger zwischen dir und deinem Tag.
 
 • Das ist Peek: ein kleines Licht im Vorhängeschloss, das näher kommt, je mehr du erledigst, und herausspringt, wenn deine Apps aufgehen. Peek ist auch auf deinem Widget, deinem Sperrbildschirm für Apps und dem neuen App-Symbol.
 • Drei Tabs: Heute, Sperren und Fortschritt. Die Schlafsperre findest du jetzt unter Sperren, dein Profil öffnet sich über Peek oben rechts.
+• Auf dem Sperrbildschirm für Apps bringt dich „Steadlock öffnen“ direkt zu dem, was heute noch ansteht. Vor iOS 26.5 geht das über eine Mitteilung.
 • Schwerer aufzuheben: Eine laufende Sperre vorzeitig zu beenden kostet jetzt eine Wartezeit, die jedes Mal länger wird, und der Strenge Modus hält auch geplante Sperren und Fokussitzungen.
 • Schlafsperre in zwei Stufen: „Runterkommen“ lässt sich nach einer Wartezeit beenden, „Die ganze Nacht“ hält bis zum Aufwachen.
 • Neue Farben: ein dunkles Design in warmem Schwarz und ein kühles, ruhiges helles.
