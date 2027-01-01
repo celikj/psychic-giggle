@@ -1,0 +1,12 @@
+Un nuevo aspecto para Steadlock y menos pasos entre tú y tu día.
+
+• Te presentamos a Peek: una pequeña luz dentro del candado que se acerca a medida que terminas tu lista y salta fuera cuando se abren tus apps. Peek también está en tu widget, en la pantalla de bloqueo de apps y en el nuevo icono.
+• Tres pestañas: Hoy, Bloqueos y Progreso. El bloqueo de sueño está ahora en Bloqueos y tu perfil se abre desde Peek, arriba a la derecha.
+• Más difícil de deshacer: terminar antes un bloqueo en curso exige una espera que se alarga cada vez, y el Modo estricto protege también los bloqueos programados y las sesiones de concentración.
+• Bloqueo de sueño, de dos maneras: Relajarse se puede terminar tras una espera, Toda la noche dura hasta que te despiertas.
+• Colores nuevos: un tema oscuro en negro cálido y uno claro, fresco y tranquilo.
+• Progreso: tu semana de tiempo de uso y tus tres apps más usadas de hoy en una tarjeta.
+• Tus apps bloqueadas en una sola lista: quita una o vuelve a añadir otra que ya habías elegido con un toque.
+• Mantén pulsada una tarea y arrástrala a su sitio.
+• Cuando termines la lista de hoy, elige qué desbloquea tus apps mañana.
+• Una configuración más fluida y una página de Premium que muestra la prueba, el recordatorio y el precio desde el principio.

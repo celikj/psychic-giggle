@@ -95,6 +95,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/upload"
           find docs/app-store/metadata -mindepth 1 -maxdepth 1 -type d -exec cp -R {} "$RUNNER_TEMP/upload/" \;
+          cp -R docs/app-store/version/. "$RUNNER_TEMP/upload/"
           ls "$RUNNER_TEMP/upload"
 
       - name: Download what App Store Connect has now
@@ -116,7 +117,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
           changed=0
           cd "$RUNNER_TEMP/upload"
-          for f in $(find . -type f -name '*.txt' | sort); do
+          for f in $(find . -type f -name '*.txt' -not -path './review_information/*' | sort); do
             f="${f#./}"
             if ! diff -uN --label "App Store Connect: $f" --label "repo: $f" "$RUNNER_TEMP/current/$f" "$f" > "$RUNNER_TEMP/one.diff"; then
               changed=$((changed + 1))
@@ -125,6 +126,7 @@ jobs:
             fi
           done
           echo "$changed file(s) differ from App Store Connect." | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 "$GITHUB_WORKSPACE/scripts/compare-review-notes.py" "$RUNNER_TEMP/current/review_information/notes.txt" review_information/notes.txt | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload to App Store Connect
         if: inputs.mode == 'upload'
