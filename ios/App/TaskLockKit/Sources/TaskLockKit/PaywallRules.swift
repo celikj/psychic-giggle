@@ -120,13 +120,27 @@ public enum PurchaseRules {
 public enum PremiumSource: Equatable, Sendable {
     case subscription
     case lifetime(mayHaveSubscription: Bool)
+    case gift(until: Date?, mayHaveSubscription: Bool)
 
-    public static func of(productIdentifier: String?, oneTimeProducts: Set<String>, purchasedProducts: Set<String>) -> PremiumSource {
+    static let giftPrefix = "rc_promo"
+    static let forGoodYears = 50
+
+    public static func of(productIdentifier: String?, oneTimeProducts: Set<String>, purchasedProducts: Set<String>, granted: Bool = false, expires: Date? = nil, now: Date = Date()) -> PremiumSource {
+        let bought = purchasedProducts.subtracting(oneTimeProducts).filter { !$0.hasPrefix(giftPrefix) }
+        if granted {
+            let forGood = Calendar(identifier: .gregorian).date(byAdding: .year, value: forGoodYears, to: now) ?? .distantFuture
+            return .gift(until: expires.flatMap { $0 < forGood ? $0 : nil }, mayHaveSubscription: !bought.isEmpty)
+        }
         guard let productIdentifier, oneTimeProducts.contains(productIdentifier) else { return .subscription }
-        return .lifetime(mayHaveSubscription: !purchasedProducts.subtracting(oneTimeProducts).isEmpty)
+        return .lifetime(mayHaveSubscription: !bought.isEmpty)
     }
 
-    public var offersManagement: Bool { self != .lifetime(mayHaveSubscription: false) }
+    public var offersManagement: Bool {
+        switch self {
+        case .subscription: return true
+        case .lifetime(let mayHaveSubscription), .gift(_, let mayHaveSubscription): return mayHaveSubscription
+        }
+    }
 }
 
 public enum IntroOfferEligibility: String, Equatable {

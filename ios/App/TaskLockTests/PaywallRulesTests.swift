@@ -137,6 +137,20 @@ final class PaywallRulesTests: XCTestCase {
         XCTAssertTrue(PremiumSource.subscription.offersManagement)
     }
 
+    func testAGrantedPremiumIsAGiftAndNotASubscription() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let nextYear = now.addingTimeInterval(366 * 24 * 60 * 60)
+        let gift = PremiumSource.of(productIdentifier: "rc_promo_premium_custom", oneTimeProducts: [], purchasedProducts: ["rc_promo_premium_custom"], granted: true, expires: nextYear, now: now)
+        XCTAssertEqual(gift, .gift(until: nextYear, mayHaveSubscription: false))
+        XCTAssertFalse(gift.offersManagement)
+        let besideASubscription = PremiumSource.of(productIdentifier: "rc_promo_premium_custom", oneTimeProducts: [], purchasedProducts: ["rc_promo_premium_custom", "annual"], granted: true, expires: nextYear, now: now)
+        XCTAssertEqual(besideASubscription, .gift(until: nextYear, mayHaveSubscription: true))
+        XCTAssertTrue(besideASubscription.offersManagement)
+        let forGood = now.addingTimeInterval(200 * 365 * 24 * 60 * 60)
+        XCTAssertEqual(PremiumSource.of(productIdentifier: "rc_promo_premium_lifetime", oneTimeProducts: [], purchasedProducts: [], granted: true, expires: forGood, now: now), .gift(until: nil, mayHaveSubscription: false))
+        XCTAssertEqual(PremiumSource.of(productIdentifier: "life", oneTimeProducts: ["life"], purchasedProducts: ["life", "rc_promo_premium_custom"]), .lifetime(mayHaveSubscription: false), "An earlier gift is not a subscription")
+    }
+
     func testOnlyTheLifetimePlanWithoutTheCurrentOnesIsIncomplete() {
         XCTAssertTrue(PaywallActions.missesCurrentPlans([String](), ["life"]))
         XCTAssertFalse(PaywallActions.missesCurrentPlans(["annual"], ["life"]))

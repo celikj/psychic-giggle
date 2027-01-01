@@ -30,6 +30,8 @@
     "web": "manage.subscription"
   },
   "settings.premium.lifetime": {"tr": "Ömür boyu: tek ödeme, yenileme yok", "de": "Lebenslang: einmal bezahlt, nichts verlängert sich", "es": "De por vida: un solo pago, nada se renueva", "fr": "À vie : payé une fois, rien ne se renouvelle"},
+  "settings.premium.gift": {"tr": "Hediye, {date} tarihine kadar: ödeme de yenileme de yok", "de": "Ein Geschenk bis {date}: nichts zu zahlen, nichts verlängert sich", "es": "Un regalo hasta el {date}: nada que pagar, nada se renueva", "fr": "Un cadeau jusqu’au {date} : rien à payer, rien ne se renouvelle"},
+  "settings.premium.gift_for_good": {"tr": "Süresiz hediye: ödeme de yenileme de yok", "de": "Ein Geschenk auf Dauer: nichts zu zahlen, nichts verlängert sich", "es": "Un regalo para siempre: nada que pagar, nada se renueva", "fr": "Un cadeau pour toujours : rien à payer, rien ne se renouvelle"},
   "settings.premium.lifetime_subscription": {"tr": "Premium ömür boyu sizin. Aboneliğiniz de varsa yenilenmemesi için iptal edildiğinden emin olun.", "de": "Premium gehört dir auf Dauer. Falls du auch ein Abo hattest, prüfe, ob es gekündigt ist, damit es sich nicht verlängert.", "es": "Premium es tuyo de por vida. Si también tenías una suscripción, comprueba que esté cancelada para que no se renueve.", "fr": "Premium est à toi à vie. Si tu avais aussi un abonnement, vérifie qu’il est bien résilié pour qu’il ne se renouvelle pas."},
   "upgrade.to": {
     "web": "upgrade.to"

@@ -34790,6 +34790,76 @@
           }
         }
       }
+    },
+    "settings.premium.gift": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A gift until %1$@: nothing to pay, nothing renews"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hediye, %1$@ tarihine kadar: ödeme de yenileme de yok"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Geschenk bis %1$@: nichts zu zahlen, nichts verlängert sich"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un regalo hasta el %1$@: nada que pagar, nada se renueva"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un cadeau jusqu’au %1$@ : rien à payer, rien ne se renouvelle"
+          }
+        }
+      }
+    },
+    "settings.premium.gift_for_good": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A gift for good: nothing to pay, nothing renews"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Süresiz hediye: ödeme de yenileme de yok"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Geschenk auf Dauer: nichts zu zahlen, nichts verlängert sich"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un regalo para siempre: nada que pagar, nada se renueva"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un cadeau pour toujours : rien à payer, rien ne se renouvelle"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
