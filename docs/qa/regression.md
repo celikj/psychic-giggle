@@ -195,7 +195,7 @@ On an iPhone with iOS 26 and on an iPad, the bubble's arrow touches the button t
 - [ ] **Backup & data:** "Import data" and "Reset app data" each ask at their own row; on an iPad the share sheet of "Export data" points at its row.
 - [ ] **Blocks:** the emergency pass asks at its button, and with the waiting room on the wait opens after "Unlock". Strict Mode asks at its switch.
 - [ ] **Scheduled blocks, with two or more:** the trash of each one asks there; "Pause it for a while" opens the pause sheet and "Delete it for good" deletes that one.
-- [ ] **Today:** deleting a to-do and a daily asks at its row.
+- [ ] **Today:** deleting a to-do and a daily asks at its row after a swipe, and at the trash in its edit form; Cancel (a tap beside the bubble on iOS 26) keeps the form open.
 
 ### The January hat
 
