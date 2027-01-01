@@ -27,6 +27,13 @@ final class Root: UIViewController {
         super.viewDidAppear(animated)
         guard sheet == nil else { return }
         let env = ProcessInfo.processInfo.environment
+        if env["RATING"] == "1" {
+            let model = PreRatingModel(appName: "Steadlock", version: "1.3.0", requestReview: { true }, openURL: { _ in }, close: { [weak self] in self?.sheet?.dismiss(animated: true) })
+            let host = PreRatingHost(model: model, wear: .hat)
+            present(host, animated: true)
+            sheet = host
+            return
+        }
         let object = (try? JSONSerialization.jsonObject(with: Data((env["PAYLOAD"] ?? "{}").utf8))) as? [String: Any] ?? [:]
         guard let prompt = FeedbackPrompt.read(payload: object) else { return }
         let model = FeedbackPromptModel(

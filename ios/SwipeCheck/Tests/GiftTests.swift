@@ -79,4 +79,17 @@ final class GiftTests: XCTestCase {
             print("[dialog] copied button \(app.buttons.firstMatch.label)")
         }
     }
+
+    func testRating() {
+        app.launchEnvironment = ["RATING": "1"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en"]
+        app.launch()
+        sleep(3)
+        shot("rating-1")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "2 ")).firstMatch.tap()
+        sleep(3)
+        shot("rating-2-feedback")
+        send("Send")
+        shot("rating-3-sent")
+    }
 }
