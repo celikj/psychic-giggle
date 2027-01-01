@@ -8,7 +8,7 @@ public struct FeedbackPrompt: Equatable, Sendable {
     }
 
     public enum Gift: String, Equatable, Sendable {
-        case year
+        case premium
     }
 
     public static let flagKey = "feedback-prompt"

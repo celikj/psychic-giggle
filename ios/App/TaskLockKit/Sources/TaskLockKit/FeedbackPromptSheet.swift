@@ -18,7 +18,7 @@ enum FeedbackPromptText {
     static let giftTitle = String(localized: "feedback.gift.title", defaultValue: "A gift for you")
     static let giftDetail = String(localized: "feedback.gift.detail", defaultValue: "You were here early. This lock opens without a task.")
     static let giftOpen = String(localized: "feedback.gift.open", defaultValue: "Open it")
-    static let giftYear = String(localized: "feedback.gift.year", defaultValue: "1 year of Premium is yours")
+    static let giftPremium = String(localized: "feedback.gift.premium", defaultValue: "Premium is yours")
     static func giftUntil(_ date: String) -> String {
         String(localized: "feedback.gift.until", defaultValue: "Until \(date)")
     }
@@ -88,7 +88,7 @@ public struct FeedbackPromptSheet: View {
     private var opened: some View {
         VStack(spacing: 20) {
             VStack(spacing: 8) {
-                HouseTitle(title: FeedbackPromptText.giftYear)
+                HouseTitle(title: FeedbackPromptText.giftPremium)
                 if let until = model.giftUntil {
                     Text(FeedbackPromptText.giftUntil(until.formatted(date: .long, time: .omitted)))
                         .font(.headline)

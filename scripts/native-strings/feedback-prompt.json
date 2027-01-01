@@ -72,11 +72,11 @@
     "es": "Abrir",
     "fr": "Ouvrir"
   },
-  "feedback.gift.year": {
-    "tr": "1 yıllık Premium sizin",
-    "de": "1 Jahr Premium gehört dir",
-    "es": "1 año de Premium es tuyo",
-    "fr": "1 an de Premium est à toi"
+  "feedback.gift.premium": {
+    "tr": "Premium sizin",
+    "de": "Premium gehört dir",
+    "es": "Premium es tuyo",
+    "fr": "Premium est à toi"
   },
   "feedback.gift.until": {
     "tr": "{date} tarihine kadar",
