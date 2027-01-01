@@ -74,9 +74,12 @@ final class TrackingTests: XCTestCase {
             shot("\(name)-4-after")
             XCTAssertTrue(app.buttons["Continue"].firstMatch.isHittable)
             press("Continue")
+            sleep(2)
+            shot("\(name)-5-permission")
+            if app.buttons["Continue"].firstMatch.exists { press("Continue") } else { say("buttons \(app.buttons.allElementsBoundByIndex.map(\.label))") }
             press("Close paywall")
             sleep(2)
-            shot("\(name)-5-later")
+            shot("\(name)-6-later")
         }
     }
 
