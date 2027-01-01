@@ -1,9 +1,3 @@
-Steadlock locks the apps a user chooses until their tasks are done, using Apple's Family Controls (Screen Time) APIs. Screen Time access is the app's core function, so the first run asks for it and for a choice of apps before it finishes; nothing can be locked without them. The app never sees which apps are used or what is done in them: Family Controls gives it opaque tokens only, and all Screen Time data stays on the device. A user can revoke access at any time in Settings > Screen Time.
-
-To review: allow Screen Time access, choose any app (for example Safari), add a task, and try to open the chosen app: it is shielded until the task is checked off in Steadlock.
-
-"Prevent uninstall while blocking" (a Premium feature: a switch in Profile, also offered in the first run after subscribing) only applies while a lock is up, and can be turned off once apps are unlocked.
-
 New in 1.3: new users start with a free trial. After setup (first task, choice of apps, Screen Time access) the Premium screen offers a 7-day free trial of the yearly plan, a monthly plan, a one-time lifetime purchase and Restore Purchases. We are comparing this with a version of the start that includes a limited free plan, so a new user sees one of the two. Users of earlier versions keep the free plan.
 
 To see both in review: open Profile (the padlock at the top right) > About and hold the version line for two seconds, then choose "New user, needs Premium" or "New user, free plan". This menu exists only in sandbox and TestFlight builds. On the Premium screen, "My tasks and data" at the bottom shows the same version line. A sandbox purchase of any plan opens the app.

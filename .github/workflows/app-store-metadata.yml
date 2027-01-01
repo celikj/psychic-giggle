@@ -95,7 +95,6 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/upload"
           find docs/app-store/metadata -mindepth 1 -maxdepth 1 -type d -exec cp -R {} "$RUNNER_TEMP/upload/" \;
-          cp -R docs/app-store/version/. "$RUNNER_TEMP/upload/"
           ls "$RUNNER_TEMP/upload"
 
       - name: Download what App Store Connect has now
@@ -105,6 +104,18 @@ jobs:
             --app_identifier "$APP_IDENTIFIER" \
             --metadata_path "$RUNNER_TEMP/current" \
             --force
+
+      # The old note stays as it is and is never printed: the run logs are public.
+      - name: Add this version to the review note
+        run: |
+          for f in demo_user demo_password; do
+            if grep -q '[^[:space:]]' "$RUNNER_TEMP/current/review_information/$f.txt" 2>/dev/null; then
+              echo "::error::App Store Connect has a demo account; writing the note here could switch it off."
+              exit 1
+            fi
+          done
+          python3 scripts/extend-review-note.py "$RUNNER_TEMP/current/review_information/notes.txt" \
+            docs/app-store/version/review-note-1.3.txt "$RUNNER_TEMP/upload/review_information/notes.txt"
 
       - name: Show the diff
         env:
@@ -126,7 +137,6 @@ jobs:
             fi
           done
           echo "$changed file(s) differ from App Store Connect." | tee -a "$GITHUB_STEP_SUMMARY"
-          python3 "$GITHUB_WORKSPACE/scripts/compare-review-notes.py" "$RUNNER_TEMP/current/review_information/notes.txt" review_information/notes.txt | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload to App Store Connect
         if: inputs.mode == 'upload'
