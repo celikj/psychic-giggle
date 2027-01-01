@@ -200,7 +200,7 @@ an edge breaks a dashboard's history, so add a new property instead.
 | `onboarding_rating_answered` | `answer` (`yes` · `not_really` · `not_now`) | the first run's rating ask (P3-22) was answered, once per first run: "yes" goes on to the App Store request (the same `review_prompt_requested`, with `trigger: first_lock`), "not_really" to a note to the developer by mail, and "not_now" is "Not now" or the sheet swiped away before an answer. It comes at the lock check: the app had verified that a shield was up for the first item, and the user then tapped the step's button. Nothing shows whether they tried a blocked app. Never the note's text |
 | `onboarding_rating_outcome` | `outcome` (`rated` · `not_now` · `closed` · `request_failed`) | how the step after a "yes" to that ask ended (from 1.3 on), once per first run: `rated` the user tapped "Rate on the App Store" and iOS took the request (`review_prompt_requested` goes with it; whether iOS showed its prompt is never known), `request_failed` they tapped it and no request was made (no active window, or this version was already asked), `not_now` they tapped "Not now", `closed` they swiped the sheet away. Its own event, because `onboarding_rating_answered` is sent at the first answer and keeps its meaning. After "not_really" or "not_now" there is none |
 | `feedback_prompt_viewed` | `prompt` | the feedback question appeared, once per install and `prompt` id. See [Feedback prompt and push](#feedback-prompt-and-push) |
-| `feedback_prompt_answered` | `prompt`, `answer` (`works_well` · `hard_to_use` · `not_blocking` · `missing_feature` · `other`) | one of the fixed answers was tapped. Never the note's text |
+| `feedback_prompt_answered` | `prompt`, `answer` (`works_well` · `other`) | "It works well for me" was tapped (`works_well`), or a written answer was sent (`other`). Never the text |
 | `feedback_prompt_dismissed` | `prompt` | the question was closed without an answer |
 | `push_opened` | none | a notification sent by PostHog (not a local reminder) was tapped |
 | `weekly_report_viewed` | `trigger` (`day7` · `user`), `attempts`, `offer` | the native weekly report appeared (P2-06b), each time it appears |
@@ -368,6 +368,14 @@ list serves both channels.
   with one entry per language; a missing language falls back to `en`, and a
   missing text to the app's own. Each `id` (lower case letters, digits and `-`)
   shows once per install, so a new round needs a new `id`.
+- **The gift** (2027-01-01). `"gift": "year"` in the payload puts two steps
+  before the question: Peek's lock with a bow, then the year of Premium with its
+  end date. Their words are the app's own; `title` and `body` stay the
+  question's. It only appears while the app itself sees a Premium granted in
+  RevenueCat (`PremiumSource.gift` with an end date), and until then the prompt
+  waits and is not used up. Grant first, then switch the flag on. Any other
+  value of `gift` shows nothing. Closing a gift step sends
+  `feedback_prompt_dismissed`, as closing the question does.
 - **When it appears** (`FeedbackMoment`). When the screen has not been touched
   for 4 seconds, no form or text field is in use, nothing else is open (sheet,
   scanner, paywall, celebration, Undo) and the first run is finished. Never while
@@ -386,8 +394,9 @@ list serves both channels.
   the next opening. The app never asks for the permission because of this.
   PostHog keeps a token only if an APNs channel for `com.celikj.tasklock`
   (Production) is already connected.
-- **The note** goes through the mail app, as the rating sheet's does: rule 5
-  keeps typed text out of telemetry.
+- **The answer** is written freely and goes through the mail app, as the rating
+  sheet's does: rule 5 keeps typed text out of telemetry. Where no mail app
+  opens, the text stays on screen and can be copied with the address.
 - Neither runs in a Debug build, which has no PostHog person. Use TestFlight.
 
 ### Setup

@@ -83,7 +83,7 @@ final class FeedbackPresenter {
         await question.askOnce()
         while !Task.isCancelled, let prompt = question.waiting {
             watchTouches()
-            if isRightMoment(touches: touches, invited: invited) { present(prompt, question: question) }
+            if prompt.canShow(giftUntil: giftUntil), isRightMoment(touches: touches, invited: invited) { present(prompt, question: question) }
             try? await Task.sleep(for: Self.momentInterval)
         }
         if !Task.isCancelled { forgetTouches() }
@@ -125,6 +125,11 @@ final class FeedbackPresenter {
             || BlockerRules.emergencyActive(store.value(EmergencyPass.self, for: .emergencyPass), nowMs: now.timeIntervalSince1970 * 1000)
     }
 
+    private var giftUntil: Date? {
+        guard PurchaseService.shared.isPremium, case let .gift(until, _) = PurchaseService.shared.premiumSource else { return nil }
+        return until
+    }
+
     private func watchTouches() {
         guard touches == nil, let window = NativeRouter.shell?.view.window else { return }
         let watch = TouchWatch(target: nil, action: nil)
@@ -140,18 +145,14 @@ final class FeedbackPresenter {
     private func present(_ prompt: FeedbackPrompt, question: FeedbackQuestion) {
         let model = FeedbackPromptModel(
             prompt: prompt,
+            giftUntil: giftUntil,
             appName: AppBrand.displayName,
             version: AppVersion.current,
-            openURL: { UIApplication.shared.open($0) },
+            openURL: { await UIApplication.shared.open($0) },
+            copyText: { UIPasteboard.general.string = $0 },
             close: { [weak self] in self?.close() }
         )
-        let host = UIHostingController(rootView: FeedbackPromptSheet(model: model))
-        host.modalPresentationStyle = .pageSheet
-        if let sheet = host.sheetPresentationController {
-            sheet.detents = [.medium(), .large()]
-            sheet.prefersGrabberVisible = true
-            sheet.preferredCornerRadius = 24
-        }
+        let host = FeedbackPromptHost(model: model, wear: ReviewPrompter.shared.wear())
         self.host = host
         let delegate = SheetDismissDelegate { [weak self] in
             MainActor.assumeIsolated { self?.gone() }
