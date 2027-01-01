@@ -50,18 +50,17 @@ enum NativeRouter {
             onShown(shown)
         }
         let fixed = ProcessInfo.processInfo.environment["FIX"] == "1"
-        func look(_ when: String) { Log.shared.add("\(when):\(top.presentedViewController === host ? "yes" : top.presentedViewController == nil ? "nil" : "other")") }
-        top.present(host, animated: true) { look("done"); answer(host.presentingViewController != nil) }
-        look("now")
-        DispatchQueue.main.async { look("next") }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { look("0.3") }
-        if top.presentedViewController !== host {
-            if fixed {
-                Task {
-                    try? await Task.sleep(for: .seconds(1))
-                    if host.presentingViewController == nil { answer(false) }
-                }
-            } else { answer(false) }
+        if let picker = host as? UIDocumentPickerViewController { picker.directoryURL = Models.documents }
+        top.present(host, animated: true) { answer(host.presentingViewController != nil) }
+        guard fixed else {
+            if top.presentedViewController !== host { answer(false) }
+            return
+        }
+        guard top.presentedViewController !== host else { return }
+        guard host is UIActivityViewController || host is UIDocumentPickerViewController else { return answer(false) }
+        Task {
+            try? await Task.sleep(for: .seconds(5))
+            if host.presentingViewController == nil { answer(false) }
         }
     }
 
@@ -73,6 +72,7 @@ enum NativeRouter {
 @MainActor
 final class Models {
     static let shared = Models()
+    static let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     let store = PersistedStore.shared
     let blocker: BlockerModel
     let engagement: EngagementModel
@@ -95,6 +95,10 @@ final class Models {
             ScheduledBlock(id: "b3", label: "Dinner", startTime: "05:00", endTime: "05:30", days: [1], enabled: true),
         ]), forKey: StoredKey.schedules.rawValue, origin: .web)
         try! store.write(true, for: .screenTimeEnabled)
+        if ProcessInfo.processInfo.environment["EMPTY"] == "1" {
+            try! BackupArchive.text(from: store, exportedAt: BlockerRules.isoString(Date())).write(to: Self.documents.appendingPathComponent("zz-test-backup.json"), atomically: true, encoding: .utf8)
+            try! store.setText("[]", forKey: StoredKey.tasks.rawValue, origin: .web)
+        }
         try! store.write(WaitingRoomSettings(enabled: ProcessInfo.processInfo.environment["ROOM"] == "1", seconds: 10), for: .waitingRoom)
         blocker = BlockerModel(store: store, screenTime: FakeScreenTime(), appName: "App", onMac: false)
         engagement = EngagementModel(store: store)
@@ -107,7 +111,11 @@ final class Models {
             isPremium: { true },
             onReset: { Log.shared.add("reset-done") },
             export: { text, name in try await SettingsBackup.share(text, fileName: name) },
-            pickBackup: { try? await SettingsBackup.pick() }
+            pickBackup: {
+                let text = try? await SettingsBackup.pick()
+                Log.shared.add("picked:\(text.map { String($0.count) } ?? "nil")")
+                return text
+            }
         )
         settings.engagement = engagement
     }
@@ -140,7 +148,7 @@ final class Root: UIViewController {
 
 struct LogLine: View {
     var body: some View {
-        Text(Log.shared.text).font(.system(size: 8)).accessibilityIdentifier("log").allowsHitTesting(false)
+        Text(Log.shared.text + " tasks:\(Models.shared.tasks.tasks.count)").font(.system(size: 8)).accessibilityIdentifier("log").allowsHitTesting(false)
     }
 }
 

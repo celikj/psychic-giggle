@@ -48,37 +48,53 @@ final class DialogTests: XCTestCase {
 
     private var failed: Bool { app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "could not")).firstMatch.exists }
 
-    func test1Probe() {
-        for tab in ["probe", "probesheet"] {
-            for kind in ["P-plain", "P-pull", "P-share", "P-pick"] {
-                launch(tab)
-                app.buttons[kind].firstMatch.tap()
-                sleep(2)
-                say("\(tab) \(kind): \(log)")
-            }
+    private func importing(fix: String, pick: Bool) {
+        app = XCUIApplication()
+        app.launchEnvironment = ["TAB": "backup", "FIX": fix, "EMPTY": "1"]
+        app.launch()
+        sleep(2)
+        say("fix \(fix) start: \(log)")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Import data")).firstMatch.tap()
+        sleep(1)
+        app.buttons["OK"].firstMatch.tap()
+        sleep(5)
+        if pick {
+            let file = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "zz-test-backup")).firstMatch
+            say("file there: \(file.waitForExistence(timeout: 5))")
+            shot("pick-\(fix)")
+            if file.exists { file.tap() }
+        } else {
+            app.buttons["Cancel"].firstMatch.tap()
         }
+        sleep(4)
+        say("fix \(fix) pick \(pick): \(log); failure text \(failed)")
+        shot("picked-\(fix)-\(pick)")
     }
 
-    func test2Fixed() {
+    func test1Import() {
+        importing(fix: "0", pick: true)
+        importing(fix: "1", pick: true)
+        importing(fix: "1", pick: false)
+    }
+
+    func test2Export() {
         app = XCUIApplication()
         app.launchEnvironment = ["TAB": "backup", "FIX": "1"]
         app.launch()
         sleep(2)
         app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Export data")).firstMatch.tap()
-        sleep(3)
-        say("fixed export: \(log); failure text \(failed)")
-        shot("fixed-export")
+        sleep(7)
+        say("export: \(log); failure text \(failed)")
     }
 
     func test3Today() {
         launch("today")
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Call the dentist")).firstMatch
-        let y = row.frame.midY
-        let origin = app.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: 300, dy: y)).press(forDuration: 0.02, thenDragTo: origin.withOffset(CGVector(dx: 120, dy: y)), withVelocity: 900, thenHoldForDuration: 0)
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND NOT label CONTAINS[c] %@", "Call the dentist", "done")).firstMatch.tap()
+        sleep(2)
+        app.buttons["Delete"].firstMatch.tap()
         sleep(2)
         shot("today")
         let pop = app.popovers.firstMatch
-        say("today: row y \(y); popover \(pop.exists ? box(pop.frame) : "-"); sheet \(app.sheets.firstMatch.exists ? box(app.sheets.firstMatch.frame) : "-")")
+        say("today: popover \(pop.exists ? box(pop.frame) : "-"); sheet \(app.sheets.firstMatch.exists ? box(app.sheets.firstMatch.frame) : "-")")
     }
 }

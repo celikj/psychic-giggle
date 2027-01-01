@@ -286,6 +286,7 @@ public struct SleepScreen: View {
                     MacNoticeCard()
                 } else {
                     HouseLock(size: 84, mood: .asleep, wear: chrome?.wear ?? .nothing, playful: true)
+                        .withHeadroom()
                         .frame(maxWidth: .infinity)
                     SleepLockCard(model: model)
                 }

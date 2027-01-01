@@ -196,6 +196,23 @@ final class MotionTests: XCTestCase {
         XCTAssertFalse(PeekHat.isJanuary("2026-11-01"))
     }
 
+    @MainActor
+    func testNothingPeekWearsIsCutOffInAnyPoseOrSize() throws {
+        func picture(_ view: some View) throws -> Data {
+            try XCTUnwrap(ImageRenderer(content: view.padding(40)).uiImage?.pngData())
+        }
+        for size in [28, 48, 96] as [CGFloat] {
+            for wear in LockWear.allCases {
+                for mood in LockMood.allCases {
+                    let lock = HouseLock(size: size, mood: mood, wear: wear)
+                    XCTAssertEqual(try picture(lock.withHeadroom().clipped()), try picture(lock.withHeadroom()), "\(wear), \(mood), \(size)")
+                }
+            }
+        }
+        let bare = HouseLock(size: 96, mood: .started, wear: .hat)
+        XCTAssertNotEqual(try picture(bare.clipped()), try picture(bare), "without the headroom a list row cuts the hat")
+    }
+
     func testTheCompletionMomentIsInStepAndShort() {
         XCTAssertEqual(Motion.checkSeconds, 0.2)
         XCTAssertEqual(Motion.checkBounce, 0.5, accuracy: 0.0001)
