@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { parsePropertyList } from './property-list.mjs';
 import { swiftImports } from './swift-imports.mjs';
 import { ADVERTISING_PURPOSE, TRACKED_TYPES, TRACKING_DOMAINS, withKey, withTracking } from './enable-ad-measurement.mjs';
+import { plistWithoutTrackingText, stringsWithoutTrackingText } from './remove-tracking-text.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (path) => readFileSync(ROOT + path, 'utf8');
@@ -123,5 +124,28 @@ describe('turning ad measurement on for a build', () => {
     expect(step).toBeLessThan(workflow.indexOf('- name: Archive'));
     expect(workflow).toContain('TENJIN_SDK_KEY: ${{ secrets.TENJIN_SDK_KEY }}');
     expect(workflow.slice(step - 200, step)).toContain('if [ -n "$TENJIN_SDK_KEY" ]; then');
+  });
+});
+
+describe('a build with ad measurement off', () => {
+  const KEY = 'NSUserTrackingUsageDescription';
+
+  it('carries no tracking permission text, and loses nothing else', () => {
+    const info = read('ios/App/App/Info.plist');
+    const { [KEY]: text, ...rest } = parsePropertyList(info);
+    expect(text).toBeTruthy();
+    expect(parsePropertyList(plistWithoutTrackingText(info))).toEqual(rest);
+    expect(() => plistWithoutTrackingText(plistWithoutTrackingText(info))).toThrow();
+    for (const locale of ['tr', 'de', 'es', 'fr']) {
+      const strings = read(`ios/App/App/${locale}.lproj/InfoPlist.strings`);
+      const line = strings.split('\n').find((candidate) => candidate.startsWith(`"${KEY}"`));
+      expect(stringsWithoutTrackingText(strings).split('\n'), locale).toEqual(strings.split('\n').filter((candidate) => candidate !== line));
+    }
+  });
+
+  it('is what the TestFlight workflow makes when the secret is not set', () => {
+    const workflow = read('.github/workflows/ios-testflight.yml');
+    const [, off] = /if \[ -n "\$TENJIN_SDK_KEY" \]; then\n[\s\S]*?\n\s*else\n([\s\S]*?)\n\s*fi\n/.exec(workflow);
+    expect(off).toContain('node scripts/remove-tracking-text.mjs');
   });
 });

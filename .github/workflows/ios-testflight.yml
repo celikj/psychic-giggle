@@ -66,6 +66,7 @@ jobs:
             node scripts/enable-ad-measurement.mjs
           else
             echo "Ad install counting is off in this build: TENJIN_SDK_KEY is not set."
+            node scripts/remove-tracking-text.mjs
           fi
 
 
