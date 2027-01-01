@@ -170,6 +170,10 @@ final class AppOnboardingServices: OnboardingServices {
         RevenueAttributes.setOnce(attributes)
     }
 
+    func askToTrack() {
+        AdAttribution.shared.askInSetup()
+    }
+
     func finish(_ result: FirstRunCompletion.Result) {
         let next = FirstRunFinish.complete(result)
         let leave: @MainActor () -> Void = { [onClose = self.onClose] in
@@ -285,6 +289,7 @@ enum FirstRunFinish {
         case .stay, .alreadyDone:
             break
         }
+        AdAttribution.shared.setupClosed()
     }
 }
 

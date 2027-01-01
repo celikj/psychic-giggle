@@ -60,6 +60,14 @@ describe('what ad measurement may send', () => {
       'PurchaseService.swift: trialBecamePaid()',
     ]);
   });
+
+  it('asks for permission from one place, which the setup calls after one question and when it closes', () => {
+    const calls = (name) => shipped.flatMap((file) => [...read(file).matchAll(new RegExp(`\\b${name}\\(\\)`, 'g'))].map(() => file.split('/').pop())).sort();
+    expect(calls('requestTrackingAuthorization')).toEqual(['AdAttribution.swift']);
+    expect(calls('AdAttribution\\.shared\\.askInSetup')).toEqual(['NativeOnboarding.swift']);
+    expect(calls('AdAttribution\\.shared\\.setupClosed')).toEqual(['NativeOnboarding.swift']);
+    expect(calls('services\\.askToTrack')).toEqual(['OnboardingModel.swift']);
+  });
 });
 
 describe('where ad measurement lives', () => {

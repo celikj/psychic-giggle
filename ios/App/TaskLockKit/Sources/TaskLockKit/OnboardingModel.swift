@@ -20,6 +20,7 @@ public protocol OnboardingServices: AnyObject {
     func turnOnReminders() async
     func saveFirstItem(title: String, daily: Bool, time: String, fromSuggestion: Bool) async throws
     func setMilestones(_ attributes: [String: String])
+    func askToTrack()
     func finish(_ result: FirstRunCompletion.Result)
     func close()
     @discardableResult func requestReview() -> Bool
@@ -346,8 +347,10 @@ public final class OnboardingModel {
             refreshStatus()
             guard authorization == .approved else { return }
         }
+        let asksToTrack = state.phase == .plan(.attribution) && !replay
         sendAttribution()
         apply(.next)
+        if asksToTrack { services.askToTrack() }
     }
 
     public func back() {

@@ -183,9 +183,8 @@ public final class AdMeasurement {
     }
 
     public var wantsToAsk: Bool {
-        guard let record, record.newcomer, permission() == .undecided,
-              let days = daysSinceInstall, (0...Self.askWithinDays).contains(days) else { return false }
-        return ReviewPromptState.reading(try? store.text(forKey: StoredKey.reviewPrompt.rawValue)).unlockDays > 0
+        guard let record, record.newcomer, permission() == .undecided, let days = daysSinceInstall else { return false }
+        return (0...Self.askWithinDays).contains(days)
     }
 
     public func deliver() async {
