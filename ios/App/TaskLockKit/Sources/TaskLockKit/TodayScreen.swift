@@ -346,11 +346,13 @@ public struct TodayScreen: View {
         switch item {
         case .task(let task):
             TaskEditor(model: tasks) {
+                guard !tasks.deleteAsks(task) else { return tasks.requestDelete(task) }
                 tasks.cancelEditing()
                 DispatchQueue.main.async { tasks.requestDelete(task) }
             }
         case .daily(let daily):
             DailyEditorView(model: dailies, onStats: { dailies.openStats(daily) }) {
+                guard !dailies.deleteAsks(daily) else { return dailies.requestDelete(daily) }
                 dailies.cancelEditing()
                 DispatchQueue.main.async { dailies.requestDelete(daily) }
             }
@@ -480,10 +482,11 @@ private struct TodayHeader: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.wideLayout) private var wide
+    @Environment(\.shellChrome) private var chrome
     @ScaledMetric(relativeTo: .largeTitle) private var figure: CGFloat = 44
 
     private var wear: LockWear {
-        .of(streak: StreakForecast.current(dailies: dailies.dailies, habits: [], today: tasks.today).streak)
+        chrome?.wear ?? .of(streak: StreakForecast.current(dailies: dailies.dailies, habits: [], today: tasks.today).streak)
     }
 
     var body: some View {
@@ -927,7 +930,9 @@ private extension View {
             }
             .onDrop(of: [.todayRow], delegate: RowDrop(target: id, lifted: lifted, onEnter: onEnter))
     }
+}
 
+extension View {
     func deleteWarning(_ message: String, confirm: String, cancel: String, shown: Bool, onConfirm: @escaping () -> Void, onCancel: @escaping () -> Void) -> some View {
         confirmationDialog(
             Text(message),
@@ -1119,6 +1124,10 @@ private struct TaskEditor: View {
                 Spacer()
                 if let onDelete {
                     ItemsIconButton(systemImage: "trash", label: ItemsMenuText.delete, action: onDelete)
+                        .deleteWarning(
+                            TasksText.deleteWarning, confirm: TasksText.deleteConfirm, cancel: TasksText.cancel,
+                            shown: model.asksAboutEdited, onConfirm: { model.confirmDelete() }, onCancel: { model.cancelDelete() }
+                        )
                         .padding(.vertical, -6)
                 }
                 Button {

@@ -383,6 +383,8 @@ public final class OnboardingModel {
         return OnboardingFlow.advance(state, .back) != state
     }
 
+    public var canLeave: Bool { replay || canSkip }
+
     public var canSkip: Bool {
         guard case .plan(let step) = state.phase else { return false }
         return step != .howItWorks && (replay || step != .screenTimePermission)
@@ -394,6 +396,13 @@ public final class OnboardingModel {
         telemetry.track(.onboardingSkipped, ["from": .string(step.rawValue), "replay": .bool(replay)])
         if !replay { services.setMilestones(["tl_onboarding": "skipped"]) }
         apply(.skip)
+    }
+
+    public func leaveReplay() {
+        guard replay, !finished, let step = state.step else { return }
+        finished = true
+        telemetry.track(.onboardingSkipped, ["from": .string(step.rawValue), "replay": .bool(true)])
+        services.close()
     }
 
     private func sendAttribution() {

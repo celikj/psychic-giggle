@@ -408,6 +408,11 @@ public final class BlockerModel {
         refreshStatus()
     }
 
+    public var keepsApps: Bool {
+        checkTheTime()
+        return strict.isActive || nightIsLocked || (strictEnabled && heldBlockRuns)
+    }
+
     public func chooseApps(type: BlockerRules.PickerType, source: String) {
         guard let screenTime, !busy, !onMac else { return }
         if type == .tasks {

@@ -52,8 +52,9 @@ enum TasksEnvironment {
             authMessage: { OnboardingText.Auth.message($0, appName: AppBrand.displayName) ?? $0.message ?? "" },
             isPremium: { PurchaseService.shared.isPremium }
         )
+        NativeOnboardingPresenter.keepsApps = { [weak blocker] in blocker?.keepsApps ?? false }
         let firstUnlock = makeFirstUnlockWatch(shell: shell, paywall: paywall, throttle: throttle)
-        let settings = makeSettingsModel(shell: shell, paywall: paywall, throttle: throttle)
+        let settings = makeSettingsModel(shell: shell, paywall: paywall, throttle: throttle, introGone: { [weak tasks] in tasks?.refreshSetupStatus() })
         var streakIntroRef: StreakIntroModel?
         let engagement = makeEngagementModel(introShowing: { streakIntroRef?.presented != nil || shell.profileShown })
         settings.engagement = engagement
@@ -88,6 +89,7 @@ enum TasksEnvironment {
             calendarAccess: EventKitCalendarAccess(),
             readBlockedDays: { TaskLockShared.loadBlockedAttempts()?.days ?? [:] },
             canCelebrate: { !NativeRouter.isPresented && !NativeOnboardingPresenter.isPresented && !StarterPresenter.isPresented && !introShowing() },
+            isQuiet: { FeedbackPresenter.shared.isQuiet },
             openSystemSettings: {
                 if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }
@@ -106,7 +108,7 @@ enum TasksEnvironment {
         }
     }
 
-    private static func makeSettingsModel(shell: ShellModel, paywall: ShellPaywall, throttle: TasksPaywallThrottle) -> SettingsModel {
+    private static func makeSettingsModel(shell: ShellModel, paywall: ShellPaywall, throttle: TasksPaywallThrottle, introGone: @escaping @MainActor () -> Void) -> SettingsModel {
         SettingsModel(
             reminders: ShellReminders.scheduler,
             appName: AppBrand.displayName,
@@ -119,7 +121,7 @@ enum TasksEnvironment {
             onShowPaywall: { openPaywall(.settings, paywall: paywall, throttle: throttle) },
             onShowIntro: {
                 guard let shell = NativeRouter.shell else { return }
-                NativeOnboardingPresenter.present(mode: .replay, from: shell)
+                NativeOnboardingPresenter.present(mode: .replay, from: shell, onGone: introGone)
             },
             onOpenWeeklyReport: { WeeklyReportPresenter.presentFromSettings(from: NativeRouter.shell) { _ in } },
             onReset: {

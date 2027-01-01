@@ -97,6 +97,7 @@ enum ScreenTimeAccess {
         host.modalPresentationStyle = .formSheet
         host.sheetPresentationController?.detents = [.medium(), .large()]
         host.sheetPresentationController?.prefersGrabberVisible = true
+        host.sheetPresentationController?.prefersEdgeAttachedInCompactHeight = true
         sheet = host
         let sheetDelegate = PickerSheetDelegate { finish(nil) }
         pickerSheetDelegate = sheetDelegate

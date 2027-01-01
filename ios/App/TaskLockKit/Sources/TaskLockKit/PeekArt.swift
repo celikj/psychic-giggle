@@ -37,14 +37,21 @@ public enum LockWear: String, CaseIterable, Equatable, Sendable {
     case scarf
     case beanie
     case crown
+    case hat
+
+    public static let forStreaks: [LockWear] = [.scarf, .beanie, .crown]
 
     public static func of(streak: Int) -> LockWear {
-        allCases.last { streak >= $0.streakNeeded } ?? .nothing
+        forStreaks.last { streak >= $0.streakNeeded } ?? .nothing
+    }
+
+    public static func worn(streak: Int, hat: PeekHat?, on day: String) -> LockWear {
+        hat?.isWorn(on: day) == true ? .hat : .of(streak: streak)
     }
 
     public var streakNeeded: Int {
         switch self {
-        case .nothing: return 0
+        case .nothing, .hat: return 0
         case .scarf: return 7
         case .beanie: return 30
         case .crown: return 100
@@ -52,7 +59,21 @@ public enum LockWear: String, CaseIterable, Equatable, Sendable {
     }
 
     public static func daysToNext(streak: Int) -> Int? {
-        allCases.map(\.streakNeeded).first { $0 > streak }.map { $0 - max(0, streak) }
+        forStreaks.map(\.streakNeeded).first { $0 > streak }.map { $0 - max(0, streak) }
+    }
+}
+
+public enum PeekHat: String, Equatable, Sendable {
+    case january
+    case always
+
+    public static func isJanuary(_ day: String) -> Bool {
+        let parts = day.split(separator: "-")
+        return parts.count == 3 && parts[1] == "01"
+    }
+
+    public func isWorn(on day: String) -> Bool {
+        self == .always || Self.isJanuary(day)
     }
 }
 
@@ -60,6 +81,9 @@ enum PeekPath {
     static let width: CGFloat = 160
     static let height: CGFloat = 176
     static let hoopWidth: CGFloat = 14
+    static let openHeadroom: CGFloat = 4
+
+    static func unit(size: CGFloat) -> CGFloat { size * 1.4 / height }
 
     static func body(_ path: inout Path) {
         path.addRoundedRect(in: CGRect(x: 22, y: 70, width: 116, height: 100), cornerSize: CGSize(width: 30, height: 30), style: .continuous)
@@ -186,6 +210,25 @@ enum PeekPath {
     static func crownStones(_ path: inout Path) {
         for x in [66, 80, 94] as [CGFloat] { dot(x, 17, 3, &path) }
     }
+
+    static func hat(_ path: inout Path) {
+        path.move(to: CGPoint(x: 54, y: 20))
+        path.addCurve(to: CGPoint(x: 84, y: -17), control1: CGPoint(x: 54, y: 1), control2: CGPoint(x: 64, y: -17))
+        path.addCurve(to: CGPoint(x: 122, y: 8), control1: CGPoint(x: 106, y: -17), control2: CGPoint(x: 120, y: -7))
+        path.addCurve(to: CGPoint(x: 105, y: 7), control1: CGPoint(x: 115, y: 2), control2: CGPoint(x: 109, y: 3))
+        path.addLine(to: CGPoint(x: 106, y: 20))
+        path.closeSubpath()
+    }
+
+    static func hatFold(_ path: inout Path) {
+        path.move(to: CGPoint(x: 105, y: 7))
+        path.addCurve(to: CGPoint(x: 89, y: -6), control1: CGPoint(x: 103, y: 0), control2: CGPoint(x: 97, y: -5))
+    }
+
+    static func hatTrim(_ path: inout Path) {
+        path.addRoundedRect(in: CGRect(x: 48.5, y: 13, width: 63, height: 14), cornerSize: CGSize(width: 7, height: 7))
+        dot(122, 9, 8, &path)
+    }
 }
 
 struct PeekColors {
@@ -198,6 +241,8 @@ struct PeekColors {
     var scarf = UIColor(red: 0x38 / 255, green: 0xBD / 255, blue: 0xF8 / 255, alpha: 1)
     var beanie = UIColor(red: 0xA8 / 255, green: 0x55 / 255, blue: 0xF7 / 255, alpha: 1)
     var crown = UIColor(red: 0xFB / 255, green: 0xBF / 255, blue: 0x24 / 255, alpha: 1)
+    var hat = UIColor(red: 0xA5 / 255, green: 0x0F / 255, blue: 0x2A / 255, alpha: 1)
+    var hatEdge = UIColor(red: 0xD9 / 255, green: 0xB7 / 255, blue: 0x9A / 255, alpha: 1)
 }
 
 struct PeekFigure: View {
@@ -209,7 +254,7 @@ struct PeekFigure: View {
     var looksAway = false
     var ducks = false
 
-    private var unit: CGFloat { size * 1.4 / PeekPath.height }
+    private var unit: CGFloat { PeekPath.unit(size: size) }
 
     private func fill(_ color: UIColor, _ draw: @escaping @Sendable (inout Path) -> Void) -> some View {
         PeekShape(draw: draw).fill(Color(uiColor: color))
@@ -314,6 +359,14 @@ struct PeekFigure: View {
             }
             .opacity(wear == .crown ? 1 : 0)
             .offset(x: onHead ? 8 * unit : 0, y: onHead ? 9 * unit : 0)
+            ZStack {
+                fill(colors.hat, PeekPath.hat)
+                line(colors.dark.withAlphaComponent(0.25), 2.6, PeekPath.hatFold)
+                line(colors.hatEdge, 3.2, PeekPath.hatTrim)
+                fill(colors.shine, PeekPath.hatTrim)
+            }
+            .opacity(wear == .hat ? 1 : 0)
+            .offset(x: onHead ? 8 * unit : 0, y: onHead ? 11 * unit : 0)
         }
         .offset(y: wear != .scarf && onHead && ducks ? 30 * unit : 0)
     }
@@ -484,6 +537,11 @@ enum PeekPicture {
         case .crown:
             fill(canvas, colors.crown, PeekPath.crown)
             fill(canvas, colors.dark, PeekPath.crownStones)
+        case .hat:
+            fill(canvas, colors.hat, PeekPath.hat)
+            line(canvas, colors.dark.withAlphaComponent(0.25), 2.6, PeekPath.hatFold)
+            line(canvas, colors.hatEdge, 3.2, PeekPath.hatTrim)
+            fill(canvas, colors.shine, PeekPath.hatTrim)
         }
     }
 

@@ -110,7 +110,7 @@ public struct StatsTabScreen: View {
                     if let engagement = model.engagement {
                         HStack(spacing: 12) {
                             figure(.blockStats, value: String(engagement.stats.weekTotal), label: TabsText.heldBack(engagement.stats.weekTotal))
-                            figure(.milestones, value: "\(engagement.earnedCount)/\(MilestoneKind.allCases.count)", label: TabsText.earned)
+                            figure(.milestones, value: "\(engagement.earnedCount)/\(engagement.milestones.count)", label: TabsText.earned)
                         }
                         .fixedSize(horizontal: false, vertical: true)
                         NavigationLink(value: StatsPage.milestones) {
@@ -250,7 +250,7 @@ struct WardrobeCard: View {
                     .foregroundStyle(Palette.textSecondary)
             }
             HStack(alignment: .bottom, spacing: 0) {
-                ForEach(LockWear.allCases.filter { $0 != .nothing }, id: \.self) { wear in
+                ForEach(LockWear.forStreaks, id: \.self) { wear in
                     let earned = streak >= wear.streakNeeded
                     VStack(spacing: 6) {
                         HouseLock(size: 64, mood: earned ? .open : .asleep, wear: wear)
@@ -273,6 +273,7 @@ struct WardrobeCard: View {
 
 public struct SleepScreen: View {
     let model: BlockerModel
+    @Environment(\.shellChrome) private var chrome
 
     public init(model: BlockerModel) {
         self.model = model
@@ -284,7 +285,8 @@ public struct SleepScreen: View {
                 if model.onMac {
                     MacNoticeCard()
                 } else {
-                    HouseLock(size: 84, mood: .asleep, playful: true)
+                    HouseLock(size: 84, mood: .asleep, wear: chrome?.wear ?? .nothing, playful: true)
+                        .withHeadroom()
                         .frame(maxWidth: .infinity)
                     SleepLockCard(model: model)
                 }

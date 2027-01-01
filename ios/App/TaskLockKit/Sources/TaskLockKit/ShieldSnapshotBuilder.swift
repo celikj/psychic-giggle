@@ -96,8 +96,9 @@ public enum ShieldSnapshotBuilder {
         public var schedules: [Schedule]
         public var strict: Bool
         public var style: Style?
+        public var hat: String?
 
-        public init(v: Int, writtenAt: String, days: [String: Day], focusEndsAt: Double?, schedules: [Schedule], strict: Bool, style: Style?) {
+        public init(v: Int, writtenAt: String, days: [String: Day], focusEndsAt: Double?, schedules: [Schedule], strict: Bool, style: Style?, hat: String? = nil) {
             self.v = v
             self.writtenAt = writtenAt
             self.days = days
@@ -105,6 +106,7 @@ public enum ShieldSnapshotBuilder {
             self.schedules = schedules
             self.strict = strict
             self.style = style
+            self.hat = hat
         }
     }
 
@@ -116,10 +118,11 @@ public enum ShieldSnapshotBuilder {
         public var scheduledBlocks: [ScheduledBlock]
         public var strictEnabled: Bool
         public var style: Style?
+        public var hat: PeekHat?
         public var now: Date
         public var timeZone: TimeZone
 
-        public init(tasks: [ToDo], dailies: [Daily], habits: [Habit], focusSession: FocusSession?, scheduledBlocks: [ScheduledBlock], strictEnabled: Bool, style: Style?, now: Date, timeZone: TimeZone = .current) {
+        public init(tasks: [ToDo], dailies: [Daily], habits: [Habit], focusSession: FocusSession?, scheduledBlocks: [ScheduledBlock], strictEnabled: Bool, style: Style?, hat: PeekHat? = nil, now: Date, timeZone: TimeZone = .current) {
             self.tasks = tasks
             self.dailies = dailies
             self.habits = habits
@@ -127,6 +130,7 @@ public enum ShieldSnapshotBuilder {
             self.scheduledBlocks = scheduledBlocks
             self.strictEnabled = strictEnabled
             self.style = style
+            self.hat = hat
             self.now = now
             self.timeZone = timeZone
         }
@@ -171,7 +175,8 @@ public enum ShieldSnapshotBuilder {
             focusEndsAt: focusEndsAt.flatMap { $0.isFinite ? $0 : nil },
             schedules: schedules,
             strict: input.strictEnabled,
-            style: input.style
+            style: input.style,
+            hat: input.hat?.rawValue
         )
     }
 
@@ -229,6 +234,7 @@ public enum ShieldSnapshotBuilder {
         } else {
             out += "null"
         }
+        if let hat = snapshot.hat { out += ",\"hat\":\(jsonString(hat))" }
         return out + "}"
     }
 

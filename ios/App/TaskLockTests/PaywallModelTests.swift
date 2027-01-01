@@ -118,6 +118,37 @@ final class PaywallModelTests: XCTestCase {
 
     private var events: [String] { sink.events.map(\.event) }
 
+    func testPullingThePaywallDownIsItsCross() {
+        let model = makeModel()
+        model.appear()
+        sink.events = []
+        model.pulledDown()
+        model.pulledDown()
+        XCTAssertEqual(events, ["paywall_dismissed"])
+        XCTAssertEqual(resolutions, [PaywallActions.Resolution(outcome: .dismissed, via: .close, purchaseInFlight: false, purchasePending: false)])
+    }
+
+    func testPullingTheConfirmationDownIsItsDoneButton() async {
+        unlock { self.paidSubscription }
+        fake.purchaseResults = [PurchaseRules.PurchaseResult(outcome: .purchased)]
+        let model = makeModel()
+        model.appear()
+        await model.purchase()
+        XCTAssertNotNil(model.confirmation)
+        sink.events = []
+        model.pulledDown()
+        XCTAssertEqual(events, [])
+        XCTAssertEqual(resolutions, [PaywallActions.Resolution(outcome: .converted)])
+    }
+
+    func testOnlyTheFirstRunsPaywallAndTheRequiredOneKeepTheWholeScreen() {
+        XCTAssertFalse(makeModel(source: "onboarding", trigger: "proactive").pullsDown)
+        XCTAssertFalse(requiredModel().pullsDown)
+        for source in ["settings", "header", "locking", "daily", "stats", "first_unlock", "weekly_report"] {
+            XCTAssertTrue(makeModel(source: source).pullsDown, source)
+        }
+    }
+
     private func requiredModel(patience: TimeInterval = 10) -> PaywallModel {
         makeModel(source: PaywallStructure.requiredSource, trigger: PaywallStructure.afterSetup, required: true, patience: patience)
     }

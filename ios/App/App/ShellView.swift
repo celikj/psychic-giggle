@@ -49,6 +49,7 @@ struct ShellView: View {
     @State private var keepsStats = false
 
     private static let statsAfter: TimeInterval = 2
+    private static let hatMomentInterval = Duration.seconds(2)
 
     private var tasks: TasksModel { models.tasks }
 
@@ -86,7 +87,7 @@ struct ShellView: View {
     private var chrome: ShellChrome {
         ShellChrome(
             showsPremium: shell.showsPremium,
-            wear: .of(streak: models.engagement.streakNow.streak),
+            wear: models.engagement.wear,
             openPremium: { TasksEnvironment.openHeaderPaywall() },
             openProfile: { shell.openProfile() }
         )
@@ -142,7 +143,7 @@ struct ShellView: View {
         }
         .environment(\.shellChrome, chrome)
         .environment(\.lockedApps, LockedApps.builder)
-        .unlockCelebration(isShown: tasks.celebrating)
+        .unlockCelebration(isShown: tasks.celebrating, wear: models.engagement.wear)
         .overlay(alignment: .bottom) {
             if let note = shell.streakSaved {
                 StreakSavedToast(note: note, dismiss: { shell.streakSaved = nil })
@@ -159,10 +160,24 @@ struct ShellView: View {
         .sheet(isPresented: Binding(get: { shell.profileShown }, set: { shell.profileShown = $0 }), onDismiss: { shell.profileClosed() }) {
             SettingsScreen(model: models.settings) { shell.profileShown = false }
                 .toggleStyle(HapticSwitchStyle())
+                .staysASheetInLandscape()
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             models.engagement.foreground()
             models.streakIntro.foreground()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            if UIApplication.shared.applicationState == .active { models.engagement.foreground() }
+        }
+        .task {
+            if UIApplication.shared.applicationState != .background { models.engagement.foreground() }
+        }
+        .task(id: models.engagement.hatMomentWaits) {
+            while !Task.isCancelled, models.engagement.hatMomentWaits {
+                try? await Task.sleep(for: Self.hatMomentInterval)
+                guard !Task.isCancelled else { return }
+                models.engagement.showHatMoment()
+            }
         }
         .toggleStyle(HapticSwitchStyle())
     }

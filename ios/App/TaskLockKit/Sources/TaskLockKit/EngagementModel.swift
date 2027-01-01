@@ -95,6 +95,8 @@ public final class EngagementModel {
     public private(set) var calendar = CalendarSettings()
     public private(set) var waitingRoom = WaitingRoomSettings.standard
     public private(set) var record: [String: String] = [:]
+    public private(set) var hatSettings = HatSettings()
+    public private(set) var onboarded = false
     public private(set) var today = ""
     public private(set) var blockedDays: [String: Int] = [:]
     public private(set) var calendarState: CalendarAccessState = .unavailable
@@ -107,14 +109,16 @@ public final class EngagementModel {
     private let calendarAccess: (any CalendarAccess)?
     private let readBlockedDays: @MainActor () -> [String: Int]
     private let canCelebrate: @MainActor () -> Bool
+    private let isQuiet: @MainActor () -> Bool
     private let openSystemSettings: @MainActor () -> Void
     private let now: @Sendable () -> Date
     private let timeZone: @Sendable () -> TimeZone
     @ObservationIgnored private var observation: PersistedStore.Observation?
     @ObservationIgnored private var waiting: [MilestoneKind] = []
+    @ObservationIgnored private var openedOn: String?
 
     private static let keysRead: Set<String> = Set([
-        StoredKey.tasks, .dailies, .schedules, .sleep, .calendar, .waitingRoom, .milestones, .onboarded,
+        StoredKey.tasks, .dailies, .schedules, .sleep, .calendar, .waitingRoom, .milestones, .onboarded, .peekHat,
     ].map(\.rawValue))
 
     public init(
@@ -123,6 +127,7 @@ public final class EngagementModel {
         calendarAccess: (any CalendarAccess)? = nil,
         readBlockedDays: @escaping @MainActor () -> [String: Int] = { [:] },
         canCelebrate: @escaping @MainActor () -> Bool = { true },
+        isQuiet: @escaping @MainActor () -> Bool = { true },
         openSystemSettings: @escaping @MainActor () -> Void = {},
         now: @escaping @Sendable () -> Date = { Date() },
         timeZone: @escaping @Sendable () -> TimeZone = { .current }
@@ -132,6 +137,7 @@ public final class EngagementModel {
         self.calendarAccess = calendarAccess
         self.readBlockedDays = readBlockedDays
         self.canCelebrate = canCelebrate
+        self.isQuiet = isQuiet
         self.openSystemSettings = openSystemSettings
         self.now = now
         self.timeZone = timeZone
@@ -158,6 +164,8 @@ public final class EngagementModel {
         calendar = CalendarSettings.read(in: store)
         waitingRoom = WaitingRoomSettings.read(in: store)
         record = MilestoneRules.read(in: store)
+        hatSettings = HatSettings.read(in: store)
+        onboarded = FirstRunFlags.read(.onboarded, in: store) == true
         today = TasksFormat.localDay(now(), timeZone: timeZone())
     }
 
@@ -168,13 +176,14 @@ public final class EngagementModel {
 
     public func foreground() {
         readStore()
+        openedOn = today
         blockedDays = readBlockedDays()
         refreshCalendar()
         checkMilestones()
     }
 
     public var milestoneInput: MilestoneInput {
-        MilestoneRules.input(tasks: tasks, dailies: dailies, habits: [], schedules: schedules, sleep: sleep, calendar: calendar, today: today)
+        MilestoneRules.input(tasks: tasks, dailies: dailies, habits: [], schedules: schedules, sleep: sleep, calendar: calendar, today: today, openedOn: openedOn)
     }
 
     public var milestones: [MilestoneProgress] { MilestoneRules.progress(milestoneInput, record: record) }
@@ -188,7 +197,7 @@ public final class EngagementModel {
             guard (try? store.write(next, for: .milestones)) != nil else { return }
             record = next
             for kind in reached { telemetry.track(.milestoneEarned, ["milestone": .string(kind.rawValue)]) }
-            if !firstCheck { waiting += reached.filter { $0 != .dayOne } }
+            if !firstCheck { waiting += reached.filter { $0 != .dayOne && $0 != .januaryHat } }
         }
         if !waiting.isEmpty, celebration.isEmpty, canCelebrate() {
             celebration = waiting
@@ -197,6 +206,32 @@ public final class EngagementModel {
     }
 
     public func dismissCelebration() { celebration = [] }
+
+    public var hasHat: Bool { HatRules.isEarned(record) }
+    public var hat: PeekHat? { HatRules.hat(record: record, choice: hatSettings.choice) }
+    public var wearsHat: Bool { hat?.isWorn(on: today) == true }
+    public var wear: LockWear { .worn(streak: streakNow.streak, hat: hat, on: today) }
+
+    public func setWearsHat(_ on: Bool) {
+        guard hasHat, on != wearsHat else { return }
+        var next = hatSettings
+        next.choice = HatRules.choice(wearsHat: on, on: today)
+        try? store.write(next, for: .peekHat)
+        hatSettings = HatSettings.read(in: store)
+    }
+
+    public var hatMomentWaits: Bool {
+        HatRules.momentWaits(record: record, settings: hatSettings, onboarded: onboarded, today: today)
+    }
+
+    public func showHatMoment() {
+        guard hatMomentWaits, celebration.isEmpty, waiting.isEmpty, canCelebrate(), isQuiet() else { return }
+        var next = hatSettings
+        next.celebrated = true
+        guard (try? store.write(next, for: .peekHat)) != nil else { return }
+        hatSettings = next
+        celebration = [.januaryHat]
+    }
 
     public var streakNow: (streak: Int, keptToday: Bool) { StreakForecast.current(dailies: dailies, habits: [], today: today) }
     public var forecast: StreakForecast.Next? {

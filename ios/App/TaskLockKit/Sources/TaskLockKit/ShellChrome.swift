@@ -59,6 +59,7 @@ struct ChromeButtons: View {
                     chrome.openProfile()
                 } label: {
                     HouseLock(size: 28, mood: .started, wear: chrome.wear)
+                        .withHeadroom()
                         .frame(width: 44, height: 44)
                         .background(Circle().fill(Palette.card))
                         .contentShape(Circle())

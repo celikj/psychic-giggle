@@ -1,13 +1,13 @@
 import CloudKit
 import SwiftUI
-import TaskLockKit
+@testable import TaskLockKit
 import UIKit
 import XCTest
 
 final class TaskLockKitTests: XCTestCase {
 
-    func testThereAreFiftyKeysAndTheFirstReleasesMarkersAreAmongThem() {
-        XCTAssertEqual(StoredKey.allCases.count, 50)
+    func testThereAreFiftyOneKeysAndTheFirstReleasesMarkersAreAmongThem() {
+        XCTAssertEqual(StoredKey.allCases.count, 51)
         XCTAssertEqual(
             StoredKey.allCases.filter(\.isLegacyMarker).map(\.rawKey),
             ["tl_track_apps_selected", "tl_track_authorized", "tl_track_first_locking"]
@@ -184,6 +184,33 @@ final class MotionTests: XCTestCase {
         for kind in MilestoneKind.allCases where [.scarf, .beanie, .crown].contains(kind.newWear) {
             XCTAssertEqual(kind.newWear, LockWear.of(streak: kind.target), "\(kind): the celebration shows what the streak puts on")
         }
+    }
+
+    func testTheHatIsWornInJanuaryAndTheStreakDressesPeekAgainAfterIt() {
+        let days = ["2026-12-31", "2027-01-01", "2027-01-31", "2027-02-01", "2028-01-15"]
+        XCTAssertEqual(days.map { LockWear.worn(streak: 30, hat: .january, on: $0) }, [.beanie, .hat, .hat, .beanie, .hat])
+        XCTAssertEqual(days.map { LockWear.worn(streak: 0, hat: .january, on: $0) }, [.nothing, .hat, .hat, .nothing, .hat])
+        XCTAssertEqual(days.map { LockWear.worn(streak: 30, hat: .always, on: $0) }, Array(repeating: .hat, count: 5))
+        XCTAssertEqual(days.map { LockWear.worn(streak: 30, hat: nil, on: $0) }, Array(repeating: .beanie, count: 5))
+        XCTAssertFalse(PeekHat.isJanuary(""))
+        XCTAssertFalse(PeekHat.isJanuary("2026-11-01"))
+    }
+
+    @MainActor
+    func testNothingPeekWearsIsCutOffInAnyPoseOrSize() throws {
+        func picture(_ view: some View) throws -> Data {
+            try XCTUnwrap(ImageRenderer(content: view.padding(40)).uiImage?.pngData())
+        }
+        for size in [28, 48, 96] as [CGFloat] {
+            for wear in LockWear.allCases {
+                for mood in LockMood.allCases {
+                    let lock = HouseLock(size: size, mood: mood, wear: wear)
+                    XCTAssertEqual(try picture(lock.withHeadroom().clipped()), try picture(lock.withHeadroom()), "\(wear), \(mood), \(size)")
+                }
+            }
+        }
+        let bare = HouseLock(size: 96, mood: .started, wear: .hat)
+        XCTAssertNotEqual(try picture(bare.clipped()), try picture(bare), "without the headroom a list row cuts the hat")
     }
 
     func testTheCompletionMomentIsInStepAndShort() {
@@ -731,6 +758,41 @@ final class ScreenshotTests: XCTestCase {
             guard let folder else { return }
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             try image.pngData()?.write(to: folder.appendingPathComponent("\(name)-dark-phone.png"))
+        }
+    }
+
+    func testTheJanuaryHat() async throws {
+        let january = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2027, month: 1, day: 4, hour: 12)))
+        let streak = (1...12).map { TasksFormat.localDay(Calendar.current.date(byAdding: .day, value: -$0, to: january)!) }
+        try store.setText(StoredJSON.encode([
+            ToDo(id: "t1", title: "Finish chapter 4 notes", completed: false, date: "2027-01-04", priority: .medium, isLocking: true),
+        ]), forKey: StoredKey.tasks.rawValue, origin: .web)
+        try store.setText(StoredJSON.encode([
+            Daily(id: "d1", title: "Read 10 pages", emoji: "📖", targetDays: [0, 1, 2, 3, 4, 5, 6], isLocking: true, completedDates: streak),
+        ]), forKey: StoredKey.dailies.rawValue, origin: .web)
+        let engagement = EngagementModel(store: store, telemetry: telemetry, now: { january })
+        engagement.foreground()
+        XCTAssertEqual(engagement.wear, .hat)
+        let chrome = ShellChrome(showsPremium: false, wear: engagement.wear, openPremium: {}, openProfile: {})
+        let tasks = TasksModel(store: store, telemetry: telemetry, setupStatus: { TasksModel.SetupStatus(approved: true, selectionCount: 1) }, now: { january })
+        let dailies = DailiesModel(store: store, telemetry: telemetry, now: { january })
+        try await shoot("hat-today", tall: 900) {
+            TodayScreen(tasks: tasks, dailies: dailies, appName: self.appName).environment(\.shellChrome, chrome)
+        }
+        try await shoot("hat-milestones", tall: 1200) { NavigationStack { MilestonesPage(model: engagement) } }
+        try await shoot("hat-moment", tall: 600) { MilestoneCelebration(kinds: [.januaryHat], onClose: {}) }
+        let moods: [LockMood] = [.locked, .started, .almost, .open, .strict, .asleep]
+        try await shoot("hat-sizes", tall: 900) {
+            VStack(spacing: 28) {
+                ForEach([104, 64, 36, 28] as [CGFloat], id: \.self) { size in
+                    HStack(spacing: size > 64 ? 0 : 12) {
+                        ForEach(size > 64 ? Array(moods.prefix(3)) : moods, id: \.self) { HouseLock(size: size, mood: $0, wear: .hat) }
+                    }
+                }
+                HStack { ForEach(moods.suffix(3), id: \.self) { HouseLock(size: 104, mood: $0, wear: .hat) } }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Palette.groupedPage)
         }
     }
 
@@ -2493,6 +2555,114 @@ final class TallStepLayoutTests: XCTestCase {
             guard let scroll = try await scroll(in: screen, size: CGSize(width: 393, height: 852), type: .large) else { continue }
             XCTAssertLessThanOrEqual(scroll.contentSize.height, scroll.bounds.height + 1, name)
         }
+    }
+}
+
+@MainActor
+final class PullDownCoverTests: XCTestCase {
+    func testAPullTellsTheScreenOnce() throws {
+        var pulls = 0
+        let host = PullDownHost(Color.red) { pulls += 1 }
+        XCTAssertEqual(host.modalPresentationStyle, .pageSheet)
+        XCTAssertEqual(host.sheetPresentationController?.prefersGrabberVisible, true)
+        XCTAssertFalse(host.isPulledDown)
+        let sheet = try XCTUnwrap(host.presentationController)
+        host.presentationControllerDidDismiss(sheet)
+        host.presentationControllerDidDismiss(sheet)
+        XCTAssertTrue(host.isPulledDown)
+        XCTAssertEqual(pulls, 1)
+    }
+
+    func testWhatFollowsAClosedScreenRunsOnce() {
+        var runs = 0
+        let gone = OnceGone { runs += 1 }
+        gone()
+        gone()
+        XCTAssertEqual(runs, 1)
+    }
+
+    func testAShownCoverListensForThePullAndIsFoundUnderneath() async throws {
+        let root = UIViewController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+        window.rootViewController = root
+        window.isHidden = false
+        defer { window.isHidden = true }
+        XCTAssertFalse(root.isUnderPullDownCover)
+        let host = PullDownHost(Color.red) {}
+        root.present(host, animated: false)
+        try await Task.sleep(for: .milliseconds(300))
+        XCTAssertTrue(host.presentationController?.delegate === host)
+        XCTAssertTrue(root.isUnderPullDownCover)
+    }
+}
+
+@MainActor
+final class BackSwipeEdgeTests: XCTestCase {
+    private static let size = CGSize(width: 393, height: 852)
+
+    private func shown(_ screen: some View) async throws -> UIWindow {
+        let window = UIWindow(frame: CGRect(origin: .zero, size: Self.size))
+        window.rootViewController = UIHostingController(rootView: AnyView(screen))
+        window.isHidden = false
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(300))
+        return window
+    }
+
+    private func edges(in view: UIView) -> [BackSwipeEdgeView] {
+        (view as? BackSwipeEdgeView).map { [$0] } ?? view.subviews.flatMap(edges)
+    }
+
+    private func checkEdge(in window: UIWindow, file: StaticString = #filePath, line: UInt = #line) throws {
+        let found = edges(in: window)
+        XCTAssertEqual(found.count, 1, file: file, line: line)
+        let edge = try XCTUnwrap(found.first, file: file, line: line)
+        let frame = edge.convert(edge.bounds, to: window)
+        XCTAssertEqual(frame.minX, 0, accuracy: 0.5, file: file, line: line)
+        XCTAssertEqual(frame.width, BackSwipeEdgeView.width, accuracy: 0.5, file: file, line: line)
+        XCTAssertGreaterThan(frame.height, 400, file: file, line: line)
+        XCTAssertTrue(window.hitTest(CGPoint(x: 8, y: frame.midY), with: nil) === edge, file: file, line: line)
+        XCTAssertFalse(window.hitTest(CGPoint(x: 60, y: frame.midY), with: nil) === edge, file: file, line: line)
+    }
+
+    func testTheScreenTimeReportLeavesTheEdgeToTheBackSwipe() async throws {
+        let builder = ScreenTimeReportBuilder(isAuthorized: { true }, report: { _, _ in AnyView(SystemDrawn()) }, card: { _ in AnyView(SystemDrawn()) })
+        let window = try await shown(NavigationStack { ScreenTimePage() }.environment(\.screenTimeReport, builder))
+        defer { window.isHidden = true }
+        try checkEdge(in: window)
+    }
+
+    func testApplesAppPickerLeavesTheEdgeToTheBackSwipe() async throws {
+        let window = try await shown(AppListScreen(
+            title: "Apps", items: [], suggestions: [], startsInCatalog: true,
+            add: { _ in }, remove: { _ in }, cancel: {}, save: {}, catalogOpened: {}
+        ) { SystemDrawn() })
+        defer { window.isHidden = true }
+        try checkEdge(in: window)
+    }
+
+    func testADragUpOrDownTheEdgeNeverReachesTheSheetAround() {
+        XCTAssertTrue(BackSwipeEdgeView.staysHere(CGPoint(x: 40, y: 600)))
+        XCTAssertTrue(BackSwipeEdgeView.staysHere(CGPoint(x: -40, y: -600)))
+        XCTAssertFalse(BackSwipeEdgeView.staysHere(CGPoint(x: 600, y: 40)))
+        XCTAssertEqual(BackSwipeEdgeView().gestureRecognizers?.count, 1)
+    }
+
+    func testTheEdgeIsPaintedSoTouchesAreNotTakenByWhatLiesUnderIt() throws {
+        var alpha: CGFloat = 0
+        try XCTUnwrap(BackSwipeEdgeView().backgroundColor).getWhite(nil, alpha: &alpha)
+        XCTAssertGreaterThan(alpha, 0)
+        XCTAssertLessThan(alpha, 0.01)
+    }
+
+    private struct SystemDrawn: UIViewRepresentable {
+        func makeUIView(context: Context) -> UIView {
+            let view = UIView()
+            view.backgroundColor = .systemBackground
+            return view
+        }
+
+        func updateUIView(_ view: UIView, context: Context) {}
     }
 }
 

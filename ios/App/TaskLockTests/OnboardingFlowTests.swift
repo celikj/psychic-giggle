@@ -1197,6 +1197,24 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertTrue(services.saved.isEmpty)
     }
 
+    func testAReplayCanBeLeftAtAnyStepAndTheFirstRunCannot() {
+        let replay = make(.replay)
+        replay.appear()
+        replay.next()
+        XCTAssertTrue(replay.canLeave)
+        replay.leaveReplay()
+        replay.leaveReplay()
+        XCTAssertEqual(services.closes, 1)
+        XCTAssertEqual(events("onboarding_skipped").map { $0.props["from"] }, [.string("get_done")])
+        XCTAssertTrue(services.finishes.isEmpty)
+
+        let first = make(.firstRun)
+        first.appear()
+        first.leaveReplay()
+        XCTAssertEqual(services.closes, 1)
+        XCTAssertEqual(first.state.step, .welcome)
+    }
+
     func testAReplayHasNoPaywallAndEndsAfterTheApps() async throws {
         let model = make(.replay)
         model.appear()

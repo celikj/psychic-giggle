@@ -107,9 +107,9 @@ enum FirstRunLaunch {
 
     private static func presentOnboarding(from presenter: UIViewController) {
         onboardingDue = false
-        NativeOnboardingPresenter.present(mode: .firstRun, from: presenter) { shown in
+        NativeOnboardingPresenter.present(mode: .firstRun, from: presenter, completion: { shown in
             guard !shown else { return }
             Task { @MainActor in onboardingDue = true }
-        }
+        })
     }
 }

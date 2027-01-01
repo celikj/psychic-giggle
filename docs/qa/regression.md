@@ -182,6 +182,27 @@ and its "This Week" card is the weekly card on Progress.
 - [ ] **Sleep,** from its tile: the sleep lock turns on, changes and turns off; under Strict Mode a refused change says why. (#195, #201)
 - [ ] **Progress:** the Screen time card, the block count, Milestones and the weekly card each open their page or the report, and the streak freezes count. Leaving the tab and coming back shows the same cards without loading them again. (#195, #197)
 - [ ] **Profile** opens from Peek at the top right of every tab, as a sheet, and closes by its X and by pulling it down. It holds the billing banner, the subscription, the preferences, Backup & Data (with iCloud Sync) and About, with the version line at the bottom. "Get Premium" beside Peek shows on the free plan only. (#195)
+- [ ] **A pull down closes what a cross closes (P3-62):** the paywall, the weekly report, the barcode scanner and "Replay the intro" are sheets with a grabber. A short pull springs back; a long one closes and does what the cross does: the paywall's reason question follows, the scanner answers nothing and the daily stays open. With the phone on its side too. A code being typed holds the scanner; its cross still closes it. The replayed intro has a cross where the first run has Skip, and with Strict Mode holding a lock its app list only adds. On an iPad a tap beside the sheet closes it as well. After buying, pulling the confirmation down is its Done.
+- [ ] **What a pull never closes (P3-62):** the first run and the paywall inside it, the paywall that new users without a plan cannot close, the routine builder, the waiting room, the room before ending a lock early, and the streak introduction.
+- [ ] **Pages go back with a swipe (P3-62):** every page of Blocks, Progress and Profile goes back from the left edge; on iOS 26 also from the middle of the page, except over the screen time report (the next row).
+- [ ] **The pages Apple draws go back from the left edge too (P3-64):** the Screen time page over its report (Today and Last 7 days, once the numbers are there), and Apple's app list behind "Add an app or website". A swipe that starts further in, on the report or the list, does nothing, also on iOS 26. The report and the list still scroll, the app list's circles and arrows still answer a tap, and a drag down along its left edge does not close the sheet. A real phone only: a simulator has no report.
+- [ ] **A daily with a barcode tapped on the widget while the paywall or the weekly report is open:** the scanner opens once it is closed. (P3-62)
+
+### Confirmations open at their button (P3-65)
+
+On an iPhone with iOS 26 and on an iPad, the bubble's arrow touches the button that was tapped. On iOS 18 an iPhone shows the same questions from the bottom edge.
+
+- [ ] **Backup & data:** "Import data" and "Reset app data" each ask at their own row; on an iPad the share sheet of "Export data" points at its row.
+- [ ] **Blocks:** the emergency pass asks at its button, and with the waiting room on the wait opens after "Unlock". Strict Mode asks at its switch.
+- [ ] **Scheduled blocks, with two or more:** the trash of each one asks there; "Pause it for a while" opens the pause sheet and "Delete it for good" deletes that one.
+- [ ] **Today:** deleting a to-do and a daily asks at its row after a swipe, and at the trash in its edit form; Cancel (a tap beside the bubble on iOS 26) keeps the form open.
+
+### The January hat
+
+- [ ] **Set the phone's date to a January day and open the app:** Peek wears the hat on Today, in the header button, in the profile, on the widget and on the block screen; the Milestones page lists "Christmas hat" with the row "Peek wears". On 31 December and on a first opening in February without a routine kept in January there is no hat.
+- [ ] **The whole hat shows,** the pompom and its tip too, in the profile, the header button, Today, the sleep page, the tomorrow card, the Milestones row, the widget and the block screen; the same for a beanie and a crown.
+- [ ] **The hat's sheet** comes once, only when nothing is locked and nothing else is open: not over a focus session, an emergency pass, the first run, a paywall or the keyboard.
+- [ ] **On 1 February** the streak's clothes are back in the app, the widget and the block screen without opening the app; "Peek wears" puts the hat back on in all three. With VoiceOver the row reads its name and its value.
 
 ### Streaks and freezes
 
@@ -312,6 +333,7 @@ and its "This Week" card is the weekly card on Progress.
 ### Backup
 
 - [ ] **Export:** the sheet works, the file's name and contents are right, and the share sheet presents as a popover on iPad. (#102)
+- [ ] **Export and import answer (P3-66):** while the share sheet is open and after it closes, no "Could not export your data" shows on the page. "Import data" with a picked file brings its items back.
 - [ ] **Import:** a file the old version exported and one this version exported both restore items, habits and dailies; a wrong file is refused with the not-a-backup message. (#102)
 - [ ] **The automatic backup** says "This device" in all five languages, and its "last saved" line updates a few seconds after a change. Delete the app and install it again: no backup is offered, and with iCloud Sync on the items come back through sync.
 - [ ] **An empty backup is not offered:** quit the app during the first run before anything is saved, wait ten seconds, open it again: the first run goes on and no restore question shows.
@@ -438,7 +460,7 @@ On an iPad in full screen or a large split the tab bar is a sidebar; every iPhon
 - [ ] **iPad, portrait, full screen:** the three tabs are a sidebar on the left (Today, Blocks, Progress, with the same icons as the bar), always visible, with no button that hides it. Tapping a row shows its screen beside it; the selected row matches the screen. The Blocks row shows the number of locking items left while something is locking, and its icon is red, then green once all locking items are done. There is no bottom tab bar. (#140)
 - [ ] **iPad, landscape, full screen:** the same sidebar; To-Dos, Dailies, Habits and the Blocker use a wider centred column (about 820 pt) instead of the phone's 600 pt strip; nothing is clipped, and rotating keeps the tab and an open form as it was. Upside-down portrait works too. (#140)
 - [ ] **iPad, Split View narrowed to compact, and Slide Over:** drag the divider until the app is a narrow column (or open it in Slide Over): the sidebar gives way to the bottom tab bar (the floating glass bar on iOS 26, the solid bar before), as on an iPhone. Widen it again: the sidebar is back, on the same tab. (#140)
-- [ ] **iPad, the covers:** the onboarding, the routine builder, the paywall (buy, restore, close) and the weekly report open full screen with a centred column, and work as on an iPhone; the stats and editing sheets open as form sheets and close normally. (#140)
+- [ ] **iPad, the covers:** the onboarding, the routine builder, the paywall (buy, restore, close) and the weekly report keep a centred column, and work as on an iPhone; the first run and the routine builder fill the screen, the paywall and the weekly report are sheets (P3-62); the stats and editing sheets open as form sheets and close normally. (#140)
 - [ ] **iPhone, unchanged:** on an iPhone in portrait and in landscape (including a Pro Max, whose landscape width is regular) the bottom tab bar shows as before and no sidebar appears. (#140)
 - [ ] **The tab bar, press and slide (iPhone, and an iPad at compact width; iOS 26 glass bar and iOS 17/18 bar):** press on a tab and slide sideways without lifting: the highlight (the pill) stays under the finger all the way, between tabs too, with no steps and no stutter (compare on a 120 Hz iPhone), and a light tick at each new tab; on iOS 26 the tab under the finger is slightly lifted. Lift the finger on a tab: that tab opens, exactly as a tap would. Slide, then move the finger well above or below the bar: the highlight keeps following sideways, and lifting opens the tab it is on. A plain tap still switches tabs at once, and the pill glides over; a quick tap that wobbles a few points still selects the tapped tab. With Reduce Motion on, the highlight moves without a spring or lift. With VoiceOver, double-tapping a tab still selects it. (#140)
 - [ ] **The iPad tip, once:** on an iPad, fresh install, the To-Dos tab shows "Use it on your iPhone too" with "Sign in with the same Apple ID and Premium works there as well. Each device blocks its own apps." Close it with its x: it is gone and does not come back after relaunching the app. "Reset app data" brings it back. It never shows on an iPhone or on a Mac. (#140)
