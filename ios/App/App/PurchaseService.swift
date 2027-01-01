@@ -155,7 +155,9 @@ final class PurchaseService: PaywallStore {
         premiumSource = PremiumSource.of(
             productIdentifier: entitlement?.productIdentifier,
             oneTimeProducts: Set(info.nonSubscriptions.map(\.productIdentifier)),
-            purchasedProducts: info.allPurchasedProductIdentifiers
+            purchasedProducts: info.allPurchasedProductIdentifiers,
+            granted: entitlement?.store == .promotional,
+            expires: entitlement?.expirationDate
         )
         billingIssue = BillingIssueRules.state(info.entitlements.all[PurchaseRules.entitlementId].map(PurchaseService.billingEntitlement(from:)), now: Date())
         cancelledEnd = entitlement.flatMap { $0.unsubscribeDetectedAt != nil && $0.billingIssueDetectedAt == nil ? $0.expirationDate : nil }
