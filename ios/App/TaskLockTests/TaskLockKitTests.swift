@@ -2580,6 +2580,69 @@ final class PullDownCoverTests: XCTestCase {
 }
 
 @MainActor
+final class BackSwipeEdgeTests: XCTestCase {
+    private static let size = CGSize(width: 393, height: 852)
+
+    private func shown(_ screen: some View) async throws -> UIWindow {
+        let window = UIWindow(frame: CGRect(origin: .zero, size: Self.size))
+        window.rootViewController = UIHostingController(rootView: AnyView(screen))
+        window.isHidden = false
+        window.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(300))
+        return window
+    }
+
+    private func edges(in view: UIView) -> [BackSwipeEdgeView] {
+        (view as? BackSwipeEdgeView).map { [$0] } ?? view.subviews.flatMap(edges)
+    }
+
+    private func checkEdge(in window: UIWindow, file: StaticString = #filePath, line: UInt = #line) throws {
+        let found = edges(in: window)
+        XCTAssertEqual(found.count, 1, file: file, line: line)
+        let edge = try XCTUnwrap(found.first, file: file, line: line)
+        let frame = edge.convert(edge.bounds, to: window)
+        XCTAssertEqual(frame.minX, 0, accuracy: 0.5, file: file, line: line)
+        XCTAssertEqual(frame.width, BackSwipeEdgeView.width, accuracy: 0.5, file: file, line: line)
+        XCTAssertGreaterThan(frame.height, 400, file: file, line: line)
+        XCTAssertTrue(window.hitTest(CGPoint(x: 8, y: frame.midY), with: nil) === edge, file: file, line: line)
+        XCTAssertFalse(window.hitTest(CGPoint(x: 60, y: frame.midY), with: nil) === edge, file: file, line: line)
+    }
+
+    func testTheScreenTimeReportLeavesTheEdgeToTheBackSwipe() async throws {
+        let builder = ScreenTimeReportBuilder(isAuthorized: { true }, report: { _, _ in AnyView(SystemDrawn()) }, card: { _ in AnyView(SystemDrawn()) })
+        let window = try await shown(NavigationStack { ScreenTimePage() }.environment(\.screenTimeReport, builder))
+        defer { window.isHidden = true }
+        try checkEdge(in: window)
+    }
+
+    func testApplesAppPickerLeavesTheEdgeToTheBackSwipe() async throws {
+        let window = try await shown(AppListScreen(
+            title: "Apps", items: [], suggestions: [], startsInCatalog: true,
+            add: { _ in }, remove: { _ in }, cancel: {}, save: {}, catalogOpened: {}
+        ) { SystemDrawn() })
+        defer { window.isHidden = true }
+        try checkEdge(in: window)
+    }
+
+    func testTheEdgeIsPaintedSoTouchesAreNotTakenByWhatLiesUnderIt() throws {
+        var alpha: CGFloat = 0
+        try XCTUnwrap(BackSwipeEdgeView().backgroundColor).getWhite(nil, alpha: &alpha)
+        XCTAssertGreaterThan(alpha, 0)
+        XCTAssertLessThan(alpha, 0.01)
+    }
+
+    private struct SystemDrawn: UIViewRepresentable {
+        func makeUIView(context: Context) -> UIView {
+            let view = UIView()
+            view.backgroundColor = .systemBackground
+            return view
+        }
+
+        func updateUIView(_ view: UIView, context: Context) {}
+    }
+}
+
+@MainActor
 final class ShellLayoutTests: XCTestCase {
     private let suite = "ShellLayoutTests"
     private var defaults: UserDefaults!

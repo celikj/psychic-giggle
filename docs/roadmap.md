@@ -655,6 +655,7 @@ the plan and its pure logic first, the build second.
 | P3-59 | New users start with the trial (asked by Ali, 2026-12-31): from 1.3 new installs are split by RevenueCat between the free plan and none, 50/50; earlier users keep the free plan; an off switch and the group on every event ([paywall test](paywall-test.md)) | P3-55 | yes | in review | #235 |
 | P3-61 | A Christmas hat for Peek (asked by Ali, 2026-12-31): earned for good by opening the app in January, worn all January in the app, the widget and the block screen, and by choice after it | P3-38 | no | done | #234 |
 | P3-62 | The screens that ignored a swipe close with one (asked by Ali, 2026-12-31): the paywall, the weekly report, the barcode scanner and the replayed intro were full screen with a cross or no way out; they are sheets now and a pull down does what the cross does. The first run, the waiting rooms and the streak introduction stay | P3-55 | no | done | #237 |
+| P3-64 | The Screen time page and Apple's app list go back with a swipe from the left edge (reported by Ali, 2027-01-01): both are drawn by another process that took every touch, so the app keeps a strip of 20 points at the edge | P3-62 | no | in review | #PRNUM |
 
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into
