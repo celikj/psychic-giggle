@@ -51,6 +51,27 @@ node scripts/sync-native-strings.mjs --check
 
 Swift only builds on macOS; elsewhere, CI is the compile check.
 
+## Finding code
+
+[Codegraph](https://github.com/colbymchenry/codegraph) keeps a map of who calls
+what. The first call installs a pinned version outside the repo and builds the
+map (about 10 seconds), later calls refresh it. The map stays out of git.
+
+```bash
+node scripts/codegraph.mjs callers toggleLockSwitch
+node scripts/codegraph.mjs impact applyShield
+node scripts/codegraph.mjs implementations BlockerScreenTime
+node scripts/codegraph.mjs explore "toggleLockSwitch setEnabled stopBlocking"
+```
+
+- Use it for functions, types and protocols, and give `explore` symbol names,
+  not a sentence.
+- Use `grep` for constants, stored keys, properties, enum cases and `View`
+  modifiers: the map misses most of their uses, and "no callers" there means
+  nothing.
+- When several types share a method name, check the callers it lists.
+- If it says it is not available, go on with `grep`.
+
 ## Release reminders for Ali
 
 When a session prepares a release, or Ali says he is about to ship, show him
