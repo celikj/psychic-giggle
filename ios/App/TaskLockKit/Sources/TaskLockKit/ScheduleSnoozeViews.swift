@@ -195,6 +195,20 @@ extension View {
     public func scheduleSnoozeFlow(_ flow: ScheduleSnoozeFlow) -> some View {
         modifier(ScheduleSnoozeModifier(flow: flow))
     }
+
+    func snoozeOffer(_ flow: ScheduleSnoozeFlow, for id: String) -> some View {
+        confirmationDialog(
+            SnoozeText.offerTitle,
+            isPresented: Binding(get: { flow.deletionOffer == id }, set: { if !$0, flow.deletionOffer == id { flow.cancelOffer() } }),
+            titleVisibility: .visible
+        ) {
+            Button(SnoozeText.offerSnooze) { flow.chooseSnooze() }
+            Button(SnoozeText.offerDelete, role: .destructive) { flow.deleteAnyway() }
+            Button(SnoozeText.cancel, role: .cancel) { flow.cancelOffer() }
+        } message: {
+            Text(SnoozeText.offerMessage)
+        }
+    }
 }
 
 struct ScheduleSnoozeModifier: ViewModifier {
@@ -202,17 +216,6 @@ struct ScheduleSnoozeModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .confirmationDialog(
-                SnoozeText.offerTitle,
-                isPresented: Binding(get: { flow.deletionOffer != nil }, set: { if !$0 { flow.cancelOffer() } }),
-                titleVisibility: .visible
-            ) {
-                Button(SnoozeText.offerSnooze) { flow.chooseSnooze() }
-                Button(SnoozeText.offerDelete, role: .destructive) { flow.deleteAnyway() }
-                Button(SnoozeText.cancel, role: .cancel) { flow.cancelOffer() }
-            } message: {
-                Text(SnoozeText.offerMessage)
-            }
             .sheet(isPresented: Binding(get: { flow.picking != nil }, set: { if !$0 { flow.cancelPicker() } }), onDismiss: { flow.pickerClosed() }) {
                 SnoozeDurationPicker(flow: flow)
             }

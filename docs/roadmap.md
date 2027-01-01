@@ -656,6 +656,7 @@ the plan and its pure logic first, the build second.
 | P3-61 | A Christmas hat for Peek (asked by Ali, 2026-12-31): earned for good by opening the app in January, worn all January in the app, the widget and the block screen, and by choice after it | P3-38 | no | done | #234 |
 | P3-62 | The screens that ignored a swipe close with one (asked by Ali, 2026-12-31): the paywall, the weekly report, the barcode scanner and the replayed intro were full screen with a cross or no way out; they are sheets now and a pull down does what the cross does. The first run, the waiting rooms and the streak introduction stay | P3-55 | no | done | #237 |
 | P3-64 | The Screen time page (reported by Ali, 2027-01-01) and Apple's app list (found with it) go back with a swipe from the left edge: both are drawn by another process that took every touch, so the app keeps a strip of 20 points at the edge | P3-62 | no | done | #239 |
+| P3-65 | Confirmations open at the button that asks (reported by Ali, 2027-01-01): "Reset app data" asked near the top of the page, far from its row, and so did the import, Strict Mode, the emergency pass and the deletion of a schedule; on the iPad "Export data" opened in the middle of the screen | P3-64 | no | done | #PR |
 
 P3-08 is the point of no return: it needs `Verdict: APPROVE` from a reviewer
 **and** Ali's explicit go-ahead in the PR before merging, even into
