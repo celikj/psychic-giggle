@@ -1,6 +1,6 @@
 import CloudKit
 import SwiftUI
-import TaskLockKit
+@testable import TaskLockKit
 import UIKit
 import XCTest
 
@@ -2622,6 +2622,13 @@ final class BackSwipeEdgeTests: XCTestCase {
         ) { SystemDrawn() })
         defer { window.isHidden = true }
         try checkEdge(in: window)
+    }
+
+    func testADragUpOrDownTheEdgeNeverReachesTheSheetAround() {
+        XCTAssertTrue(BackSwipeEdgeView.staysHere(CGPoint(x: 40, y: 600)))
+        XCTAssertTrue(BackSwipeEdgeView.staysHere(CGPoint(x: -40, y: -600)))
+        XCTAssertFalse(BackSwipeEdgeView.staysHere(CGPoint(x: 600, y: 40)))
+        XCTAssertEqual(BackSwipeEdgeView().gestureRecognizers?.count, 1)
     }
 
     func testTheEdgeIsPaintedSoTouchesAreNotTakenByWhatLiesUnderIt() throws {
