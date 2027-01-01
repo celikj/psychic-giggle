@@ -493,13 +493,50 @@ extension ReviewPromptTests {
     }
 
     private func sheetModel(writeReview: URL? = nil, ask: @escaping @MainActor () -> Bool = { true }, opened: @escaping @MainActor (URL) -> Void = { _ in }, closed: @escaping @MainActor () -> Void = {}) -> PreRatingModel {
-        PreRatingModel(appName: "TheApp", version: "1.2.0", telemetry: telemetry, writeReviewURL: writeReview, supportEmail: "support@example.com", requestReview: ask, openURL: opened, close: closed)
+        PreRatingModel(appName: "TheApp", version: "1.2.0", telemetry: telemetry, writeReviewURL: writeReview, supportEmail: "support@example.com", requestReview: ask, openURL: opened, close: closed, after: { _, work in self.works.append(work) })
     }
 
     func testARatingOfFourOrFiveLeadsToTheAppStoreAndOneToThreeToFeedback() {
         for stars in 1...5 {
             XCTAssertEqual(PreRatingRules.step(after: stars), stars >= 4 ? .thanksRating : .feedback, "\(stars)")
         }
+    }
+
+    func testTheStarsRestBeforeTheyCountAndASecondTapCorrectsThem() {
+        works = []
+        let model = sheetModel()
+        XCTAssertEqual(model.lit, 0)
+        model.tap(1)
+        model.tap(5)
+        XCTAssertEqual(model.lit, 5)
+        XCTAssertEqual(model.step, .rating)
+        XCTAssertTrue(sink.events.isEmpty)
+        works[0]()
+        XCTAssertEqual(model.step, .rating, "the first tap's wait was replaced")
+        works[1]()
+        XCTAssertEqual(model.step, .thanksRating)
+        XCTAssertEqual(sink.events.map(\.event), ["prerating_answered"])
+        XCTAssertEqual(sink.events.first?.props["rating"], .number(5))
+    }
+
+    func testClosingWhileTheStarsRestStillCountsThemAndNotNowDoesNot() {
+        works = []
+        let closed = sheetModel()
+        closed.tap(2)
+        closed.sheetClosed()
+        works[0]()
+        XCTAssertEqual(sink.events.map(\.event), ["prerating_answered", "prerating_dismissed"])
+        XCTAssertEqual(sink.events.last?.props["step"], .string("feedback"))
+
+        sink.events.removeAll()
+        works = []
+        let skipped = sheetModel()
+        skipped.tap(4)
+        skipped.skip()
+        works[0]()
+        skipped.sheetClosed()
+        XCTAssertEqual(sink.events.map(\.event), ["prerating_dismissed"])
+        XCTAssertEqual(sink.events.first?.props["step"], .string("rating"))
     }
 
     func testPeekFollowsTheStars() {

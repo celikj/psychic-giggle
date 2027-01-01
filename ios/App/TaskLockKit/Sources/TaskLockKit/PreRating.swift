@@ -11,6 +11,7 @@ public enum PreRatingStep: String, Equatable, CaseIterable {
 public enum PreRatingRules {
     public static let happyRating = 4
     public static let stars = 1...5
+    public static let wordHoldSeconds: TimeInterval = 0.9
 
     public static let supportEmail = "celik@alifirat.xyz"
     public static let appStoreId: String? = "6792368867"
@@ -56,6 +57,7 @@ public enum PreRatingRules {
 public final class PreRatingModel {
     public private(set) var step: PreRatingStep = .rating
     public private(set) var rating: Int?
+    public private(set) var lit = 0
     public var feedback = ""
     public private(set) var feedbackSent = false
     public private(set) var finished = false
@@ -68,6 +70,9 @@ public final class PreRatingModel {
     private let requestReview: @MainActor () -> Bool
     private let openURL: @MainActor (URL) -> Void
     private let close: @MainActor () -> Void
+    private let after: @MainActor (TimeInterval, @escaping @MainActor () -> Void) -> Void
+    @ObservationIgnored private var resting: Int?
+    @ObservationIgnored private var taps = 0
     @ObservationIgnored private var dismissReported = false
 
     public init(
@@ -78,7 +83,8 @@ public final class PreRatingModel {
         supportEmail: String = PreRatingRules.supportEmail,
         requestReview: @escaping @MainActor () -> Bool,
         openURL: @escaping @MainActor (URL) -> Void,
-        close: @escaping @MainActor () -> Void
+        close: @escaping @MainActor () -> Void,
+        after: @escaping @MainActor (TimeInterval, @escaping @MainActor () -> Void) -> Void = ReviewPromptWatch.mainActorDelay
     ) {
         self.appName = appName
         self.version = version
@@ -88,9 +94,28 @@ public final class PreRatingModel {
         self.requestReview = requestReview
         self.openURL = openURL
         self.close = close
+        self.after = after
     }
 
     public var offersWrittenReview: Bool { writeReviewURL != nil }
+
+    public func tap(_ stars: Int) {
+        guard step == .rating, PreRatingRules.stars.contains(stars) else { return }
+        lit = stars
+        resting = stars
+        taps += 1
+        let mine = taps
+        after(PreRatingRules.wordHoldSeconds) { [weak self] in
+            guard let self, mine == self.taps else { return }
+            self.settle()
+        }
+    }
+
+    private func settle() {
+        guard let stars = resting else { return }
+        resting = nil
+        choose(stars)
+    }
 
     public func choose(_ stars: Int) {
         guard step == .rating, PreRatingRules.stars.contains(stars) else { return }
@@ -134,11 +159,13 @@ public final class PreRatingModel {
     }
 
     public func skip() {
+        resting = nil
         reportDismissed()
         close()
     }
 
     public func sheetClosed() {
+        settle()
         reportDismissed()
     }
 
