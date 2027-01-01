@@ -25102,31 +25102,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Thanks for the rating"
+            "value": "Want to add a few words?"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Puanınız için teşekkürler"
+            "value": "Birkaç kelime yazmak ister misiniz?"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Danke für deine Bewertung"
+            "value": "Magst du noch ein paar Worte schreiben?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gracias por tu valoración"
+            "value": "¿Quieres escribir unas palabras?"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Merci pour ta note"
+            "value": "Envie d'écrire quelques mots ?"
           }
         }
       }
@@ -25137,31 +25137,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Got a minute more? A few words in a review mean a lot."
+            "value": "A short review on the App Store tells other people what to expect."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bir dakikanız daha var mı? Bir yorumda birkaç kelime çok şey ifade eder."
+            "value": "App Store'daki kısa bir yorum, başkalarına ne bekleyeceklerini anlatır."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch eine Minute? Ein paar Worte in einer Rezension bedeuten viel."
+            "value": "Eine kurze Rezension im App Store zeigt anderen, was sie erwartet."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Tienes un minuto más? Unas palabras en una reseña significan mucho."
+            "value": "Una reseña corta en el App Store les cuenta a otras personas qué pueden esperar."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Encore une minute ? Quelques mots dans un avis comptent beaucoup."
+            "value": "Un court avis sur l'App Store dit aux autres à quoi s'attendre."
           }
         }
       }

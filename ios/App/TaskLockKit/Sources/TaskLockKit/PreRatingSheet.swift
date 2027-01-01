@@ -29,8 +29,8 @@ enum PreRatingText {
     }
     static let rate = String(localized: "prerating.thanks.rate", defaultValue: "Rate on the App Store")
 
-    static let commentTitle = String(localized: "prerating.comment.title", defaultValue: "Thanks for the rating")
-    static let commentDetail = String(localized: "prerating.comment.detail", defaultValue: "Got a minute more? A few words in a review mean a lot.")
+    static let commentTitle = String(localized: "prerating.comment.title", defaultValue: "Want to add a few words?")
+    static let commentDetail = String(localized: "prerating.comment.detail", defaultValue: "A short review on the App Store tells other people what to expect.")
     static let writeReview = String(localized: "prerating.comment.write", defaultValue: "Write a review")
 }
 
@@ -66,7 +66,7 @@ public struct PreRatingSheet: View {
         .animation(Motion.adjusted(.spring(response: 0.45, dampingFraction: 0.85), reduceMotion: reduceMotion), value: model.step)
         .animation(Motion.adjusted(.easeInOut(duration: Motion.easeSeconds), reduceMotion: reduceMotion), value: model.feedbackSent)
         .onChange(of: model.step) { _, step in
-            if step == .thanksRating || step == .thanksComment { Haptic.success() }
+            if step == .thanksRating { Haptic.success() }
         }
         .onDisappear { model.sheetClosed() }
     }
