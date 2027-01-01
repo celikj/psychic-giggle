@@ -309,6 +309,7 @@ public struct MilestonesPage: View {
         } label: {
             HStack(spacing: 14) {
                 HouseLock(size: 32, mood: .started, wear: model.wear)
+                    .withHeadroom()
                     .frame(width: 44)
                 Text(EngagementText.peekWears).font(.body.weight(.semibold))
             }
