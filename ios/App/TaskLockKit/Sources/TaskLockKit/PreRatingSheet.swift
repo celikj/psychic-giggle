@@ -94,7 +94,7 @@ public struct PreRatingSheet: View {
                     }
                     .padding(.horizontal, 24)
                     .padding(.top, 16)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, 16)
                     .frame(maxWidth: 520)
                 }
                 .frame(maxWidth: .infinity)
