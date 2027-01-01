@@ -48,37 +48,34 @@ final class DialogTests: XCTestCase {
 
     private var failed: Bool { app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "could not")).firstMatch.exists }
 
-    func test1Export() {
-        launch("backup")
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Export data")).firstMatch.tap()
-        sleep(4)
-        say("export: \(log); failure text \(failed)")
-        shot("export")
+    func test1Probe() {
+        for tab in ["probe", "probesheet"] {
+            for kind in ["P-plain", "P-pull", "P-share", "P-pick"] {
+                launch(tab)
+                app.buttons[kind].firstMatch.tap()
+                sleep(2)
+                say("\(tab) \(kind): \(log)")
+            }
+        }
     }
 
-    func test2Import() {
-        launch("backup")
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Import data")).firstMatch.tap()
+    func test2Fixed() {
+        app = XCUIApplication()
+        app.launchEnvironment = ["TAB": "backup", "FIX": "1"]
+        app.launch()
         sleep(2)
-        press("OK")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Export data")).firstMatch.tap()
         sleep(3)
-        say("import: \(log)")
-        shot("picker")
-        let cancel = app.buttons["Cancel"].firstMatch
-        say("cancel there: \(cancel.exists)")
-        if cancel.exists { cancel.tap() }
-        sleep(3)
-        say("after cancel: state \(app.state.rawValue) \(app.state == .runningForeground ? log : "NOT RUNNING")")
-        shot("picker-after")
+        say("fixed export: \(log); failure text \(failed)")
+        shot("fixed-export")
     }
 
     func test3Today() {
         launch("today")
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Pay the bill")).firstMatch
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Call the dentist")).firstMatch
         let y = row.frame.midY
         let origin = app.coordinate(withNormalizedOffset: .zero)
-        let w = app.frame.width
-        origin.withOffset(CGVector(dx: w * 0.8, dy: y)).press(forDuration: 0.05, thenDragTo: origin.withOffset(CGVector(dx: w * 0.15, dy: y)), withVelocity: 500, thenHoldForDuration: 0.1)
+        origin.withOffset(CGVector(dx: 300, dy: y)).press(forDuration: 0.02, thenDragTo: origin.withOffset(CGVector(dx: 120, dy: y)), withVelocity: 900, thenHoldForDuration: 0)
         sleep(2)
         shot("today")
         let pop = app.popovers.firstMatch

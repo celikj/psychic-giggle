@@ -2,6 +2,7 @@
 import Observation
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 @MainActor @Observable
 final class Log {
@@ -48,9 +49,20 @@ enum NativeRouter {
             if !shown { current = nil }
             onShown(shown)
         }
-        top.present(host, animated: true) { answer(host.presentingViewController != nil) }
-        Log.shared.add("top=\(type(of: top)) got=\(top.presentedViewController.map { String(describing: type(of: $0)) } ?? "nil") from=\(host.presentingViewController.map { String(describing: type(of: $0)) } ?? "nil") shell=\(presenter.presentedViewController.map { String(describing: type(of: $0)) } ?? "nil")")
-        if top.presentedViewController !== host { answer(false) }
+        let fixed = ProcessInfo.processInfo.environment["FIX"] == "1"
+        func look(_ when: String) { Log.shared.add("\(when):\(top.presentedViewController === host ? "yes" : top.presentedViewController == nil ? "nil" : "other")") }
+        top.present(host, animated: true) { look("done"); answer(host.presentingViewController != nil) }
+        look("now")
+        DispatchQueue.main.async { look("next") }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { look("0.3") }
+        if top.presentedViewController !== host {
+            if fixed {
+                Task {
+                    try? await Task.sleep(for: .seconds(1))
+                    if host.presentingViewController == nil { answer(false) }
+                }
+            } else { answer(false) }
+        }
     }
 
     static func didDismiss(_ host: UIViewController) {
@@ -134,11 +146,12 @@ struct LogLine: View {
 
 struct Shell: View {
     private let tab = ProcessInfo.processInfo.environment["TAB"] ?? ""
-    @State private var profile = ProcessInfo.processInfo.environment["TAB"] == "backup"
+    @State private var profile = ProcessInfo.processInfo.environment["TAB"] == "backup" || ProcessInfo.processInfo.environment["TAB"] == "probesheet"
 
     var body: some View {
         ZStack {
             switch tab {
+            case "probe", "probesheet": Probe()
             case "today": TodayScreen(tasks: Models.shared.tasks, dailies: Models.shared.dailies, appName: "App")
             case "blocks": BlocksScreen(model: Models.shared.blocker, engagement: Models.shared.engagement)
             default: Palette.groupedPage
@@ -146,9 +159,25 @@ struct Shell: View {
         }
         .overlay(alignment: .bottom) { LogLine() }
         .sheet(isPresented: $profile) {
-            NavigationStack { SettingsBackupPage(model: Models.shared.settings) }
+            NavigationStack { if tab == "probesheet" { Probe() } else { SettingsBackupPage(model: Models.shared.settings) } }
                 .overlay(alignment: .bottom) { LogLine() }
         }
         .toggleStyle(HapticSwitchStyle())
+    }
+}
+
+struct Probe: View {
+    private func go(_ host: UIViewController) { NativeRouter.present(host, from: NativeRouter.shell) { _ in } }
+    var body: some View {
+        VStack(spacing: 20) {
+            Button("P-plain") { let c = UIViewController(); c.view.backgroundColor = .systemTeal; c.modalPresentationStyle = .pageSheet; go(c) }
+            Button("P-pull") { go(PullDownHost(Color.yellow) {}) }
+            Button("P-share") {
+                let c = UIActivityViewController(activityItems: [URL(string: "https://example.test")!], applicationActivities: nil)
+                c.popoverPresentationController?.sourceView = NativeRouter.shell?.view
+                go(c)
+            }
+            Button("P-pick") { go(UIDocumentPickerViewController(forOpeningContentTypes: [.json], asCopy: true)) }
+        }
     }
 }
