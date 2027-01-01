@@ -1,0 +1,1 @@
+To see both in review: open Profile (the padlock at the top right) > About and hold the version line for two seconds, then choose "New user, needs Premium" or "New user, free plan". This menu exists only in sandbox and TestFlight builds. On the Premium screen, "My tasks and data" at the bottom shows the same version line. A sandbox purchase of any plan opens the app.

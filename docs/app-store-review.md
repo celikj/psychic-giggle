@@ -150,7 +150,9 @@ Add this to the notes of section 3 (they still apply):
 ```
 New in 1.3: new users start with a free trial. After setup (first task, choice of apps, Screen Time access) the Premium screen offers a 7-day free trial of the yearly plan, a monthly plan, a one-time lifetime purchase and Restore Purchases. We are comparing this with a version of the start that includes a limited free plan, so a new user sees one of the two. Users of earlier versions keep the free plan.
 
-To see both in review: open Profile (the padlock at the top right) > About and hold the version line for two seconds, then choose "New user, needs Premium" or "New user, free plan". This menu exists only in sandbox and TestFlight builds. On the Premium screen, "My tasks and data" at the bottom shows the same version line. A sandbox purchase of any plan opens the app.
+To see both in review: finish the setup, open Profile (the padlock button at the top right of every tab) and scroll to the bottom of that page. Hold the version line under the About row ("Steadlock 1.3.0") for two seconds, then choose "New user, needs Premium" or "New user, free plan". With "needs Premium" the Premium screen opens over the page, unless a sandbox purchase is active. This menu exists only in sandbox and TestFlight builds. On the Premium screen, "My tasks and data" at the bottom opens a page that ends with the same version line. A sandbox purchase of any plan opens the app.
 
 If the App Store can't be reached or a purchase is waiting for approval, the Premium screen shows "Continue for now". When a trial or subscription ends, all blocked apps open and the user's tasks stay readable and exportable.
+
+Also new in 1.3: a button on the shield, in the ShieldActions extension. On iOS 26.5 or later it says "Open Steadlock" and opens the app on today's list (ShieldActionResponse.openParentalControlsApp). On earlier versions it sends a local notification that opens the app when tapped, if the user allows notifications. Neither button removes or changes a restriction: the app stays shielded until the task is done.
 ```
