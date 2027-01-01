@@ -80,6 +80,14 @@ not within ten minutes of a paywall or a rating question. Nothing in the app
 depends on the answer. An install that predates the feature is never asked or counted.
 The user can change the answer in iOS Settings → Privacy & Security → Tracking.
 
+## While it is off
+
+App Store Connect refuses a build for review when its Info.plist has
+`NSUserTrackingUsageDescription` and App Privacy says that nothing is used for
+tracking. So a build made without the key also runs
+`scripts/remove-tracking-text.mjs`, which takes that text out of the Info.plist and
+its four translations. Builds 46 to 48 of 1.3.0 still had it.
+
 ## Turning it on
 
 1. Merge the matching privacy policy in `celikj/tasklock-legal`.
