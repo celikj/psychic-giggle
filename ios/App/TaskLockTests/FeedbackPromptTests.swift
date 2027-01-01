@@ -256,27 +256,85 @@ final class FeedbackPromptTests: XCTestCase {
         XCTAssertEqual(makeMessaging().pushRecord?.token, "t1")
     }
 
-    func testTheNoteGoesToMailAndTheSheetEndsAfterAnAnswer() throws {
-        let prompt = try XCTUnwrap(FeedbackPrompt.read(flagsResponse: flags(payload: payload)))
+    private final class Outside {
         var opened: [URL] = []
+        var copied: [String] = []
         var closed = 0
-        let model = FeedbackPromptModel(
-            prompt: prompt, appName: "TheApp", version: "1.3.0", language: "en", supportEmail: "support@example.com",
-            openURL: { opened.append($0) }, close: { closed += 1 }
+        var mailWorks = true
+    }
+
+    private func makeModel(_ payload: String, giftUntil: Date? = nil, outside: Outside) throws -> FeedbackPromptModel {
+        FeedbackPromptModel(
+            prompt: try XCTUnwrap(FeedbackPrompt.read(flagsResponse: flags(payload: payload))), giftUntil: giftUntil,
+            appName: "TheApp", version: "1.3.0", language: "en", supportEmail: "support@example.com",
+            openURL: { outside.opened.append($0); return outside.mailWorks }, copyText: { outside.copied.append($0) }, close: { outside.closed += 1 }
         )
+    }
+
+    private let giftPayload = #"{"id":"early-gift-1","gift":"year","text":{"en":{"title":"Hello"}}}"#
+
+    func testAWrittenAnswerGoesToMailOnceAndEndsTheQuestion() async throws {
+        let outside = Outside()
+        let model = try makeModel(payload, outside: outside)
         XCTAssertEqual(model.title, "Hello")
-        model.choose(.notBlocking)
-        model.choose(.other)
-        XCTAssertEqual(model.answer, .notBlocking)
-        model.send()
-        XCTAssertTrue(opened.isEmpty)
+        XCTAssertEqual(model.step, .question)
+        await model.send()
+        XCTAssertTrue(outside.opened.isEmpty)
         model.note = "It stops at night"
-        model.send()
-        XCTAssertEqual(opened.count, 1)
-        XCTAssertEqual(opened.first?.scheme, "mailto")
+        await model.send()
+        await model.send()
+        model.worksWell()
+        XCTAssertEqual(outside.opened.count, 1)
+        XCTAssertEqual(outside.opened.first?.scheme, "mailto")
+        XCTAssertEqual(model.answer, .other)
         XCTAssertEqual(model.step, .sent)
         model.finish()
-        XCTAssertEqual(closed, 1)
+        XCTAssertEqual(outside.closed, 1)
+    }
+
+    func testANoteNoMailAppTakesCanBeCopiedWithTheAddress() async throws {
+        let outside = Outside()
+        outside.mailWorks = false
+        let model = try makeModel(payload, outside: outside)
+        model.note = "It stops at night"
+        await model.send()
+        XCTAssertEqual(model.step, .copy)
+        XCTAssertEqual(model.note, "It stops at night")
+        model.copyNote()
+        XCTAssertTrue(model.copied)
+        XCTAssertEqual(outside.copied, ["support@example.com\n\nIt stops at night\n\nVersion: 1.3.0"])
+    }
+
+    func testItWorksWellEndsOnTheThanks() throws {
+        let outside = Outside()
+        let model = try makeModel(payload, outside: outside)
+        model.worksWell()
+        XCTAssertEqual(model.answer, .worksWell)
+        XCTAssertEqual(model.step, .sent)
+        XCTAssertTrue(outside.opened.isEmpty)
+    }
+
+    func testAGiftIsOpenedBeforeTheQuestion() throws {
+        let model = try makeModel(giftPayload, giftUntil: date, outside: Outside())
+        XCTAssertEqual(model.step, .wrapped)
+        XCTAssertEqual(model.giftUntil, date)
+        model.ask()
+        model.worksWell()
+        XCTAssertEqual(model.step, .wrapped)
+        model.open()
+        XCTAssertEqual(model.step, .opened)
+        model.ask()
+        XCTAssertEqual(model.step, .question)
+    }
+
+    func testAGiftIsOnlyShownToSomeoneWhoHoldsIt() throws {
+        let gift = try XCTUnwrap(FeedbackPrompt.read(flagsResponse: flags(payload: giftPayload)))
+        XCTAssertFalse(gift.canShow(giftUntil: nil))
+        XCTAssertTrue(gift.canShow(giftUntil: date))
+        let plain = try XCTUnwrap(FeedbackPrompt.read(flagsResponse: flags(payload: payload)))
+        XCTAssertTrue(plain.canShow(giftUntil: nil))
+        XCTAssertEqual(try makeModel(payload, giftUntil: date, outside: Outside()).step, .question)
+        XCTAssertNil(FeedbackPrompt.read(flagsResponse: try flags(payload: #"{"id":"g","gift":"car"}"#)))
     }
 
     func testATokenIsWrittenInHex() {

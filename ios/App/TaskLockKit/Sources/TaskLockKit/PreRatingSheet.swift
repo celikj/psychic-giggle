@@ -67,40 +67,25 @@ public struct PreRatingSheet: View {
     }
 
     public var body: some View {
-        ZStack {
-            Palette.house.ignoresSafeArea()
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 0) {
-                    Capsule()
-                        .fill(Palette.houseScreen.opacity(0.3))
-                        .frame(width: 36, height: 5)
-                        .padding(.top, 8)
-                        .accessibilityHidden(true)
-                    if showsPeek {
-                        HouseLock(size: Self.peekSize, mood: mood, wear: wear, playful: true)
-                            .padding(.top, HouseLock.headroom(size: Self.peekSize, mood: .open, wear: wear) + 12)
-                            .transition(Motion.step(reduceMotion: reduceMotion))
-                    }
-                    ZStack {
-                        switch model.step {
-                        case .rating: ratingStep.transition(Motion.step(reduceMotion: reduceMotion))
-                        case .feedback: feedbackStep.transition(Motion.step(reduceMotion: reduceMotion))
-                        case .thanksRating: thanksStep.transition(Motion.step(reduceMotion: reduceMotion))
-                        case .thanksComment: commentStep.transition(Motion.step(reduceMotion: reduceMotion))
-                        }
-                    }
-                    .padding(.horizontal, 24)
-                    .padding(.top, 16)
-                    .padding(.bottom, 16)
-                    .frame(maxWidth: 520)
-                }
-                .frame(maxWidth: .infinity)
-                .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: { onHeight($0) }
+        HouseSheetPage(onHeight: onHeight) {
+            if showsPeek {
+                HouseLock(size: Self.peekSize, mood: mood, wear: wear, playful: true)
+                    .padding(.top, HouseLock.headroom(size: Self.peekSize, mood: .open, wear: wear) + 12)
+                    .transition(Motion.step(reduceMotion: reduceMotion))
             }
-            .scrollBounceBehavior(.basedOnSize)
+            ZStack {
+                switch model.step {
+                case .rating: ratingStep.transition(Motion.step(reduceMotion: reduceMotion))
+                case .feedback: feedbackStep.transition(Motion.step(reduceMotion: reduceMotion))
+                case .thanksRating: thanksStep.transition(Motion.step(reduceMotion: reduceMotion))
+                case .thanksComment: commentStep.transition(Motion.step(reduceMotion: reduceMotion))
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
+            .padding(.bottom, 16)
+            .frame(maxWidth: 520)
         }
-        .tint(Palette.accent)
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.step)
         .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.feedbackSent)
         .onChange(of: model.step) { _, step in
@@ -165,24 +150,7 @@ public struct PreRatingSheet: View {
                 HouseButton(title: PreRatingText.done) { model.finish() }
             } else {
                 HouseTitle(title: PreRatingText.feedbackTitle, detail: PreRatingText.feedbackDetail)
-                ZStack(alignment: .topLeading) {
-                    if model.feedback.isEmpty {
-                        Text(PreRatingText.feedbackPlaceholder)
-                            .foregroundStyle(Palette.houseScreen.opacity(0.55))
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 8)
-                            .accessibilityHidden(true)
-                    }
-                    TextEditor(text: $model.feedback)
-                        .foregroundStyle(Palette.houseScreen)
-                        .scrollContentBackground(.hidden)
-                        .focused($writing)
-                        .accessibilityLabel(PreRatingText.feedbackPlaceholder)
-                }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .frame(height: 120)
-                .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                HouseNoteField(text: $model.feedback, placeholder: PreRatingText.feedbackPlaceholder, writing: $writing)
                 VStack(spacing: 4) {
                     HouseButton(title: PreRatingText.send, disabled: !model.canSend) {
                         writing = false
@@ -216,48 +184,13 @@ public struct PreRatingSheet: View {
     }
 }
 
-public final class PreRatingHost: UIHostingController<PreRatingSheet> {
-    static let firstHeight: CGFloat = 420
-    static let padWidth: CGFloat = 440
-
-    private final class Relay {
-        var changed: (@MainActor (CGFloat) -> Void)?
-    }
-
-    public private(set) var contentHeight = PreRatingHost.firstHeight
-
+public final class PreRatingHost: HouseSheetHost<PreRatingSheet> {
     public init(model: PreRatingModel, wear: LockWear) {
-        let relay = Relay()
-        super.init(rootView: PreRatingSheet(model: model, wear: wear, onHeight: { relay.changed?($0) }))
-        relay.changed = { [weak self] in self?.fit($0) }
-        overrideUserInterfaceStyle = .dark
-        view.backgroundColor = PaletteToken.house.uiColor
-        modalPresentationStyle = .formSheet
-        preferredContentSize = CGSize(width: Self.padWidth, height: contentHeight)
-        guard let sheet = sheetPresentationController else { return }
-        sheet.detents = [.custom(identifier: .init("content")) { [weak self] context in
-            min(self?.contentHeight ?? Self.firstHeight, context.maximumDetentValue)
-        }]
-        sheet.prefersGrabberVisible = false
-        sheet.preferredCornerRadius = 28
-        sheet.prefersEdgeAttachedInCompactHeight = true
-        sheet.widthFollowsPreferredContentSizeWhenEdgeAttached = true
+        super.init { PreRatingSheet(model: model, wear: wear, onHeight: $0) }
     }
 
     @available(*, unavailable)
     public required init?(coder: NSCoder) {
         return nil
-    }
-
-    private func fit(_ height: CGFloat) {
-        guard height > 0, height != contentHeight else { return }
-        contentHeight = height
-        preferredContentSize = CGSize(width: Self.padWidth, height: height)
-        guard let sheet = sheetPresentationController else { return }
-        guard viewIfLoaded?.window != nil, !UIAccessibility.isReduceMotionEnabled else {
-            sheet.invalidateDetents()
-            return
-        }
-        sheet.animateChanges { sheet.invalidateDetents() }
     }
 }

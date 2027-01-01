@@ -1,118 +1,174 @@
 import SwiftUI
+import UIKit
 
 enum FeedbackPromptText {
-    static let detail = String(localized: "feedback.prompt.detail", defaultValue: "One tap helps decide what gets fixed next.")
+    static let detail = String(localized: "feedback.prompt.detail", defaultValue: "We read every message, and it decides what we fix next.")
+    static let placeholder = String(localized: "feedback.prompt.placeholder", defaultValue: "Anything that bugs you, or something you miss")
     static let worksWell = String(localized: "feedback.prompt.works_well", defaultValue: "It works well for me")
-    static let hardToUse = String(localized: "feedback.prompt.hard_to_use", defaultValue: "It's hard to set up or use")
-    static let notBlocking = String(localized: "feedback.prompt.not_blocking", defaultValue: "Apps aren't blocked as expected")
-    static let missingFeature = String(localized: "feedback.prompt.missing_feature", defaultValue: "Something I need is missing")
-    static let other = String(localized: "feedback.prompt.other", defaultValue: "Something else")
-    static let noteTitle = String(localized: "feedback.prompt.note.title", defaultValue: "Thank you! Want to tell me more?")
-    static let noteDetail = String(localized: "feedback.prompt.note.detail", defaultValue: "Your note opens in your mail app and goes straight to the developer.")
+    static let thanksTitle = String(localized: "feedback.prompt.thanks.title", defaultValue: "Glad to hear it!")
+    static let thanksDetail = String(localized: "feedback.prompt.thanks.detail", defaultValue: "Thank you for telling us.")
 
-    static func choice(_ answer: FeedbackAnswer) -> String {
-        switch answer {
-        case .worksWell: return worksWell
-        case .hardToUse: return hardToUse
-        case .notBlocking: return notBlocking
-        case .missingFeature: return missingFeature
-        case .other: return other
+    static let copyTitle = String(localized: "feedback.prompt.copy.title", defaultValue: "No mail app could open")
+    static func copyDetail(_ address: String) -> String {
+        String(localized: "feedback.prompt.copy.detail", defaultValue: "Your message is still here. Copy it and send it to \(address).")
+    }
+    static let copy = String(localized: "feedback.prompt.copy.button", defaultValue: "Copy the message")
+    static let copied = String(localized: "feedback.prompt.copy.done", defaultValue: "Copied")
+
+    static let giftTitle = String(localized: "feedback.gift.title", defaultValue: "A gift for you")
+    static let giftDetail = String(localized: "feedback.gift.detail", defaultValue: "You were here early. This lock opens without a task.")
+    static let giftOpen = String(localized: "feedback.gift.open", defaultValue: "Open it")
+    static let giftYear = String(localized: "feedback.gift.year", defaultValue: "1 year of Premium is yours")
+    static func giftUntil(_ date: String) -> String {
+        String(localized: "feedback.gift.until", defaultValue: "Until \(date)")
+    }
+    static let giftThanks = String(localized: "feedback.gift.thanks", defaultValue: "Thank you for being one of our first users. It's already on: nothing to pay, nothing renews.")
+    static let giftTell = String(localized: "feedback.gift.tell", defaultValue: "Tell us what to improve")
+    static let signature = "Ali Firat"
+}
+
+public struct FeedbackPromptSheet: View {
+    static let peekSize: CGFloat = 72
+
+    @Bindable var model: FeedbackPromptModel
+    let wear: LockWear
+    let onHeight: @MainActor (CGFloat) -> Void
+    @FocusState private var writing: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    public init(model: FeedbackPromptModel, wear: LockWear = .nothing, onHeight: @escaping @MainActor (CGFloat) -> Void = { _ in }) {
+        self.model = model
+        self.wear = wear
+        self.onHeight = onHeight
+    }
+
+    public var body: some View {
+        HouseSheetPage(onHeight: onHeight) {
+            if model.step == .wrapped || model.step == .opened {
+                GiftPeek(opened: model.step == .opened, wear: wear) { model.open() }
+                    .transition(Motion.step(reduceMotion: reduceMotion))
+            } else if !writing {
+                HouseLock(size: Self.peekSize, mood: model.step == .sent ? .open : .almost, wear: wear, playful: true)
+                    .padding(.top, HouseLock.headroom(size: Self.peekSize, mood: .open, wear: wear) + 12)
+                    .transition(Motion.step(reduceMotion: reduceMotion))
+            }
+            ZStack {
+                switch model.step {
+                case .wrapped: wrapped.transition(Motion.step(reduceMotion: reduceMotion))
+                case .opened: opened.transition(Motion.step(reduceMotion: reduceMotion))
+                case .question: question.transition(Motion.step(reduceMotion: reduceMotion))
+                case .copy: copy.transition(Motion.step(reduceMotion: reduceMotion))
+                case .sent: sent.transition(Motion.step(reduceMotion: reduceMotion))
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 16)
+            .padding(.bottom, 16)
+            .frame(maxWidth: 520)
+        }
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.step)
+        .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: writing)
+        .onChange(of: model.step) { _, step in
+            if step == .opened { Haptic.success() }
+            UIAccessibility.post(notification: .screenChanged, argument: nil)
+        }
+        .onDisappear { model.sheetClosed() }
+    }
+
+    private var wrapped: some View {
+        VStack(spacing: 20) {
+            HouseTitle(title: FeedbackPromptText.giftTitle, detail: FeedbackPromptText.giftDetail)
+            VStack(spacing: 4) {
+                HouseButton(title: FeedbackPromptText.giftOpen, red: true) { model.open() }
+                HouseTextButton(title: PreRatingText.notNow) { model.finish() }
+            }
+        }
+    }
+
+    private var opened: some View {
+        VStack(spacing: 20) {
+            VStack(spacing: 8) {
+                HouseTitle(title: FeedbackPromptText.giftYear)
+                if let until = model.giftUntil {
+                    Text(FeedbackPromptText.giftUntil(until.formatted(date: .long, time: .omitted)))
+                        .font(.headline)
+                        .foregroundStyle(Palette.visitor)
+                }
+                Text(FeedbackPromptText.giftThanks)
+                    .font(.subheadline)
+                    .foregroundStyle(Palette.houseScreen.opacity(0.68))
+                Text(verbatim: "- \(FeedbackPromptText.signature)")
+                    .font(.custom("SnellRoundhand-Bold", size: 28, relativeTo: .title2))
+                    .foregroundStyle(Palette.houseScreen)
+                    .padding(.top, 4)
+                    .accessibilityLabel(Text(verbatim: FeedbackPromptText.signature))
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: 4) {
+                HouseButton(title: FeedbackPromptText.giftTell, red: true) { model.ask() }
+                HouseTextButton(title: PreRatingText.notNow) { model.finish() }
+            }
+        }
+    }
+
+    private var question: some View {
+        VStack(spacing: 16) {
+            HouseTitle(title: model.title, detail: model.detail)
+            HouseNoteField(text: $model.note, placeholder: FeedbackPromptText.placeholder, writing: $writing)
+            VStack(spacing: 4) {
+                HouseButton(title: PreRatingText.send, disabled: !model.canSend, red: true) {
+                    writing = false
+                    Task { await model.send() }
+                }
+                HouseTextButton(title: FeedbackPromptText.worksWell) {
+                    writing = false
+                    model.worksWell()
+                }
+                HouseTextButton(title: PreRatingText.notNow) { model.finish() }
+            }
+        }
+    }
+
+    private var copy: some View {
+        VStack(spacing: 16) {
+            HouseTitle(title: FeedbackPromptText.copyTitle, detail: FeedbackPromptText.copyDetail(model.supportEmail))
+            Text(model.note)
+                .font(.body)
+                .foregroundStyle(Palette.houseScreen)
+                .lineLimit(5)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .background(Palette.houseRaised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            VStack(spacing: 4) {
+                HouseButton(title: model.copied ? FeedbackPromptText.copied : FeedbackPromptText.copy, red: true) {
+                    Haptic.success()
+                    model.copyNote()
+                }
+                HouseTextButton(title: PreRatingText.done) { model.finish() }
+            }
+        }
+    }
+
+    private var sent: some View {
+        let happy = model.answer == .worksWell
+        return VStack(spacing: 20) {
+            HouseTitle(
+                title: happy ? FeedbackPromptText.thanksTitle : PreRatingText.sentTitle,
+                detail: happy ? FeedbackPromptText.thanksDetail : PreRatingText.sentDetail
+            )
+            HouseButton(title: PreRatingText.done, red: true) { model.finish() }
         }
     }
 }
 
-public struct FeedbackPromptSheet: View {
-    @Bindable var model: FeedbackPromptModel
-    @FocusState private var writing: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    public init(model: FeedbackPromptModel) {
-        self.model = model
+public final class FeedbackPromptHost: HouseSheetHost<FeedbackPromptSheet> {
+    public init(model: FeedbackPromptModel, wear: LockWear) {
+        super.init { FeedbackPromptSheet(model: model, wear: wear, onHeight: $0) }
     }
 
-    public var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(spacing: 20) {
-                switch model.step {
-                case .question: question
-                case .note: note
-                case .sent: sent
-                }
-            }
-            .padding(24)
-            .frame(maxWidth: 520)
-            .frame(maxWidth: .infinity)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .background(Palette.page)
-        .animation(Motion.adjusted(.easeInOut(duration: Motion.easeSeconds), reduceMotion: reduceMotion), value: model.step)
-        .onDisappear { model.sheetClosed() }
-    }
-
-    @ViewBuilder private var question: some View {
-        header(model.title, model.detail)
-        VStack(spacing: 8) {
-            ForEach(FeedbackAnswer.allCases, id: \.rawValue) { answer in
-                Button {
-                    Haptic.selection()
-                    model.choose(answer)
-                } label: {
-                    Text(FeedbackPromptText.choice(answer))
-                        .font(.subheadline.weight(.medium))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 12)
-                        .padding(.horizontal, 16)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .background(Palette.surface, in: RoundedRectangle(cornerRadius: 12))
-            }
-        }
-        Button(PreRatingText.notNow) { model.finish() }
-            .secondaryButtonStyle()
-    }
-
-    @ViewBuilder private var note: some View {
-        header(FeedbackPromptText.noteTitle, FeedbackPromptText.noteDetail)
-        ZStack(alignment: .topLeading) {
-            if model.note.isEmpty {
-                Text(PreRatingText.feedbackPlaceholder)
-                    .foregroundStyle(Palette.textTertiary)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 8)
-            }
-            TextEditor(text: $model.note)
-                .focused($writing)
-                .scrollContentBackground(.hidden)
-        }
-        .frame(minHeight: 110, maxHeight: 160)
-        .padding(8)
-        .background(Color.secondary.opacity(0.1), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        Button {
-            writing = false
-            model.send()
-        } label: { Text(PreRatingText.send).frame(maxWidth: .infinity) }
-            .prominentButtonStyle()
-            .disabled(!model.canSend)
-        Button(PreRatingText.done) { model.finish() }
-            .secondaryButtonStyle()
-    }
-
-    @ViewBuilder private var sent: some View {
-        header(PreRatingText.sentTitle, PreRatingText.sentDetail)
-        Button { model.finish() } label: { Text(PreRatingText.done).frame(maxWidth: .infinity) }
-            .prominentButtonStyle()
-    }
-
-    private func header(_ title: String, _ detail: String) -> some View {
-        VStack(spacing: 6) {
-            Text(title)
-                .font(.title3.weight(.bold))
-            Text(detail)
-                .font(.subheadline)
-                .foregroundStyle(Palette.textSecondary)
-        }
-        .multilineTextAlignment(.center)
-        .fixedSize(horizontal: false, vertical: true)
+    @available(*, unavailable)
+    public required init?(coder: NSCoder) {
+        return nil
     }
 }

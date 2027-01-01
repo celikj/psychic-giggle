@@ -220,6 +220,31 @@ enum PeekPath {
         path.closeSubpath()
     }
 
+    static func bowTails(_ path: inout Path) {
+        path.move(to: CGPoint(x: 80, y: 21))
+        path.addLine(to: CGPoint(x: 66, y: 42))
+        path.move(to: CGPoint(x: 80, y: 21))
+        path.addLine(to: CGPoint(x: 94, y: 42))
+    }
+
+    static func bowLoops(_ path: inout Path) {
+        path.move(to: CGPoint(x: 80, y: 20))
+        path.addCurve(to: CGPoint(x: 48, y: 16), control1: CGPoint(x: 68, y: -2), control2: CGPoint(x: 46, y: -2))
+        path.addCurve(to: CGPoint(x: 80, y: 20), control1: CGPoint(x: 49, y: 32), control2: CGPoint(x: 68, y: 30))
+        path.closeSubpath()
+        path.move(to: CGPoint(x: 80, y: 20))
+        path.addCurve(to: CGPoint(x: 112, y: 16), control1: CGPoint(x: 92, y: -2), control2: CGPoint(x: 114, y: -2))
+        path.addCurve(to: CGPoint(x: 80, y: 20), control1: CGPoint(x: 111, y: 32), control2: CGPoint(x: 92, y: 30))
+        path.closeSubpath()
+    }
+
+    static func bowFolds(_ path: inout Path) {
+        path.move(to: CGPoint(x: 74, y: 18))
+        path.addQuadCurve(to: CGPoint(x: 60, y: 14), control: CGPoint(x: 67, y: 14))
+        path.move(to: CGPoint(x: 86, y: 18))
+        path.addQuadCurve(to: CGPoint(x: 100, y: 14), control: CGPoint(x: 93, y: 14))
+    }
+
     static func hatFold(_ path: inout Path) {
         path.move(to: CGPoint(x: 105, y: 7))
         path.addCurve(to: CGPoint(x: 89, y: -6), control1: CGPoint(x: 103, y: 0), control2: CGPoint(x: 97, y: -5))
@@ -369,6 +394,28 @@ struct PeekFigure: View {
             .offset(x: onHead ? 8 * unit : 0, y: onHead ? 11 * unit : 0)
         }
         .offset(y: wear != .scarf && onHead && ducks ? 30 * unit : 0)
+    }
+}
+
+struct PeekBow: View {
+    let size: CGFloat
+    let colors: PeekColors
+
+    private var unit: CGFloat { PeekPath.unit(size: size) }
+
+    private func line(_ width: CGFloat, _ draw: @escaping @Sendable (inout Path) -> Void) -> some View {
+        PeekShape(draw: draw).stroke(Color(uiColor: colors.glow), style: StrokeStyle(lineWidth: width * unit, lineCap: .round, lineJoin: .round))
+    }
+
+    var body: some View {
+        ZStack {
+            line(7, PeekPath.bowTails)
+            PeekShape(draw: PeekPath.bowLoops).fill(Color(uiColor: colors.visitor))
+            line(2.6, PeekPath.bowFolds)
+            PeekShape { PeekPath.dot(80, 21, 7, &$0) }.fill(Color(uiColor: colors.glow))
+        }
+        .frame(width: PeekPath.width * unit, height: PeekPath.height * unit)
+        .compositingGroup()
     }
 }
 

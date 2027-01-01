@@ -456,6 +456,7 @@ struct HousePress: ButtonStyle {
 struct HouseButton: View {
     let title: String
     var disabled = false
+    var red = false
     let action: () -> Void
     @Environment(\.stepPresence) private var presence
 
@@ -467,8 +468,8 @@ struct HouseButton: View {
                 .minimumScaleFactor(0.6)
                 .padding(.horizontal, 12)
                 .frame(maxWidth: .infinity, minHeight: 54)
-                .foregroundStyle(Palette.house)
-                .background(Palette.houseScreen, in: Capsule())
+                .foregroundStyle(red ? Palette.houseScreen : Palette.house)
+                .background(red ? Palette.lock : Palette.houseScreen, in: Capsule())
                 .opacity(disabled ? 0.28 : 1)
                 .animation(.easeOut(duration: Motion.quickSeconds), value: disabled)
         }

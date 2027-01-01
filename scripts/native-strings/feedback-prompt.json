@@ -1,10 +1,16 @@
 {
   "_comment": "The feedback prompt (FeedbackPromptSheet.swift), native copy. English is the source in the Swift file; scripts/sync-native-strings.mjs writes these into ios/App/App/Localizable.xcstrings. Tone as docs/i18n/glossary.md.",
   "feedback.prompt.detail": {
-    "tr": "Tek dokunuşunuz, sırada neyin düzeltileceğini belirlemeye yardımcı olur.",
-    "de": "Ein Tipp hilft zu entscheiden, was als Nächstes verbessert wird.",
-    "es": "Un toque ayuda a decidir qué se arregla después.",
-    "fr": "Un geste aide à choisir ce qui sera corrigé ensuite."
+    "tr": "Her mesajı okuyoruz, sırada neyi düzelteceğimizi bunlar belirliyor.",
+    "de": "Wir lesen jede Nachricht, und sie entscheidet, was wir als Nächstes verbessern.",
+    "es": "Leemos todos los mensajes y con ellos decidimos qué arreglar después.",
+    "fr": "Nous lisons chaque message, et il décide de ce que nous corrigeons ensuite."
+  },
+  "feedback.prompt.placeholder": {
+    "tr": "Sizi rahatsız eden ya da eksik bulduğunuz bir şey",
+    "de": "Was dich stört oder was dir fehlt",
+    "es": "Algo que te molesta o que echas en falta",
+    "fr": "Ce qui te gêne, ou ce qui te manque"
   },
   "feedback.prompt.works_well": {
     "tr": "Benim için iyi çalışıyor",
@@ -12,40 +18,82 @@
     "es": "Me funciona bien",
     "fr": "Ça marche bien pour moi"
   },
-  "feedback.prompt.hard_to_use": {
-    "tr": "Kurması veya kullanması zor",
-    "de": "Einrichtung oder Bedienung ist schwierig",
-    "es": "Es difícil de configurar o usar",
-    "fr": "C'est difficile à configurer ou à utiliser"
+  "feedback.prompt.thanks.title": {
+    "tr": "Bunu duymak güzel!",
+    "de": "Das freut uns!",
+    "es": "¡Nos alegra saberlo!",
+    "fr": "Ravis de l'apprendre !"
   },
-  "feedback.prompt.not_blocking": {
-    "tr": "Uygulamalar beklediğim gibi engellenmiyor",
-    "de": "Apps werden nicht wie erwartet blockiert",
-    "es": "Las apps no se bloquean como esperaba",
-    "fr": "Les apps ne sont pas bloquées comme prévu"
+  "feedback.prompt.thanks.detail": {
+    "tr": "Bize söylediğiniz için teşekkür ederiz.",
+    "de": "Danke, dass du es uns gesagt hast.",
+    "es": "Gracias por contárnoslo.",
+    "fr": "Merci de nous l'avoir dit."
   },
-  "feedback.prompt.missing_feature": {
-    "tr": "İhtiyacım olan bir şey eksik",
-    "de": "Mir fehlt eine Funktion",
-    "es": "Falta algo que necesito",
-    "fr": "Il me manque quelque chose"
+  "feedback.prompt.copy.title": {
+    "tr": "E-posta uygulaması açılamadı",
+    "de": "Keine Mail-App ließ sich öffnen",
+    "es": "No se pudo abrir ninguna app de correo",
+    "fr": "Aucune app de mail n'a pu s'ouvrir"
   },
-  "feedback.prompt.other": {
-    "tr": "Başka bir şey",
-    "de": "Etwas anderes",
-    "es": "Otra cosa",
-    "fr": "Autre chose"
+  "feedback.prompt.copy.detail": {
+    "tr": "Mesajınız hâlâ burada. Kopyalayıp {address} adresine gönderebilirsiniz.",
+    "de": "Deine Nachricht ist noch da. Kopiere sie und schick sie an {address}.",
+    "es": "Tu mensaje sigue aquí. Cópialo y envíalo a {address}.",
+    "fr": "Ton message est toujours là. Copie-le et envoie-le à {address}."
   },
-  "feedback.prompt.note.title": {
-    "tr": "Teşekkürler! Biraz daha anlatmak ister misiniz?",
-    "de": "Danke! Magst du mir mehr erzählen?",
-    "es": "¡Gracias! ¿Quieres contarme más?",
-    "fr": "Merci ! Tu veux m'en dire plus ?"
+  "feedback.prompt.copy.button": {
+    "tr": "Mesajı kopyala",
+    "de": "Nachricht kopieren",
+    "es": "Copiar el mensaje",
+    "fr": "Copier le message"
   },
-  "feedback.prompt.note.detail": {
-    "tr": "Notunuz e-posta uygulamanızda açılır ve doğrudan geliştiriciye gider.",
-    "de": "Deine Nachricht öffnet sich in deiner Mail-App und geht direkt an den Entwickler.",
-    "es": "Tu nota se abre en tu app de correo y llega directamente al desarrollador.",
-    "fr": "Ton message s'ouvre dans ton app de mail et va directement au développeur."
+  "feedback.prompt.copy.done": {
+    "tr": "Kopyalandı",
+    "de": "Kopiert",
+    "es": "Copiado",
+    "fr": "Copié"
+  },
+  "feedback.gift.title": {
+    "tr": "Size bir hediyemiz var",
+    "de": "Ein Geschenk für dich",
+    "es": "Un regalo para ti",
+    "fr": "Un cadeau pour toi"
+  },
+  "feedback.gift.detail": {
+    "tr": "İlk günlerden beri buradasınız. Bu kilit görev istemeden açılıyor.",
+    "de": "Du warst früh dabei. Dieses Schloss geht ohne Aufgabe auf.",
+    "es": "Llegaste de los primeros. Este candado se abre sin tareas.",
+    "fr": "Tu étais là tôt. Ce cadenas s'ouvre sans tâche."
+  },
+  "feedback.gift.open": {
+    "tr": "Aç",
+    "de": "Öffnen",
+    "es": "Abrir",
+    "fr": "Ouvrir"
+  },
+  "feedback.gift.year": {
+    "tr": "1 yıllık Premium sizin",
+    "de": "1 Jahr Premium gehört dir",
+    "es": "1 año de Premium es tuyo",
+    "fr": "1 an de Premium est à toi"
+  },
+  "feedback.gift.until": {
+    "tr": "{date} tarihine kadar",
+    "de": "Bis {date}",
+    "es": "Hasta el {date}",
+    "fr": "Jusqu'au {date}"
+  },
+  "feedback.gift.thanks": {
+    "tr": "İlk kullanıcılarımızdan olduğunuz için teşekkür ederiz. Premium şu an açık: ödeme de yenileme de yok.",
+    "de": "Danke, dass du zu unseren ersten Nutzern gehörst. Premium ist schon aktiv: nichts zu zahlen, nichts verlängert sich.",
+    "es": "Gracias por ser de nuestros primeros usuarios. Ya está activo: nada que pagar, nada se renueva.",
+    "fr": "Merci de faire partie de nos premiers utilisateurs. Il est déjà actif : rien à payer, rien ne se renouvelle."
+  },
+  "feedback.gift.tell": {
+    "tr": "Neyi iyileştirelim, bize yazın",
+    "de": "Sag uns, was besser werden soll",
+    "es": "Dinos qué mejorar",
+    "fr": "Dis-nous quoi améliorer"
   }
 }
