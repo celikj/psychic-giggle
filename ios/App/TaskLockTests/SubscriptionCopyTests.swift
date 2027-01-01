@@ -259,20 +259,21 @@ final class SubscriptionCopyTests: XCTestCase {
         let zone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         let locale = Locale(identifier: "en_US")
         let start = 1_796_558_400_000.0
+        let now = Date(timeIntervalSince1970: start / 1000)
         let timeline = TrialTimeline.timeline(startedAt: start, endsAt: start + TrialTimeline.dayMs * 7, now: start, reminderHour: 10, timeZone: zone)
-        let withPrice = TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: product(intro: trial), locale: locale, timeZone: zone)
+        let withPrice = TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: product(intro: trial), now: now, locale: locale, timeZone: zone)
         XCTAssertEqual(plain(withPrice.title), "Your free trial ends on Dec 13")
         XCTAssertEqual(
             plain(withPrice.body),
             "Unless you've cancelled, App Premium renews on Dec 13 at $29.99 per year. To avoid the charge, cancel before Dec 12, 12:00 PM in your App Store settings."
         )
-        let noProduct = TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: nil, locale: locale, timeZone: zone)
+        let noProduct = TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: nil, now: now, locale: locale, timeZone: zone)
         XCTAssertEqual(plain(noProduct.title), plain(withPrice.title))
         XCTAssertEqual(
             plain(noProduct.body),
             "Unless you've cancelled, App Premium renews on Dec 13. To avoid the charge, cancel before Dec 12, 12:00 PM in your App Store settings."
         )
-        let noPeriod = TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: product(period: nil), locale: locale, timeZone: zone)
+        let noPeriod = TrialReminderContent.make(timeline: timeline, premiumName: "App Premium", product: product(period: nil), now: now, locale: locale, timeZone: zone)
         XCTAssertEqual(plain(noPeriod.body), plain(noProduct.body))
     }
 }
