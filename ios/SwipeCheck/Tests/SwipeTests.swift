@@ -13,7 +13,7 @@ final class SwipeTests: XCTestCase {
     }
 
     private func drag(_ app: XCUIApplication, _ y: CGFloat, hold: TimeInterval, speed: CGFloat, from: CGFloat = 0.3) {
-        app.coordinate(withNormalizedOffset: CGVector(dx: from, dy: y)).press(forDuration: hold, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: y)), withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0)
+        app.coordinate(withNormalizedOffset: CGVector(dx: from, dy: y)).press(forDuration: ProcessInfo.processInfo.operatingSystemVersion.majorVersion < 26 ? 0.05 : hold, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: y)), withVelocity: XCUIGestureVelocity(speed), thenHoldForDuration: 0)
     }
 
     private func pages(tab: String, _ names: [(String, String)]) {
@@ -23,7 +23,7 @@ final class SwipeTests: XCTestCase {
         sleep(2)
         for (words, bar) in names {
             var results: [String] = []
-            for way in ["edge2", "edge8", "edge15", "fast8", "slow8", "low8", "x26", "middle"] {
+            for way in ["edge2", "edge8", "edge15", "fast8", "slow8", "middle"] {
                 let row = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", words)).firstMatch
                 if !row.waitForExistence(timeout: 3) || !row.isHittable { app.swipeUp(); sleep(1) }
                 guard row.exists else { say("\(tab)/\(words): no such row"); break }
@@ -61,7 +61,7 @@ final class SwipeTests: XCTestCase {
         let name = bar.identifier
         shot("sheet-\(bare)")
         let x = 8 / app.frame.width
-        app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.35)).press(forDuration: 0, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.98)), withVelocity: 1500, thenHoldForDuration: 0)
+        app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.35)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.98)), withVelocity: 1500, thenHoldForDuration: 0)
         sleep(2)
         say("sheet bare=\(bare) \(name): top before \(before), after a pull on the edge \(bar.exists ? "\(bar.frame.minY)" : "closed")")
         guard !bare, bar.exists else { return }

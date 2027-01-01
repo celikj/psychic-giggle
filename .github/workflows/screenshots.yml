@@ -33,8 +33,9 @@ jobs:
           xcrun simctl boot "$udid" || true
           xcrun simctl bootstatus "$udid" -b
           xcodebuild -project SwipeCheck.xcodeproj -scheme SwipeTests -configuration Debug -destination "id=$udid" test 2>&1 | grep -E "error:|warning: .*Swipe|\[swipe\]|RESULTS|STAYED|left$|no such|did not|Test Case|TEST"
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: shots-${{ matrix.ios }}
-          path: /tmp/swipe-shots
+      - if: always()
+        run: |
+          for f in /tmp/swipe-shots/*.png; do
+            sips -s format jpeg -s formatOptions 50 --resampleWidth 260 "$f" --out /tmp/x.jpg >/dev/null
+            echo "SHOT $(basename "$f") $(base64 -i /tmp/x.jpg | tr -d '\n')"
+          done
