@@ -441,7 +441,7 @@ The app is renamed (decision D6); bundle IDs, the App Group and the stored keys 
 
 ### Reset app data, and a save the store refuses
 
-- [ ] **"Reset app data" asks first.** Settings › About shows the row "Reset app data" in red. Tapping it shows the question: what goes, that it can't be undone, that Premium isn't affected. Cancel changes nothing. (#107)
+- [ ] **"Reset app data" asks first.** Settings › About shows the row "Reset app data" in red. Tapping it shows the question: what goes, that it can't be undone, to export first, that Premium isn't affected. Cancel changes nothing. (#107)
 - [ ] **"Reset app data" from Profile, what shows next:** Profile slides away, then the onboarding opens by itself, every time over five tries; Today never stays bare on the screen.
 - [ ] **"Reset app data", confirmed:** with to-dos, dailies, habits, schedules, a shield theme and a message set, confirm Reset. Every to-do, daily, habit, schedule and setting on the device is gone, the onboarding appears as at a fresh install, and Premium is unchanged. (#107)
 - [ ] **"Reset app data" right after an unlock:** complete the last locking item, confirm Reset within a few seconds: no rating question appears, and the count of unlock days starts again.
