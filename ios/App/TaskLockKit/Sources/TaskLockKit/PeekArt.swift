@@ -82,6 +82,8 @@ enum PeekPath {
     static let height: CGFloat = 176
     static let hoopWidth: CGFloat = 14
 
+    static func unit(size: CGFloat) -> CGFloat { size * 1.4 / height }
+
     static func body(_ path: inout Path) {
         path.addRoundedRect(in: CGRect(x: 22, y: 70, width: 116, height: 100), cornerSize: CGSize(width: 30, height: 30), style: .continuous)
     }
@@ -251,7 +253,7 @@ struct PeekFigure: View {
     var looksAway = false
     var ducks = false
 
-    private var unit: CGFloat { size * 1.4 / PeekPath.height }
+    private var unit: CGFloat { PeekPath.unit(size: size) }
 
     private func fill(_ color: UIColor, _ draw: @escaping @Sendable (inout Path) -> Void) -> some View {
         PeekShape(draw: draw).fill(Color(uiColor: color))

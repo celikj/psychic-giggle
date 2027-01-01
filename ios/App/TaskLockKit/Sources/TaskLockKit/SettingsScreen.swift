@@ -283,6 +283,7 @@ public struct SettingsScreen: View {
         Section {
             VStack(spacing: 8) {
                 HouseLock(size: 96, mood: .started, wear: engagement.wear, playful: true)
+                    .withHeadroom()
                 Text(EngagementText.currentStreak(engagement.streakNow.streak))
                     .font(.headline)
             }
