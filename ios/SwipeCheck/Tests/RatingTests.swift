@@ -62,7 +62,7 @@ final class RatingTests: XCTestCase {
             let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
             for place in [app, board] {
                 let no = place.buttons["Not Now"].firstMatch
-                if no.exists, !app.buttons["Write a review"].isHittable { no.tap(); break }
+                if no.exists { no.tap(); break }
             }
             sleep(2)
             shot("\(style)-5-comment")
