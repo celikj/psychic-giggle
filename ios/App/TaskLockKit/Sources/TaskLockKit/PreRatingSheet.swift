@@ -53,13 +53,10 @@ enum PreRatingText {
 public struct PreRatingSheet: View {
     static let peekSize: CGFloat = 104
     static let starSize: CGFloat = 36
-    static let wordHoldSeconds: TimeInterval = 0.9
 
     @Bindable var model: PreRatingModel
     let wear: LockWear
     let onHeight: @MainActor (CGFloat) -> Void
-    @State private var lit = 0
-    @State private var pending: Task<Void, Never>?
     @FocusState private var writing: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -109,17 +106,14 @@ public struct PreRatingSheet: View {
         .onChange(of: model.step) { _, step in
             if step == .thanksRating { Haptic.success() }
         }
-        .onDisappear {
-            settle()
-            model.sheetClosed()
-        }
+        .onDisappear { model.sheetClosed() }
     }
 
     private var showsPeek: Bool { model.step != .feedback || model.feedbackSent }
 
     private var mood: LockMood {
         switch model.step {
-        case .rating: return PreRatingRules.mood(for: lit)
+        case .rating: return PreRatingRules.mood(for: model.lit)
         case .thanksRating: return .open
         case .feedback, .thanksComment: return .almost
         }
@@ -132,35 +126,36 @@ public struct PreRatingSheet: View {
                 ForEach(Array(PreRatingRules.stars), id: \.self) { star($0) }
             }
             .padding(.top, 16)
-            Text(PreRatingText.word(for: lit))
+            Text(PreRatingText.word(for: model.lit))
                 .font(.subheadline.weight(.medium))
-                .foregroundStyle(lit == 0 ? Palette.houseScreen.opacity(0.68) : Palette.visitor)
+                .foregroundStyle(model.lit == 0 ? Palette.houseScreen.opacity(0.68) : Palette.visitor)
                 .contentTransition(.opacity)
-                .animation(Motion.fade, value: lit)
+                .animation(Motion.fade, value: model.lit)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .padding(.top, 8)
-            HouseTextButton(title: PreRatingText.notNow) { leave() }
+            HouseTextButton(title: PreRatingText.notNow) { model.skip() }
                 .padding(.top, 12)
         }
     }
 
     private func star(_ count: Int) -> some View {
-        let on = count <= lit
+        let on = count <= model.lit
         return Button {
-            tap(count)
+            Haptic.selection()
+            model.tap(count)
         } label: {
             AppIcon.image("star.fill")
                 .font(.system(size: Self.starSize))
                 .foregroundStyle(on ? Palette.visitor : Palette.houseScreen.opacity(0.35))
                 .scaleEffect(on ? 1.08 : 1)
-                .animation(Motion.adjusted(Motion.check.delay(Double(count) * Motion.flyStagger), reduceMotion: reduceMotion), value: lit)
+                .animation(Motion.adjusted(Motion.check.delay(Double(count) * Motion.flyStagger), reduceMotion: reduceMotion), value: model.lit)
                 .frame(width: 52, height: 52)
                 .contentShape(Rectangle())
         }
         .buttonStyle(HousePress())
         .accessibilityLabel(PreRatingText.starLabel(count))
-        .accessibilityAddTraits(count == lit ? .isSelected : [])
+        .accessibilityAddTraits(count == model.lit ? .isSelected : [])
     }
 
     private var feedbackStep: some View {
@@ -218,32 +213,6 @@ public struct PreRatingSheet: View {
                 HouseTextButton(title: PreRatingText.done) { model.finish() }
             }
         }
-    }
-
-    private func tap(_ count: Int) {
-        guard model.step == .rating else { return }
-        Haptic.selection()
-        lit = count
-        pending?.cancel()
-        pending = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(Self.wordHoldSeconds))
-            guard !Task.isCancelled else { return }
-            pending = nil
-            model.choose(count)
-        }
-    }
-
-    private func settle() {
-        guard pending != nil else { return }
-        pending?.cancel()
-        pending = nil
-        model.choose(lit)
-    }
-
-    private func leave() {
-        pending?.cancel()
-        pending = nil
-        model.skip()
     }
 }
 
