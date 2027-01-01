@@ -102,7 +102,7 @@ public enum SettingsText {
     public static let resetAppData = String(localized: "settings.reset.title", defaultValue: "Reset app data")
     public static let resetRemovesEverything = String(localized: "settings.reset.subtitle", defaultValue: "Removes every to-do, daily, schedule and setting on this device")
     public static let resetConfirmTitle = String(localized: "settings.reset.confirm_title", defaultValue: "Reset app data?")
-    public static let resetConfirmMessage = String(localized: "settings.reset.confirm_message", defaultValue: "This removes every to-do, daily, schedule and setting on this device, and it can't be undone. Import a backup first if there is one. Premium isn't affected: your purchase stays with your App Store account.")
+    public static let resetConfirmMessage = String(localized: "settings.reset.confirm_message", defaultValue: "This removes every to-do, daily, schedule and setting on this device, and it can't be undone. Export your data first to keep your to-dos and dailies. Premium isn't affected: your purchase stays with your App Store account.")
     public static let reset = String(localized: "settings.reset.confirm_button", defaultValue: "Reset")
 
     public static func foundBackup(_ appName: String) -> String {
