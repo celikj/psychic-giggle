@@ -502,6 +502,10 @@ extension ReviewPromptTests {
         }
     }
 
+    func testPeekFollowsTheStars() {
+        XCTAssertEqual((0...5).map { PreRatingRules.mood(for: $0) }, [.started, .strict, .locked, .started, .almost, .open])
+    }
+
     func testTheMomentOpensTheSheetAndUsesUpTheVersionWithoutCountingARequest() throws {
         try store.setText(try TaskLockFixture.text("tl_review_prompt"), forKey: StoredKey.reviewPrompt.rawValue, origin: .web)
         liveValue = live()

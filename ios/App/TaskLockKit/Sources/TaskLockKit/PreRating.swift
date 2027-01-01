@@ -19,6 +19,16 @@ public enum PreRatingRules {
         rating >= happyRating ? .thanksRating : .feedback
     }
 
+    public static func mood(for rating: Int) -> LockMood {
+        switch rating {
+        case 1: return .strict
+        case 2: return .locked
+        case 4: return .almost
+        case 5: return .open
+        default: return .started
+        }
+    }
+
     public static func writeReviewURL(appStoreId: String?) -> URL? {
         guard let id = appStoreId, !id.isEmpty, id.allSatisfy(\.isNumber) else { return nil }
         return URL(string: "https://apps.apple.com/app/id\(id)?action=write-review")
