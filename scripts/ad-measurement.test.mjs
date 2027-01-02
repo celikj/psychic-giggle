@@ -15,6 +15,7 @@ const EVENTS = ['install', 'setup_finished', 'trial_started', 'purchase'];
 const FIELDS = [
   'api_key', 'analytics_installation_id', 'advertising_id', 'developer_device_id',
   'bundle_id', 'platform', 'os_version', 'sdk_version', 'event', 'tracking_status',
+  'product_id', 'price', 'currency', 'quantity',
 ];
 const AD_FRAMEWORKS = ['AdSupport', 'AppTrackingTransparency', 'AdAttributionKit', 'TenjinSDK', 'FBSDKCoreKit', 'FacebookCore', 'TikTokBusinessSDK', 'Singular', 'AppsFlyerLib'];
 
@@ -31,7 +32,7 @@ describe('what ad measurement may send', () => {
     expect(names).toEqual(EVENTS);
   });
 
-  it('is ten fields and no other', () => {
+  it('is fourteen fields and no other', () => {
     const list = /allowedFields: Set<String> = \[([^\]]*)\]/.exec(read(KIT))[1];
     expect([...list.matchAll(/"(\w+)"/g)].map((m) => m[1])).toEqual(FIELDS);
     const built = /func fields\([\s\S]*?\n    \}\n/.exec(read(KIT))[0];
@@ -51,13 +52,13 @@ describe('what ad measurement may send', () => {
 
   it('is told of an event only at its own moment', () => {
     const calls = shipped.flatMap((file) =>
-      [...read(file).matchAll(/AdAttribution\.shared\.(reached\(\.\w+\)|trialBecamePaid\(\))/g)].map((m) => `${file.split('/').pop()}: ${m[1]}`),
+      [...read(file).matchAll(/AdAttribution\.shared\.(reached\(\.\w+(?:, buying: PurchaseService\.adPurchase)?|trialBecamePaid\()/g)].map((m) => `${file.split('/').pop()}: ${m[1]}`),
     );
     expect(calls.sort()).toEqual([
-      'NativeOnboarding.swift: reached(.setupFinished)',
-      'PurchaseService.swift: reached(.purchase)',
-      'PurchaseService.swift: reached(.trialStarted)',
-      'PurchaseService.swift: trialBecamePaid()',
+      'NativeOnboarding.swift: reached(.setupFinished',
+      'PurchaseService.swift: reached(.purchase, buying: PurchaseService.adPurchase',
+      'PurchaseService.swift: reached(.trialStarted, buying: PurchaseService.adPurchase',
+      'PurchaseService.swift: trialBecamePaid(',
     ]);
   });
 
@@ -121,7 +122,8 @@ describe('turning ad measurement on for a build', () => {
           : data,
       ),
     });
-    expect(new URL(/endpoint = URL\(string: "([^"]+)"/.exec(read(KIT))[1]).hostname).toBe(TRACKING_DOMAINS[0]);
+    const hosts = [...read(KIT).matchAll(/URL\(string: "([^"]+)"/g)].map((m) => new URL(m[1]).hostname);
+    expect(hosts).toEqual([TRACKING_DOMAINS[0], TRACKING_DOMAINS[0]]);
     expect(() => withTracking(withTracking(manifest))).toThrow();
   });
 

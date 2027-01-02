@@ -4,4 +4,4 @@
    prompt already names the app in its title. */
 "NSCameraUsageDescription" = "Die Kamera scannt Barcodes, die bestätigen, dass du eine Routine erledigt hast, etwa deine Zahnpasta, um das Zähneputzen abzuhaken.";
 "NSCalendarsFullAccessUsageDescription" = "Liest deinen Kalender, um ablenkende Apps während deiner Termine zu sperren, und zeigt dir die nächsten Termine in der App. Die Termine verlassen nie dein Gerät.";
-"NSUserTrackingUsageDescription" = "So sehen wir, ob dich eine Anzeige auf TikTok oder bei Meta hierher gebracht hat. Geteilt werden die Werbe-ID deines Geräts und dass du die App installiert, eingerichtet, ein Probeabo gestartet oder etwas gekauft hast. Nie deine Aufgaben, gesperrten Apps oder Bildschirmzeit.";
+"NSUserTrackingUsageDescription" = "So sehen wir, ob dich eine Anzeige auf TikTok, bei Meta oder in ChatGPT hierher gebracht hat. Geteilt werden die Werbe-ID deines Geräts, dass du die App installiert, eingerichtet oder ein Probeabo gestartet hast, und was du gekauft hast. Nie deine Aufgaben, gesperrten Apps oder Bildschirmzeit.";

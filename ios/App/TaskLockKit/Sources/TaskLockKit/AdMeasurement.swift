@@ -41,11 +41,27 @@ public struct AdDevice: Equatable, Sendable {
     }
 }
 
+public struct AdPurchase: Codable, Equatable, Sendable {
+    public let productId: String
+    public let price: String
+    public let currency: String
+
+    public init?(productId: String, price: Decimal, currency: String?, sandbox: Bool) {
+        guard !sandbox, !productId.isEmpty, price > 0, let currency,
+              currency.range(of: "^[A-Z]{3}$", options: .regularExpression) != nil else { return nil }
+        self.productId = productId
+        self.price = "\(price)"
+        self.currency = currency
+    }
+}
+
 public struct AdPartnerClient: Sendable {
     public static let endpoint = URL(string: "https://track.tenjin.com/v0/event")!
+    public static let purchaseEndpoint = URL(string: "https://track.tenjin.com/v0/purchase")!
     public static let allowedFields: Set<String> = [
         "api_key", "analytics_installation_id", "advertising_id", "developer_device_id",
         "bundle_id", "platform", "os_version", "sdk_version", "event", "tracking_status",
+        "product_id", "price", "currency", "quantity",
     ]
 
     private static let trackingAllowed = "3"
@@ -67,7 +83,7 @@ public struct AdPartnerClient: Sendable {
         key.range(of: #"^[A-Za-z0-9]{16,64}$"#, options: .regularExpression) != nil
     }
 
-    func fields(for conversion: AdConversion, installationId: String, device: AdDevice) -> [String: String] {
+    func fields(for conversion: AdConversion, purchase: AdPurchase?, installationId: String, device: AdDevice) -> [String: String] {
         var fields = [
             "api_key": sdkKey,
             "analytics_installation_id": installationId,
@@ -78,20 +94,26 @@ public struct AdPartnerClient: Sendable {
             "os_version": osVersion,
             "sdk_version": "server",
         ]
-        if conversion != .install {
+        if conversion != .install { fields["tracking_status"] = Self.trackingAllowed }
+        if let purchase {
+            fields["product_id"] = purchase.productId
+            fields["price"] = purchase.price
+            fields["currency"] = purchase.currency
+            fields["quantity"] = "1"
+        } else if conversion != .install {
             fields["event"] = conversion.rawValue
-            fields["tracking_status"] = Self.trackingAllowed
         }
         return fields
     }
 
-    func send(_ conversion: AdConversion, installationId: String, device: AdDevice) async -> Bool {
+    func send(_ conversion: AdConversion, purchase bought: AdPurchase?, installationId: String, device: AdDevice) async -> Bool {
+        let purchase = conversion == .purchase ? bought : nil
         var form = URLComponents()
-        form.queryItems = fields(for: conversion, installationId: installationId, device: device)
+        form.queryItems = fields(for: conversion, purchase: purchase, installationId: installationId, device: device)
             .filter { Self.allowedFields.contains($0.key) }
             .sorted { $0.key < $1.key }
             .map { URLQueryItem(name: $0.key, value: $0.value) }
-        var request = URLRequest(url: Self.endpoint)
+        var request = URLRequest(url: purchase == nil ? Self.endpoint : Self.purchaseEndpoint)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = form.percentEncodedQuery.map { Data($0.utf8) }
@@ -113,6 +135,7 @@ public final class AdMeasurement {
         var reached: [AdConversion] = []
         var posted: AdConversion?
         var sent: [AdConversion] = []
+        var bought: AdPurchase?
     }
 
     public static let defaultsKey = "tasklock.ads.record"
@@ -169,8 +192,11 @@ public final class AdMeasurement {
         await reached(.install)
     }
 
-    public func reached(_ conversion: AdConversion) async {
+    public func reached(_ conversion: AdConversion, buying purchase: AdPurchase? = nil) async {
         guard let record, record.newcomer else { return }
+        if let purchase, !record.reached.contains(.purchase) {
+            change { $0.bought = purchase }
+        }
         if !record.reached.contains(conversion) {
             change { $0.reached.append(conversion) }
         }
@@ -212,7 +238,7 @@ public final class AdMeasurement {
         for conversion in AdConversion.allCases {
             guard permission() == .allowed, let device = device(), let record else { return }
             guard record.reached.contains(conversion), !record.sent.contains(conversion) else { continue }
-            guard await partner.send(conversion, installationId: record.installationId, device: device) else { return }
+            guard await partner.send(conversion, purchase: record.bought, installationId: record.installationId, device: device) else { return }
             change { $0.sent.append(conversion) }
         }
     }
