@@ -17,8 +17,7 @@ jobs:
           github-token: ${{ github.token }}
           path: shots
       - run: |
-          cd shots; find . -name '*.png' -printf '%s %p\n'
-          for f in $(find . -name '*.png' | sort); do
-            convert "$f" -resize 660x -quality 82 /tmp/o.jpg || continue
-            echo "IMG-BEGIN $f"; base64 -w 1000 /tmp/o.jpg; echo "IMG-END"
+          cd shots
+          for f in $(find . -name '*-phone.png' | sort); do
+            echo "IMG-BEGIN $f"; base64 -w 1000 "$f"; echo "IMG-END"
           done
