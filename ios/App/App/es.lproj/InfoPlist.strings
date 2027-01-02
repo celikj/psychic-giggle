@@ -4,4 +4,4 @@
    prompt already names the app in its title. */
 "NSCameraUsageDescription" = "La cámara se usa para escanear códigos de barras que confirman que completaste una rutina, como tu pasta de dientes para marcar que te cepillaste.";
 "NSCalendarsFullAccessUsageDescription" = "Lee las horas de los eventos de tu calendario para bloquear las apps que te distraen mientras duran. Los eventos nunca salen de tu dispositivo.";
-"NSUserTrackingUsageDescription" = "Nos permite ver si un anuncio de TikTok o Meta te trajo hasta aquí. Se comparten el identificador publicitario de tu dispositivo y que instalaste la app, terminaste la configuración, empezaste una prueba o compraste. Nunca tus tareas, tus apps bloqueadas ni tu tiempo de uso.";
+"NSUserTrackingUsageDescription" = "Nos permite ver si un anuncio de TikTok, Meta o ChatGPT te trajo hasta aquí. Se comparten el identificador publicitario de tu dispositivo, que instalaste la app, terminaste la configuración o empezaste una prueba, y qué compraste. Nunca tus tareas, tus apps bloqueadas ni tu tiempo de uso.";

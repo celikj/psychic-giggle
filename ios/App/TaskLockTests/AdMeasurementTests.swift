@@ -21,7 +21,7 @@ final class AdMeasurementTests: XCTestCase {
             }
         }
 
-        var events: [String] { forms.map { $0["event"] ?? "install" } }
+        var events: [String] { forms.map { $0["event"] ?? ($0["product_id"] == nil ? "install" : "purchase") } }
     }
 
     private let suiteName = "test.tasklock.ads"
@@ -103,6 +103,66 @@ final class AdMeasurementTests: XCTestCase {
             XCTAssertTrue(Set(form.keys).isSubset(of: AdPartnerClient.allowedFields))
         }
         XCTAssertTrue(transport.requests.allSatisfy { $0.url == AdPartnerClient.endpoint && $0.httpMethod == "POST" })
+    }
+
+    private func yearly() throws -> AdPurchase {
+        try XCTUnwrap(AdPurchase(productId: "premium.yearly", price: Decimal(string: "39.99")!, currency: "USD", sandbox: false))
+    }
+
+    func testAPurchaseGoesOutOnceWithItsProductAndPrice() async throws {
+        permission = .allowed
+        let measurement = try makeMeasurement()
+        await measurement.launched()
+        await measurement.reached(.purchase, buying: try yearly())
+        await measurement.reached(.purchase, buying: try yearly())
+        XCTAssertEqual(transport.requests.map(\.url), [AdPartnerClient.endpoint, AdPartnerClient.purchaseEndpoint])
+        let id = try XCTUnwrap(measurement.record?.installationId)
+        XCTAssertEqual(transport.forms[1], [
+            "api_key": key, "analytics_installation_id": id, "advertising_id": "AD-ID", "developer_device_id": "VENDOR-ID",
+            "bundle_id": "app.id", "platform": "ios", "os_version": "26.1", "sdk_version": "server", "tracking_status": "3",
+            "product_id": "premium.yearly", "price": "39.99", "currency": "USD", "quantity": "1",
+        ])
+        XCTAssertTrue(Set(transport.forms[1].keys).isSubset(of: AdPartnerClient.allowedFields))
+    }
+
+    func testATrialSendsNoPriceUntilItIsPaid() async throws {
+        permission = .allowed
+        let measurement = try makeMeasurement()
+        await measurement.launched()
+        await measurement.reached(.trialStarted, buying: try yearly())
+        XCTAssertEqual(transport.events, ["install", "trial_started"])
+        XCTAssertNil(transport.forms[1]["price"])
+        let relaunched = try makeMeasurement()
+        await relaunched.trialBecamePaid()
+        XCTAssertEqual(transport.events, ["install", "trial_started", "purchase"])
+        XCTAssertEqual(transport.forms[2]["price"], "39.99")
+    }
+
+    func testAPriceStaysOnTheDeviceWithoutPermission() async throws {
+        permission = .refused
+        let measurement = try makeMeasurement()
+        await measurement.launched()
+        await measurement.reached(.purchase, buying: try yearly())
+        XCTAssertTrue(transport.requests.isEmpty)
+    }
+
+    func testOnlyARealPurchaseHasAPrice() {
+        XCTAssertNil(AdPurchase(productId: "premium.yearly", price: 39.99, currency: "USD", sandbox: true))
+        XCTAssertNil(AdPurchase(productId: "premium.yearly", price: 0, currency: "USD", sandbox: false))
+        XCTAssertNil(AdPurchase(productId: "premium.yearly", price: 39.99, currency: nil, sandbox: false))
+        XCTAssertNil(AdPurchase(productId: "", price: 39.99, currency: "USD", sandbox: false))
+        XCTAssertEqual(AdPurchase(productId: "premium.life", price: Decimal(string: "8999.99")!, currency: "TRY", sandbox: false)?.price, "8999.99")
+    }
+
+    func testARecordFromAnEarlierVersionIsKept() async throws {
+        let old = #"{"newcomer":true,"installationId":"0123456789abcdef0123456789abcdef","reached":["install"],"posted":"install","sent":["install"]}"#
+        defaults.set(Data(old.utf8), forKey: AdMeasurement.defaultsKey)
+        permission = .allowed
+        let measurement = try makeMeasurement()
+        await measurement.launched()
+        await measurement.reached(.purchase, buying: try yearly())
+        XCTAssertEqual(transport.events, ["purchase"])
+        XCTAssertEqual(transport.forms[0]["analytics_installation_id"], "0123456789abcdef0123456789abcdef")
     }
 
     func testNothingLeavesTheDeviceWithoutPermission() async throws {

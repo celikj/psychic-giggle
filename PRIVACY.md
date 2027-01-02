@@ -39,14 +39,14 @@ To improve Steadlock, we collect usage data (telemetry). This data does not cont
 - This helps us understand how the App is used and identify bugs or performance issues.
 
 ### D. Counting Installs From Our Ads
-We may advertise the App on TikTok and on Meta's services (Facebook and Instagram). To learn which ads work, versions of the App that measure ads do two things. Neither ever includes your tasks, habits or dailies, the apps you block, your blocks, your Screen Time data or your answers during setup.
+We may advertise the App on TikTok, on Meta's services (Facebook and Instagram) and in ChatGPT. To learn which ads work, versions of the App that measure ads do two things. Neither ever includes your tasks, habits or dailies, the apps you block, your blocks, your Screen Time data or your answers during setup.
 
 **With your permission only.** Within the first week after you install the App, iOS may ask whether the App may track you. If you choose "Ask App Not to Track", nothing in this part is sent, and the App works the same. If you choose "Allow", the App sends the following to **Tenjin**, a company that measures ads for us:
 - Apple's advertising identifier and vendor identifier for your device, and a random identifier that the App makes for this purpose.
-- That the App was installed and, when they happen, that you finished setup, started a free trial or bought Premium. No price and no other detail of the purchase is sent.
+- That the App was installed and, when they happen, that you finished setup, started a free trial or bought Premium. For a purchase, also which Premium plan it was, its price and the currency. No payment details are sent: the App never has them.
 - The App's identifier, your iOS version and your answer to iOS's question. Like any server, Tenjin sees the IP address of the connection.
 
-Tenjin passes this on to **Meta** and **TikTok**, also when no ad was involved, so that they can check whether one of our ads led to the install, count it and show our ads to people more likely to be interested. This is tracking in Apple's sense: they can combine it with what they already know about your device. You can change your answer at any time in iOS Settings → Privacy & Security → Tracking; the App then stops sending.
+Tenjin passes this on to **Meta**, **TikTok** and **OpenAI** (the company behind ChatGPT), also when no ad was involved, so that they can check whether one of our ads led to the install, count it and show our ads to people more likely to be interested. This is tracking in Apple's sense: they can combine it with what they already know about your device. You can change your answer at any time in iOS Settings → Privacy & Security → Tracking; the App then stops sending.
 
 **Without any identifier.** The App tells iOS how far a new installation got: installed, setup finished, trial started or Premium bought. If one of our ads led to the install, iOS itself sends the ad network a delayed report that does not identify you or your device. We receive only totals. This uses Apple's SKAdNetwork and AdAttributionKit and needs no permission.
 
@@ -66,7 +66,7 @@ Steadlock utilizes the following third-party services:
 - **RevenueCat:** For validating and managing premium subscriptions. RevenueCat identifies each installation with a random identifier it creates. With its requests, RevenueCat's software also sends Apple's vendor identifier for your device when iOS provides one (an identifier that is the same for all apps of one developer on a device, not the advertising identifier), the device model, the operating system version, the App's version, your preferred languages, your App Store country or region, and how the App was installed. The App also stores a few coarse facts about how the App is used on that identifier (the week it was installed, whether a free plan is offered to it, how first-time setup went, which kind of block came first, how you said you heard about the App if you answer that question, and the reason chosen if you close the subscription screen and answer the optional question), so we can understand which experiences lead to subscriptions. The App also sends RevenueCat an attribution token from Apple's AdServices framework. If you installed the App from an Apple Search Ads ad, Apple tells RevenueCat which campaign led to the install; otherwise there is nothing to attribute. This needs no tracking permission and does not identify you. RevenueCat does not pass your data on to PostHog for us: we have not turned on that connection. What links the two is that the App gives PostHog the same random identifier.
 - **Aptabase:** For collecting usage data without a lasting identifier (hosted in the United States).
 - **PostHog:** For product analytics on usage data linked to the random installation identifier described above (hosted in the European Union).
-- **Tenjin, Meta and TikTok:** For counting installs from our ads, only if you allow tracking (see section 1.D). Tenjin stores its data in the United States. The App contains no software from Meta or TikTok.
+- **Tenjin, Meta, TikTok and OpenAI:** For counting installs and purchases from our ads, only if you allow tracking (see section 1.D). Tenjin stores its data in the United States. The App contains no software from Meta, TikTok or OpenAI.
 
 Please review their respective privacy policies for more details on how they handle your data.
 
@@ -75,7 +75,7 @@ Please review their respective privacy policies for more details on how they han
 - **On your device and in your iCloud:** until you delete it. Deleting the App removes what is on the device. The iCloud copy is removed in iOS Settings, as described in section 1.A.
 - **PostHog:** each usage event is kept for up to 12 months and then deleted in batches. The facts stored about an installation (see section 1.C) stay until we delete them.
 - **Aptabase:** each usage event is kept for up to 5 years.
-- **Tenjin:** each event is kept for up to 180 days, and the record of which ad led to an install for up to 24 months. Meta and TikTok keep what they receive under their own policies.
+- **Tenjin:** each event is kept for up to 180 days, and the record of which ad led to an install for up to 24 months. Meta, TikTok and OpenAI keep what they receive under their own policies.
 - **RevenueCat:** the record of an installation and its purchases is kept for as long as we use RevenueCat, or until we delete it.
 
 **Asking us to delete your data.** Write to celik@alifirat.xyz. We have no name or email address for you, so we need something that leads to your record:
