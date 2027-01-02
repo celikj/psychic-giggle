@@ -1782,6 +1782,7 @@ private struct HouseEventRow: View {
         }
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, minHeight: title == nil ? 48 : 64)
+        .fixedSize(horizontal: false, vertical: true)
         .background(locked ? Palette.houseRaised : .clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay {
             if !locked { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.houseScreen.opacity(0.14), lineWidth: 1) }
