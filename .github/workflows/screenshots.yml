@@ -4,20 +4,41 @@ on:
     branches: ['screenshots/**']
 permissions:
   contents: read
-  actions: read
 jobs:
-  print:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  calendar:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { language: tr, region: TR, style: dark }
+          - { language: en, region: US, style: dark }
+          - { language: es, region: ES, style: dark }
+          - { language: tr, region: TR, style: light }
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          name: shots
-          run-id: 53312194719
-          github-token: ${{ github.token }}
-          path: shots
-      - run: |
+          node-version: 22
+      - name: Strings
+        working-directory: ios/App
+        run: |
+          out="$RUNNER_TEMP/strings"; mkdir -p "$out"
+          xcrun xcstringstool compile App/Localizable.xcstrings --output-directory "$out"
+          platform="$(xcode-select -p)/Platforms/iPhoneSimulator.platform"
+          find "$platform" -type f -name xctest -perm -u+x 2>/dev/null | while read -r runner; do sudo cp -R "$out"/*.lproj "$(dirname "$runner")"/; done
+      - name: Draw
+        working-directory: ios/App
+        run: |
+          udid="$(node ../../scripts/pick-ios-simulator.mjs)"
+          xcrun simctl boot "$udid" || true
+          xcrun simctl bootstatus "$udid" -b
+          xcrun simctl ui "$udid" appearance ${{ matrix.style }}
+          TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/shots" TEST_RUNNER_SCREENSHOT_STYLE=${{ matrix.style }} xcodebuild -project App.xcodeproj -scheme TaskLockTests -configuration Debug -destination "id=$udid" -only-testing:TaskLockTests/ScreenshotTests/testCalendar -testLanguage ${{ matrix.language }} -testRegion ${{ matrix.region }} test | grep -E "error|passed|failed" || true
+      - name: Print
+        run: |
           cd shots
-          for f in $(find . -name '*-phone.png' | sort); do
-            echo "IMG-BEGIN $f"; base64 -w 1000 "$f"; echo "IMG-END"
+          for f in *-phone.png; do
+            echo "IMG-BEGIN ./${{ matrix.language }}/$f"; base64 -b 1000 -i "$f"; echo "IMG-END"
           done
