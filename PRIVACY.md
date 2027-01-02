@@ -24,8 +24,8 @@ Steadlock uses Apple's Screen Time API (FamilyControls, DeviceActivity, and Mana
 
 **Your calendar, only if you connect it.** The App can keep your chosen apps locked while an event in Apple Calendar runs. If you turn this on, iOS asks for access to your calendar. The App then reads your events of the next seven days on your device, to know when to lock and to show you which events will lock your apps.
 - It never changes, adds or deletes an event.
-- It stores only which calendars you chose, when the next locks start and end, and a code for each event you leave out. Titles, places, notes and guests are never stored.
-- Nothing from your calendar is sent to us or to anyone else. Usage events (section 1.C) say only that the calendar lock was turned on or off, whether access was allowed, whether an event was left out, and a range for how many calendars you chose.
+- On your device it stores whether the lock is on, which calendars you chose, when the next locks start and end, and a code for each event you leave out. Titles, places, notes and guests are never stored.
+- Nothing from your calendar is sent to us or to anyone else. Usage events (section 1.C) say that the calendar lock was turned on or off and on which screen, whether access was allowed, that you changed which calendars it follows, that an event was left out or taken back, and a range for how many calendars you chose.
 - You can turn it off in the App, under Blocks → Calendar lock, or in iOS Settings → Privacy & Security → Calendars.
 
 ### C. Telemetry and Analytics
