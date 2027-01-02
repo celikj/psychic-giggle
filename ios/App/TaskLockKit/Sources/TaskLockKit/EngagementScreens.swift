@@ -631,7 +631,7 @@ public struct CalendarLockPage: View {
                             Button { toggle(calendar) } label: {
                                 HStack {
                                     CalendarDot(color: color(calendar.id))
-                                    Text(calendar.title).foregroundStyle(.primary)
+                                    Text(calendar.title).foregroundStyle(Color.primary)
                                     Spacer()
                                     if model.follows(calendar.id) {
                                         AppIcon.image("checkmark").foregroundStyle(Palette.accent).fontWeight(.semibold)
@@ -706,7 +706,7 @@ private struct CalendarEventRow: View {
             CalendarDot(color: color)
             VStack(alignment: .leading, spacing: 2) {
                 Text(EngagementText.name(of: event))
-                    .foregroundStyle(event.skipped ? AnyShapeStyle(Palette.textSecondary) : AnyShapeStyle(.primary))
+                    .foregroundStyle(event.skipped ? AnyShapeStyle(Palette.textSecondary) : AnyShapeStyle(Color.primary))
                     .lineLimit(2)
                 Text(verbatim: event.skipped ? "\(EngagementText.when(event, now: now)) \u{2022} \(EngagementText.eventSkipped)" : EngagementText.when(event, now: now))
                     .font(.footnote)
