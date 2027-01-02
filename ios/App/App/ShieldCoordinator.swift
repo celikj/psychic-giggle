@@ -208,25 +208,24 @@ final class ShieldCoordinator {
     }
     #endif
 
-    func updateCalendarWindows(_ windows: [CalendarWindow], now: Date) -> Bool {
+    private static func queued(_ windows: [CalendarWindow]) -> [TaskLockShared.QueuedWindow] {
+        windows.compactMap { window in
+            guard let start = BlockerRules.date(fromISO: window.start), let end = BlockerRules.date(fromISO: window.end) else { return nil }
+            return TaskLockShared.QueuedWindow(id: window.id, start: start, end: end)
+        }
+    }
+
+    func updateCalendarWindows(_ windows: [TaskLockShared.QueuedWindow], now: Date) -> Bool {
         #if canImport(FamilyControls) && canImport(DeviceActivity)
         let center = DeviceActivityCenter()
-        let calendar = Calendar.current
-        let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
         var wanted = Set<DeviceActivityName>()
         var missing: [(DeviceActivityName, DeviceActivitySchedule)] = []
         let registered = center.activities.filter { $0.rawValue.hasPrefix(TaskLockShared.calendarActivityPrefix) }
-        for window in windows {
-            guard let start = BlockerRules.date(fromISO: window.start), let end = BlockerRules.date(fromISO: window.end), end > now else { continue }
-            let name = DeviceActivityName(TaskLockShared.calendarActivityPrefix + window.id)
-            let from = max(start, now)
+        for window in windows where window.end > now {
+            let name = DeviceActivityName(window.activityName)
             guard wanted.insert(name).inserted, !registered.contains(name),
-                  let until = CalendarRules.registeredEnd(from: from, end: end) else { continue }
-            missing.append((name, DeviceActivitySchedule(
-                intervalStart: calendar.dateComponents(parts, from: from),
-                intervalEnd: calendar.dateComponents(parts, from: until),
-                repeats: false
-            )))
+                  let schedule = TaskLockShared.windowSchedule(from: window.start, to: window.end, now: now) else { continue }
+            missing.append((name, schedule))
         }
         var retried: [(DeviceActivityName, DeviceActivitySchedule)] = []
         for (name, schedule) in missing {
@@ -369,7 +368,7 @@ final class ShieldCoordinator {
     }
 
     private static let snapshotKeys: Set<String> = Set(
-        [StoredKey.tasks, .dailies, .focus, .schedules, .strict, .shieldTheme, .shieldMessage, .milestones, .peekHat].map(\.rawValue)
+        [StoredKey.tasks, .dailies, .focus, .schedules, .strict, .shieldTheme, .shieldMessage, .milestones, .peekHat, .calendar].map(\.rawValue)
     )
 
     private var started = false
@@ -388,6 +387,7 @@ final class ShieldCoordinator {
         var dailies: [Daily]
         var focusSession: FocusSession?
         var scheduledBlocks: [ScheduledBlock]
+        var calendarWindows: [CalendarWindow]
         var strictEnabled: Bool
         var emergencyPass: EmergencyPass?
         var prefs: ShieldSnapshotBuilder.Prefs
@@ -538,12 +538,14 @@ final class ShieldCoordinator {
     private func inputs(now: Date) -> Inputs {
         let store = PersistedStore.shared
         let closed = Self.accessClosed
+        let calendar = CalendarSettings.read(in: store)
         return Inputs(
             now: now,
             tasks: closed ? [] : store.list(ToDo.self, for: .tasks)?.items ?? [],
             dailies: closed ? [] : store.list(Daily.self, for: .dailies)?.items ?? [],
             focusSession: store.value(FocusSession.self, for: .focus),
             scheduledBlocks: closed ? [] : store.list(ScheduledBlock.self, for: .schedules)?.items ?? [],
+            calendarWindows: closed || !calendar.enabled ? [] : calendar.windows,
             strictEnabled: store.value(Bool.self, for: .strict) ?? false,
             emergencyPass: store.value(EmergencyPass.self, for: .emergencyPass),
             prefs: ShieldSnapshotBuilder.Prefs(
@@ -569,7 +571,7 @@ final class ShieldCoordinator {
         let snapshot = ShieldSnapshotBuilder.build(ShieldSnapshotBuilder.Input(
             tasks: inputs.tasks, dailies: inputs.dailies,
             habits: [], focusSession: inputs.focusSession,
-            scheduledBlocks: inputs.scheduledBlocks, strictEnabled: inputs.strictEnabled, style: style, hat: inputs.hat, now: inputs.now
+            scheduledBlocks: inputs.scheduledBlocks, calendarWindows: inputs.calendarWindows, strictEnabled: inputs.strictEnabled, style: style, hat: inputs.hat, now: inputs.now
         ))
         let key = ShieldSnapshotBuilder.contentKey(snapshot)
         guard key != lastSnapshotKey else { return }
@@ -608,7 +610,9 @@ final class ShieldCoordinator {
             ["id": block.id, "enabled": ScheduleSnoozeRules.registers(block), "startTime": block.startTime, "endTime": block.endTime, "days": block.days]
         }
         let calendar = CalendarSettings.read(in: store)
-        let windows = ScheduleSnoozeRules.resumeWindows(stored, now: now) + (calendar.enabled ? calendar.windows : [])
+        let queue = Self.queued(calendar.enabled ? calendar.windows : [])
+        TaskLockShared.saveCalendarQueue(queue)
+        let windows = Self.queued(ScheduleSnoozeRules.resumeWindows(stored, now: now)) + TaskLockShared.nextWindows(queue, at: now)
         slotsFull = false
         scheduleFailures = [:]
         defer { if authorization == .approved { reportScheduleFailures() } }

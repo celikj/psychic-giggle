@@ -54,7 +54,6 @@ extension TaskLockShared {
     static let legacyStoreMigratedKey = "tasklock.shieldStoresMigrated"
     static let emergencyActivityName = "tasklock.emergency"
     static let scheduledBlockActivityPrefix = "tasklock.sched."
-    static let calendarActivityPrefix = "tasklock.cal."
 
     static func isScheduleActivity(_ name: String) -> Bool {
         name.hasPrefix(scheduledBlockActivityPrefix) || name.hasPrefix(calendarActivityPrefix)
@@ -116,6 +115,29 @@ extension TaskLockShared {
         return center.activities.contains { activity in
             guard activity.rawValue.hasPrefix(calendarActivityPrefix), let schedule = center.schedule(for: activity) else { return false }
             return dateWindowContains(start: schedule.intervalStart, end: schedule.intervalEnd, date: date)
+        }
+    }
+
+    static func windowSchedule(from start: Date, to end: Date, now: Date, calendar: Calendar = .current) -> DeviceActivitySchedule? {
+        let from = max(start, now)
+        guard let until = registeredEnd(from: from, end: end) else { return nil }
+        let parts: Set<Calendar.Component> = [.year, .month, .day, .hour, .minute, .second]
+        return DeviceActivitySchedule(
+            intervalStart: calendar.dateComponents(parts, from: from),
+            intervalEnd: calendar.dateComponents(parts, from: until),
+            repeats: false
+        )
+    }
+
+    static func armNextCalendarWindows(at now: Date = Date()) {
+        guard defaults?.bool(forKey: enabledKey) ?? false, !accessEnded(at: now) else { return }
+        let next = nextWindows(loadCalendarQueue(), at: now)
+        guard !next.isEmpty else { return }
+        let center = DeviceActivityCenter()
+        let registered = Set(center.activities.map(\.rawValue))
+        for window in next where !registered.contains(window.activityName) {
+            guard let schedule = windowSchedule(from: window.start, to: window.end, now: now) else { continue }
+            try? center.startMonitoring(DeviceActivityName(window.activityName), during: schedule)
         }
     }
 

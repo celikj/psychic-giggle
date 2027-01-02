@@ -149,9 +149,11 @@ public final class BlockerModel {
     public private(set) var waitingRoom = WaitingRoomSettings.standard
     public private(set) var waitingRoomSeconds: Int?
     public private(set) var sleep = SleepSettings()
+    public private(set) var calendar = CalendarSettings()
     public private(set) var earlyStop: EarlyStop?
     public private(set) var earlyStopSeconds: Int?
     private var earlyStops: EarlyStops?
+    @ObservationIgnored private var calendarChange: (@MainActor () -> Void)?
     public let snooze: ScheduleSnoozeFlow
 
     private let store: PersistedStore
@@ -170,7 +172,7 @@ public final class BlockerModel {
     @ObservationIgnored private var observation: PersistedStore.Observation?
     @ObservationIgnored private var clockJob: ItemsJob?
 
-    private static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .schedules, .focus, .strict, .emergencyPass, .screenTimeEnabled, .waitingRoom, .sleep, .earlyStops].map(\.rawValue))
+    private static let keysRead: Set<String> = Set([StoredKey.tasks, .dailies, .schedules, .focus, .strict, .emergencyPass, .screenTimeEnabled, .waitingRoom, .sleep, .earlyStops, .calendar].map(\.rawValue))
 
     public static let emergencyPassMinutes = ItemRules.emergencyPassMinutes
 
@@ -234,6 +236,7 @@ public final class BlockerModel {
         var night = store.value(SleepSettings.self, for: .sleep) ?? SleepSettings()
         if night.enabled, !scheduledBlocks.contains(where: { $0.id == night.blockId }) { night.enabled = false }
         sleep = night
+        calendar = CalendarSettings.read(in: store)
         earlyStops = store.value(EarlyStops.self, for: .earlyStops)
     }
 
@@ -410,7 +413,7 @@ public final class BlockerModel {
 
     public var keepsApps: Bool {
         checkTheTime()
-        return strict.isActive || nightIsLocked || (strictEnabled && heldBlockRuns)
+        return strict.isActive || nightIsLocked || (strictEnabled && heldLockRuns)
     }
 
     public func chooseApps(type: BlockerRules.PickerType, source: String) {
@@ -421,7 +424,7 @@ public final class BlockerModel {
                 alert = .nightIsLocked
                 return
             }
-            if strictEnabled, heldBlockRuns {
+            if strictEnabled, heldLockRuns {
                 alert = .strictHoldsTheLock
                 return
             }
@@ -543,7 +546,7 @@ public final class BlockerModel {
         case refused(Alert)
     }
 
-    private var holdsApps: Bool { enabled && approved && hasSelection }
+    public var holdsApps: Bool { enabled && approved && hasSelection }
 
     private var runningBlocks: [ScheduledBlock] {
         guard holdsApps else { return [] }
@@ -555,7 +558,23 @@ public final class BlockerModel {
 
     private var heldBlockRuns: Bool { runningBlocks.contains(where: EarlyStopRules.leavesAGap) }
 
-    public var strictHolds: Bool { strictEnabled && (strict.isActive || heldBlockRuns || focusActive) }
+    public var calendarLockEnd: Date? {
+        guard holdsApps, calendar.enabled, status.scheduleBlocking || emergencyActive else { return nil }
+        return CalendarRules.runningEnd(calendar.windows, now: now)
+    }
+
+    public var calendarRuns: Bool { calendarLockEnd != nil }
+
+    private var heldLockRuns: Bool { heldBlockRuns || calendarRuns }
+
+    public var strictHolds: Bool { strictEnabled && (strict.isActive || heldLockRuns || focusActive) }
+
+    public func changeCalendar(endsALock: Bool, _ change: @escaping @MainActor () -> Void) {
+        guard endsALock else { return change() }
+        calendarChange = change
+        request(.calendar)
+        if earlyStop != .calendar { calendarChange = nil }
+    }
 
     public var nightIsLocked: Bool {
         guard sleep.enabled, sleep.level == .allNight else { return false }
@@ -568,9 +587,12 @@ public final class BlockerModel {
             guard focusActive else { return .go }
             return strictEnabled ? .refused(.strictHoldsTheLock) : .wait
         case .lockSwitch:
-            guard scheduleRuns else { return .go }
+            guard scheduleRuns || calendarRuns else { return .go }
             if nightIsLocked { return .refused(.nightIsLocked) }
-            return strictEnabled && heldBlockRuns ? .refused(.strictHoldsTheLock) : .wait
+            return strictEnabled && heldLockRuns ? .refused(.strictHoldsTheLock) : .wait
+        case .calendar:
+            guard calendarRuns else { return .go }
+            return strictEnabled ? .refused(.strictHoldsTheLock) : .wait
         case let .schedule(action):
             guard let id = EarlyStopRules.weakenedBlock(action) else { return .go }
             return verdict(block: id)
@@ -611,6 +633,7 @@ public final class BlockerModel {
         earlyStop = nil
         earlyStopSeconds = nil
         telemetry.track(.waitingRoomFinished, ["outcome": .string(ends ? "unlocked" : "left"), "seconds": .string(String(seconds)), "ends": .string(stop.name)])
+        defer { if stop == .calendar { calendarChange = nil } }
         guard ends, !refuses(stop) else { return }
         try? store.write(EarlyStops(date: today, count: EarlyStopRules.stops(earlyStops, on: today) + 1), for: .earlyStops)
         carryOut(stop)
@@ -622,6 +645,7 @@ public final class BlockerModel {
         case let .sleep(new, label): writeSleep(new, label: label)
         case .focus: endFocus()
         case .lockSwitch: setEnabled(false)
+        case .calendar: calendarChange?()
         }
     }
 

@@ -11,6 +11,7 @@ public enum LockSpoken {
     public static func words(from old: State, to new: State, left: Int) -> String? {
         guard old != new else { return nil }
         if new == .locked {
+            guard left > 0 else { return BlockerText.appsLocked }
             return BlockerText.appsLocked + ". " + (left == 1 ? BlockerText.finishOneItem(left) : BlockerText.finishItems(left))
         }
         guard old == .locked else { return nil }
@@ -27,7 +28,7 @@ struct BlockerSpoken: ViewModifier {
 
     private var state: LockSpoken.State {
         guard model.enabled, model.lock.hasLockingToday else { return .none }
-        if model.allLockingDone { return .open }
+        if model.allLockingDone, !model.calendarRuns { return .open }
         return model.emergencyActive ? .paused : .locked
     }
 

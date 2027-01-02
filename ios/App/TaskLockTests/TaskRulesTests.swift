@@ -1640,9 +1640,28 @@ final class ScheduleSnoozeTests: AppGroupTestCase {
     func testAWindowWorkedOutAMomentAgoIsStillRegistered() {
         let from = Date(timeIntervalSince1970: 1_800_000_000)
         let minimum = CalendarRules.minimumMinutes * 60
-        XCTAssertEqual(CalendarRules.registeredEnd(from: from, end: from.addingTimeInterval(minimum + 600)), from.addingTimeInterval(minimum + 600))
-        XCTAssertEqual(CalendarRules.registeredEnd(from: from, end: from.addingTimeInterval(minimum - 0.2)), from.addingTimeInterval(minimum))
-        XCTAssertNil(CalendarRules.registeredEnd(from: from, end: from.addingTimeInterval(minimum - 120)))
+        XCTAssertEqual(TaskLockShared.registeredEnd(from: from, end: from.addingTimeInterval(minimum + 600)), from.addingTimeInterval(minimum + 600))
+        XCTAssertEqual(TaskLockShared.registeredEnd(from: from, end: from.addingTimeInterval(minimum - 0.2)), from.addingTimeInterval(minimum))
+        XCTAssertNil(TaskLockShared.registeredEnd(from: from, end: from.addingTimeInterval(minimum - 120)))
+    }
+
+    func testTheMonitorArmsTheNextWindowsAsEarlierOnesEnd() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let queue = (0..<6).map { index in
+            TaskLockShared.QueuedWindow(id: "w\(index)", start: start.addingTimeInterval(Double(index) * 7200), end: start.addingTimeInterval(Double(index) * 7200 + 3600))
+        }
+        func next(after seconds: TimeInterval) -> [String] { TaskLockShared.nextWindows(queue.reversed(), at: start.addingTimeInterval(seconds)).map(\.id) }
+        XCTAssertEqual(next(after: -60), ["w0", "w1", "w2", "w3"])
+        XCTAssertEqual(next(after: 1800), ["w0", "w1", "w2", "w3"], "a running window keeps its place")
+        XCTAssertEqual(next(after: 3600), ["w1", "w2", "w3", "w4"])
+        XCTAssertEqual(next(after: 3 * 7200), ["w3", "w4", "w5"])
+        XCTAssertEqual(next(after: 7 * 7200), [])
+        XCTAssertEqual(queue[0].activityName, "tasklock.cal.w0")
+
+        TaskLockShared.saveCalendarQueue(queue)
+        XCTAssertEqual(TaskLockShared.loadCalendarQueue(), queue)
+        TaskLockShared.saveCalendarQueue([])
+        XCTAssertEqual(TaskLockShared.loadCalendarQueue(), [])
     }
 
     func testARunningCalendarWindowKeepsTheScheduleShield() {

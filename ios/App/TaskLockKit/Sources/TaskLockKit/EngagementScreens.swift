@@ -114,17 +114,28 @@ public enum EngagementText {
     public static let daysLocked = String(localized: "engage.stats.days_locked", defaultValue: "Premium shows how often each day stopped you.")
     public static let attemptsChart = String(localized: "engage.stats.chart", defaultValue: "Block screens shown each day")
 
-    public static let calendarIntro = String(localized: "engage.calendar.intro", defaultValue: "While an event in your calendar runs, the apps on your main list stay locked. Only the times of events are read; nothing leaves your device.")
+    public static let calendarIntro = String(localized: "engage.calendar.intro", defaultValue: "While an event in your calendar runs, the apps on your main list stay locked. Your events are read on this device only and never leave it.")
     public static let calendarSwitch = String(localized: "engage.calendar.switch", defaultValue: "Lock during events")
     public static let calendarDenied = String(localized: "engage.calendar.denied", defaultValue: "Calendar access is off. Turn it on in iOS Settings to use the calendar lock.")
     public static let openSettings = String(localized: "engage.calendar.open_settings", defaultValue: "Open Settings")
     public static let calendarsHeader = String(localized: "engage.calendar.calendars", defaultValue: "Calendars to follow")
     public static let upcomingHeader = String(localized: "engage.calendar.upcoming", defaultValue: "Next locks")
-    public static let noUpcoming = String(localized: "engage.calendar.none", defaultValue: "No timed events in the next two days.")
-    public static let calendarFooter = String(localized: "engage.calendar.footer", defaultValue: "All-day and declined events are skipped. Short events lock for at least 15 minutes, an iOS minimum.")
+    public static let noUpcoming = String(localized: "engage.calendar.none", defaultValue: "No timed events in the next seven days.")
+    public static let calendarFooter = String(localized: "engage.calendar.footer", defaultValue: "Tap an event to leave it out. Events that last all day or over 12 hours, that you declined or that are marked free never lock. A short one locks for 15 minutes, the least iOS allows.")
+    public static let calendarFresh = String(localized: "engage.calendar.fresh", defaultValue: "New and changed events are picked up each time you open the app.")
     public static func window(_ start: String, _ end: String) -> String {
         String(localized: "engage.calendar.window", defaultValue: "\(start) to \(end)")
     }
+    public static func untilNow(_ end: String) -> String {
+        String(localized: "engage.calendar.now", defaultValue: "Now, until \(end)")
+    }
+    public static let untitledEvent = String(localized: "engage.calendar.untitled", defaultValue: "Untitled event")
+    public static let eventLocks = String(localized: "engage.calendar.event_locks", defaultValue: "Locks your apps")
+    public static let eventSkipped = String(localized: "engage.calendar.event_skipped", defaultValue: "Left out")
+    public static func showAllEvents(_ count: Int) -> String {
+        String(localized: "engage.calendar.show_all", defaultValue: "Show all \(count)")
+    }
+    public static let calendarIdle = String(localized: "engage.calendar.idle", defaultValue: "Events can't lock anything yet. Go back to Blocks, choose your apps and turn the lock on.")
 
     public static let waitingIntro = String(localized: "engage.waiting.intro", defaultValue: "Before an emergency pass unlocks your apps, take a short pause. Most urges pass in under a minute.")
     public static let waitingSwitch = String(localized: "engage.waiting.switch", defaultValue: "Pause before a pass")
@@ -202,16 +213,22 @@ public enum EngagementText {
         return parser.date(from: key)
     }
 
-    static func moment(_ iso: String) -> String {
-        guard let date = BlockerRules.date(fromISO: iso) else { return iso }
+    static func moment(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.setLocalizedDateFormatFromTemplate("EEE jm")
         return formatter.string(from: date)
     }
 
-    static func time(_ iso: String) -> String {
-        guard let date = BlockerRules.date(fromISO: iso) else { return iso }
+    static func when(_ event: CalendarLockEvent, now: Date) -> String {
+        event.start <= now ? untilNow(time(event.lockEnd)) : window(moment(event.start), time(event.lockEnd))
+    }
+
+    static func name(of event: CalendarLockEvent) -> String {
+        event.title.isEmpty ? untitledEvent : event.title
+    }
+
+    static func time(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = locale
         formatter.setLocalizedDateFormatFromTemplate("jm")
@@ -553,14 +570,21 @@ struct StatsBars: View {
 
 public struct CalendarLockPage: View {
     let model: EngagementModel
+    let blocker: BlockerModel
+    @State private var showsAll = false
 
-    public init(model: EngagementModel) { self.model = model }
+    private static let shownAtFirst = 8
+
+    public init(model: EngagementModel, blocker: BlockerModel) {
+        self.model = model
+        self.blocker = blocker
+    }
 
     public var body: some View {
         Form {
             Group {
                 Section {
-                    Toggle(isOn: Binding(get: { model.calendar.enabled }, set: { value in Task { await model.setCalendarLock(value) } })) {
+                    Toggle(isOn: Binding(get: { model.calendar.enabled }, set: { turn($0) })) {
                         Label(EngagementText.calendarSwitch, icon: "calendar.badge.clock")
                     }
                     .disabled(model.askingCalendar || model.calendarState == .unavailable)
@@ -574,16 +598,39 @@ public struct CalendarLockPage: View {
                     }
                 }
                 if model.calendar.enabled, model.calendarState == .granted {
+                    if !blocker.holdsApps {
+                        Section {
+                            Label(EngagementText.calendarIdle, icon: "exclamationmark.triangle")
+                                .font(.subheadline)
+                                .foregroundStyle(Palette.amber)
+                        }
+                    }
+                    Section {
+                        if model.calendarEvents.isEmpty {
+                            Text(EngagementText.noUpcoming).foregroundStyle(Palette.textSecondary)
+                        }
+                        ForEach(shownEvents) { event in
+                            Button { toggle(event) } label: {
+                                CalendarEventRow(event: event, color: color(event.calendarId), now: blocker.now)
+                            }
+                        }
+                        if shownEvents.count < model.calendarEvents.count {
+                            Button(EngagementText.showAllEvents(model.calendarEvents.count)) { showsAll = true }
+                        }
+                    } header: {
+                        Text(EngagementText.upcomingHeader).foregroundStyle(Palette.textSecondary)
+                    } footer: {
+                        VStack(alignment: .leading, spacing: 8) {
+                            if !model.calendarEvents.isEmpty { Text(EngagementText.calendarFooter) }
+                            Text(EngagementText.calendarFresh)
+                        }
+                        .foregroundStyle(Palette.textSecondary)
+                    }
                     Section {
                         ForEach(model.calendarList) { calendar in
-                            Button {
-                                model.toggleCalendar(calendar.id)
-                            } label: {
+                            Button { toggle(calendar) } label: {
                                 HStack {
-                                    Circle()
-                                        .fill(color(calendar))
-                                        .frame(width: 12, height: 12)
-                                        .accessibilityHidden(true)
+                                    CalendarDot(color: color(calendar.id))
                                     Text(calendar.title).foregroundStyle(.primary)
                                     Spacer()
                                     if model.follows(calendar.id) {
@@ -596,18 +643,6 @@ public struct CalendarLockPage: View {
                     } header: {
                         Text(EngagementText.calendarsHeader).foregroundStyle(Palette.textSecondary)
                     }
-                    Section {
-                        if model.calendar.windows.isEmpty {
-                            Text(EngagementText.noUpcoming).foregroundStyle(Palette.textSecondary)
-                        }
-                        ForEach(model.calendar.windows, id: \.id) { window in
-                            Label(EngagementText.window(EngagementText.moment(window.start), EngagementText.time(window.end)), icon: "lock.fill")
-                        }
-                    } header: {
-                        Text(EngagementText.upcomingHeader).foregroundStyle(Palette.textSecondary)
-                    } footer: {
-                        Text(EngagementText.calendarFooter).foregroundStyle(Palette.textSecondary)
-                    }
                 }
             }
             .listRowBackground(Palette.card)
@@ -619,9 +654,74 @@ public struct CalendarLockPage: View {
         .onAppear { model.refreshCalendar() }
     }
 
-    private func color(_ calendar: CalendarInfo) -> Color {
-        guard let rgb = calendar.rgb, rgb.count == 3 else { return Palette.muted }
+    private var shownEvents: [CalendarLockEvent] {
+        showsAll ? model.calendarEvents : Array(model.calendarEvents.prefix(Self.shownAtFirst))
+    }
+
+    private func turn(_ on: Bool) {
+        blocker.changeCalendar(endsALock: !on) { Task { await model.setCalendarLock(on) } }
+    }
+
+    private func toggle(_ event: CalendarLockEvent) {
+        blocker.changeCalendar(endsALock: model.holdsNow(event: event.id)) {
+            Haptic.selection()
+            model.toggleEvent(event.id)
+        }
+    }
+
+    private func toggle(_ calendar: CalendarInfo) {
+        blocker.changeCalendar(endsALock: model.follows(calendar.id) && model.holdsNow(calendar: calendar.id)) {
+            model.toggleCalendar(calendar.id)
+        }
+    }
+
+    private func color(_ id: String) -> Color {
+        CalendarDot.color(model.calendarList.first { $0.id == id })
+    }
+}
+
+struct CalendarDot: View {
+    let color: Color
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: 12, height: 12)
+            .accessibilityHidden(true)
+    }
+
+    static func color(_ calendar: CalendarInfo?) -> Color {
+        guard let rgb = calendar?.rgb, rgb.count == 3 else { return Palette.muted }
         return Color(red: rgb[0], green: rgb[1], blue: rgb[2])
+    }
+}
+
+private struct CalendarEventRow: View {
+    let event: CalendarLockEvent
+    let color: Color
+    let now: Date
+
+    var body: some View {
+        HStack(spacing: 12) {
+            CalendarDot(color: color)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(EngagementText.name(of: event))
+                    .foregroundStyle(event.skipped ? AnyShapeStyle(Palette.textSecondary) : AnyShapeStyle(.primary))
+                    .lineLimit(2)
+                Text(verbatim: event.skipped ? "\(EngagementText.when(event, now: now)) \u{2022} \(EngagementText.eventSkipped)" : EngagementText.when(event, now: now))
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.textSecondary)
+            }
+            .multilineTextAlignment(.leading)
+            Spacer(minLength: 8)
+            AppIcon.image(event.skipped ? "lock.open.fill" : "lock.fill")
+                .foregroundStyle(event.skipped ? AnyShapeStyle(Palette.textTertiary) : AnyShapeStyle(Palette.accent))
+                .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(event.skipped ? "" : EngagementText.eventLocks)
     }
 }
 

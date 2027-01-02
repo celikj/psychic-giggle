@@ -20902,31 +20902,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "While an event in your calendar runs, the apps on your main list stay locked. Only the times of events are read; nothing leaves your device."
+            "value": "While an event in your calendar runs, the apps on your main list stay locked. Your events are read on this device only and never leave it."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Takviminizdeki bir etkinlik sürerken ana listenizdeki uygulamalar kilitli kalır. Yalnızca etkinliklerin saatleri okunur; hiçbir şey cihazınızdan çıkmaz."
+            "value": "Takviminizdeki bir etkinlik sürerken ana listenizdeki uygulamalar kilitli kalır. Etkinlikleriniz yalnızca bu cihazda okunur ve cihazınızdan hiç çıkmaz."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Solange ein Termin in deinem Kalender läuft, bleiben die Apps deiner Hauptliste gesperrt. Nur die Zeiten der Termine werden gelesen; nichts verlässt dein Gerät."
+            "value": "Solange ein Termin in deinem Kalender läuft, bleiben die Apps deiner Hauptliste gesperrt. Deine Termine werden nur auf diesem Gerät gelesen und verlassen es nie."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mientras dura un evento de tu calendario, las apps de tu lista principal siguen bloqueadas. Solo se leen las horas de los eventos; nada sale de tu dispositivo."
+            "value": "Mientras dura un evento de tu calendario, las apps de tu lista principal siguen bloqueadas. Tus eventos se leen solo en este dispositivo y nunca salen de él."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pendant un événement de ton calendrier, les apps de ta liste principale restent verrouillées. Seuls les horaires des événements sont lus ; rien ne quitte ton appareil."
+            "value": "Pendant un événement de ton calendrier, les apps de ta liste principale restent verrouillées. Tes événements sont lus uniquement sur cet appareil et ne le quittent jamais."
           }
         }
       }
@@ -21112,31 +21112,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No timed events in the next two days."
+            "value": "No timed events in the next seven days."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Önümüzdeki iki günde saatli etkinlik yok."
+            "value": "Önümüzdeki yedi günde saatli etkinlik yok."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine Termine mit Uhrzeit in den nächsten zwei Tagen."
+            "value": "Keine Termine mit Uhrzeit in den nächsten sieben Tagen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay eventos con hora en los próximos dos días."
+            "value": "No hay eventos con hora en los próximos siete días."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aucun événement avec horaire dans les deux prochains jours."
+            "value": "Aucun événement avec horaire dans les sept prochains jours."
           }
         }
       }
@@ -21147,31 +21147,31 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All-day and declined events are skipped. Short events lock for at least 15 minutes, an iOS minimum."
+            "value": "Tap an event to leave it out. Events that last all day or over 12 hours, that you declined or that are marked free never lock. A short one locks for 15 minutes, the least iOS allows."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tüm gün süren ve reddedilen etkinlikler atlanır. Kısa etkinlikler, iOS'un alt sınırı olan en az 15 dakika kilitler."
+            "value": "Kilitlemesini istemediğiniz etkinliğe dokunun. Tüm gün ya da 12 saatten uzun süren, reddettiğiniz veya serbest olarak işaretlenen etkinlikler kilitlemez. Kısa etkinlikler iOS'un alt sınırı olan 15 dakika kilitler."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ganztägige und abgelehnte Termine werden übersprungen. Kurze Termine sperren mindestens 15 Minuten, ein iOS-Minimum."
+            "value": "Tippe auf einen Termin, um ihn auszulassen. Termine, die ganztägig sind oder über 12 Stunden dauern, die du abgelehnt hast oder die als frei markiert sind, sperren nie. Ein kurzer Termin sperrt 15 Minuten, das Minimum von iOS."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Se omiten los eventos de todo el día y los rechazados. Los eventos cortos bloquean al menos 15 minutos, un mínimo de iOS."
+            "value": "Toca un evento para dejarlo fuera. Los eventos de todo el día o de más de 12 horas, los que rechazaste y los marcados como libres nunca bloquean. Uno corto bloquea 15 minutos, el mínimo de iOS."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les événements sur la journée entière et refusés sont ignorés. Les événements courts verrouillent au moins 15 minutes, un minimum d’iOS."
+            "value": "Touche un événement pour l’exclure. Ceux qui durent toute la journée ou plus de 12 heures, que tu as refusés ou qui sont marqués comme libres ne verrouillent jamais. Un événement court verrouille 15 minutes, le minimum d’iOS."
           }
         }
       }
@@ -35137,6 +35137,671 @@
           "stringUnit": {
             "state": "translated",
             "value": "Premium est à toi"
+          }
+        }
+      }
+    },
+    "onboarding.calendar.class_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock them in class too?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Derste de kilitlensin mi?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch im Unterricht sperren?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Bloquearlas también en clase?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les verrouiller aussi en cours ?"
+          }
+        }
+      }
+    },
+    "onboarding.calendar.work_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock them in meetings too?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toplantıda da kilitlensin mi?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch in Meetings sperren?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Bloquearlas también en las reuniones?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les verrouiller aussi en réunion ?"
+          }
+        }
+      }
+    },
+    "onboarding.calendar.body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While an event in Apple Calendar runs, the same apps stay locked. Your events are read on this device only and never leave it."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Takvim'deki bir etkinlik sürerken aynı uygulamalar kilitli kalır. Etkinlikleriniz yalnızca bu cihazda okunur ve cihazınızdan hiç çıkmaz."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solange ein Termin in Apple Kalender läuft, bleiben dieselben Apps gesperrt. Deine Termine werden nur auf diesem Gerät gelesen und verlassen es nie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras dura un evento de Calendario de Apple, las mismas apps siguen bloqueadas. Tus eventos se leen solo en este dispositivo y nunca salen de él."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendant un événement de Calendrier d’Apple, les mêmes apps restent verrouillées. Tes événements sont lus uniquement sur cet appareil et ne le quittent jamais."
+          }
+        }
+      }
+    },
+    "onboarding.calendar.connect": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect my calendar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takvimimi bağla"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalender verbinden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar mi calendario"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecter mon calendrier"
+          }
+        }
+      }
+    },
+    "onboarding.calendar.connected_title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your calendar is connected"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takviminiz bağlandı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Kalender ist verbunden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu calendario está conectado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton calendrier est connecté"
+          }
+        }
+      }
+    },
+    "onboarding.calendar.connected_body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These are your next locks. You can leave an event out anytime on the Blocks tab."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıradaki kilitleriniz bunlar. İstemediğiniz etkinliği Engeller sekmesinden istediğiniz zaman çıkarabilirsiniz."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das sind deine nächsten Sperren. Einzelne Termine kannst du jederzeit im Tab „Sperren“ auslassen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estos son tus próximos bloqueos. Puedes dejar fuera un evento cuando quieras en la pestaña Bloqueos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voici tes prochains verrous. Tu peux exclure un événement à tout moment dans l’onglet Blocages."
+          }
+        }
+      }
+    },
+    "onboarding.calendar.empty_body": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing is planned for the next seven days. Events you add later lock your apps too."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önümüzdeki yedi günde planlı bir şey yok. Sonradan eklediğiniz etkinlikler de uygulamalarınızı kilitler."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den nächsten sieben Tagen ist nichts geplant. Termine, die du später hinzufügst, sperren deine Apps auch."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay nada planeado para los próximos siete días. Los eventos que añadas después también bloquearán tus apps."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien n’est prévu dans les sept prochains jours. Les événements que tu ajouteras verrouilleront aussi tes apps."
+          }
+        }
+      }
+    },
+    "onboarding.calendar.sample_lecture": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Matematik dersi"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorlesung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clase de matemáticas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cours de maths"
+          }
+        }
+      }
+    },
+    "onboarding.calendar.sample_lab": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lab"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laboratuvar"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Labor"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laboratorio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Labo"
+          }
+        }
+      }
+    },
+    "onboarding.calendar.sample_meeting": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Team meeting"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ekip toplantısı"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Teammeeting"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reunión de equipo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réunion d’équipe"
+          }
+        }
+      }
+    },
+    "onboarding.calendar.sample_call": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Client call"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müşteri görüşmesi"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kundengespräch"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Llamada con un cliente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appel client"
+          }
+        }
+      }
+    },
+    "blocks.calendar_holds": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked during a calendar event, until %1$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Takvim etkinliği nedeniyle kilitli. Bitiş: %1$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt wegen eines Kalendertermins, bis %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloqueadas durante un evento del calendario, hasta las %1$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verrouillées pendant un événement du calendrier, jusqu’à %1$@"
+          }
+        }
+      }
+    },
+    "engage.calendar.fresh": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New and changed events are picked up each time you open the app."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni ve değişen etkinlikler uygulamayı her açtığınızda alınır."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue und geänderte Termine werden bei jedem Öffnen der App übernommen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los eventos nuevos y los cambios se recogen cada vez que abres la app."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les événements nouveaux ou modifiés sont repris à chaque ouverture de l’app."
+          }
+        }
+      }
+    },
+    "engage.calendar.now": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now, until %1$@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şu an sürüyor, bitiş: %1$@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt, bis %1$@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora, hasta las %1$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En cours, jusqu’à %1$@"
+          }
+        }
+      }
+    },
+    "engage.calendar.untitled": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Untitled event"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adsız etkinlik"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termin ohne Titel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Evento sin título"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Événement sans titre"
+          }
+        }
+      }
+    },
+    "engage.calendar.event_locks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locks your apps"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uygulamalarınızı kilitler"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sperrt deine Apps"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bloquea tus apps"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verrouille tes apps"
+          }
+        }
+      }
+    },
+    "engage.calendar.event_skipped": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left out"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kilitlemez"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgelassen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excluido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exclu"
+          }
+        }
+      }
+    },
+    "engage.calendar.show_all": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show all %1$lld"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tümünü göster (%1$lld)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle %1$lld anzeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar los %1$lld"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout afficher (%1$lld)"
+          }
+        }
+      }
+    },
+    "engage.calendar.idle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Events can't lock anything yet. Go back to Blocks, choose your apps and turn the lock on."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Etkinlikler henüz hiçbir şeyi kilitleyemiyor. Engeller sekmesine dönün, uygulamalarınızı seçin ve kilidi açın."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termine können noch nichts sperren. Geh zurück zu „Sperren“, wähle deine Apps aus und schalte die Sperre ein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los eventos todavía no pueden bloquear nada. Vuelve a Bloqueos, elige tus apps y activa el bloqueo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les événements ne peuvent encore rien verrouiller. Retourne à Blocages, choisis tes apps et active le blocage."
           }
         }
       }

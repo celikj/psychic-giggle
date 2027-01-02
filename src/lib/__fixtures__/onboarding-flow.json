@@ -1,5 +1,5 @@
 {
- "_comment": "Frozen in P3-08 from src/lib/nativeOnboardingPlan.ts (scripts/gen-fixtures.mjs, both gone), and maintained by hand since. P3-16 rebuilt it for the 17-step flow in the other app's structure; P3-22 rebuilt it for that flow's twelve screens in Opal 3.145's structure: the questions (welcome, get_done, questions, projection, attribution, screen_time_permission), then (first runs only) the paywall, how locking works, the first locking task with the app picker (app_selection), the check of the lock, the reminders and the widget. A replay has no paywall, no lock check, no reminders and no widget. Change a rule and its cases together. P3-24 added the sleep lock and \"Prevent uninstall while blocking\" after the check of the lock (first runs that can lock; the model passes them over otherwise), numbered after the widget so the positions before them stay. P3-56 (2026-12-31) moved how locking works, now a task checked off by hand, in front of screen_time_permission; after Skip it still follows the paywall. The positions stay.",
+ "_comment": "Frozen in P3-08 from src/lib/nativeOnboardingPlan.ts (scripts/gen-fixtures.mjs, both gone), and maintained by hand since. P3-16 rebuilt it for the 17-step flow in the other app's structure; P3-22 rebuilt it for that flow's twelve screens in Opal 3.145's structure: the questions (welcome, get_done, questions, projection, attribution, screen_time_permission), then (first runs only) the paywall, how locking works, the first locking task with the app picker (app_selection), the check of the lock, the reminders and the widget. A replay has no paywall, no lock check, no reminders and no widget. Change a rule and its cases together. P3-24 added the sleep lock and \"Prevent uninstall while blocking\" after the check of the lock (first runs that can lock; the model passes them over otherwise), numbered after the widget so the positions before them stay. P3-56 (2026-12-31) moved how locking works, now a task checked off by hand, in front of screen_time_permission; after Skip it still follows the paywall. The positions stay. The calendar step (2027-01-02) stands between the sleep lock and \"Prevent uninstall while blocking\", for people whose answers point to classes or a job; the model passes it over otherwise. It is numbered last.",
  "steps": [
   "welcome",
   "get_done",
@@ -15,7 +15,8 @@
   "notifications",
   "widget",
   "sleep",
-  "uninstall_lock"
+  "uninstall_lock",
+  "calendar"
  ],
  "transitions": [
   {
@@ -350,6 +351,55 @@
    "expect": {
     "mode": "first_run",
     "skippedPlan": false,
+    "step": "calendar"
+   }
+  },
+  {
+   "name": "first_run: the calendar lock answered",
+   "mode": "first_run",
+   "actions": [
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "next"
+    },
+    {
+     "type": "paywall_done"
+    },
+    {
+     "type": "first_item_done",
+     "saved": true,
+     "lockUp": true
+    },
+    {
+     "type": "lock_check_done"
+    },
+    {
+     "type": "sleep_done"
+    },
+    {
+     "type": "calendar_done"
+    }
+   ],
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
     "step": "uninstall_lock"
    }
   },
@@ -439,6 +489,9 @@
      "type": "sleep_done"
     },
     {
+     "type": "calendar_done"
+    },
+    {
      "type": "uninstall_lock_done"
     }
    ],
@@ -486,6 +539,9 @@
     },
     {
      "type": "sleep_done"
+    },
+    {
+     "type": "calendar_done"
     },
     {
      "type": "back"
@@ -1664,6 +1720,9 @@
      "type": "sleep_done"
     },
     {
+     "type": "calendar_done"
+    },
+    {
      "type": "uninstall_lock_done"
     },
     {
@@ -1702,6 +1761,9 @@
     },
     {
      "type": "sleep_done"
+    },
+    {
+     "type": "calendar_done"
     },
     {
      "type": "uninstall_lock_done"
@@ -2905,6 +2967,9 @@
      "type": "sleep_done"
     },
     {
+     "type": "calendar_done"
+    },
+    {
      "type": "uninstall_lock_done"
     },
     {
@@ -3151,6 +3216,16 @@
     "mode": "first_run",
     "skippedPlan": false,
     "step": "sleep"
+   }
+  },
+  {
+   "name": "calendar",
+   "step": "calendar",
+   "skippedPlan": false,
+   "expect": {
+    "mode": "first_run",
+    "skippedPlan": false,
+    "step": "calendar"
    }
   },
   {

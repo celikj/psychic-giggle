@@ -205,6 +205,42 @@
         }
       }
     },
+    "shield.event.title" : {
+      "comment" : "Block screen title while an event in the user's calendar holds the lock.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar event"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Takvim Etkinliği"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kalendertermin"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Evento del calendario"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Événement du calendrier"
+          }
+        }
+      }
+    },
     "shield.focus.left" : {
       "comment" : "Block screen, focus session. %1$@ = time left (e.g. \"25 min\"), %2$@ = end time (e.g. \"14:35\").",
       "extractionState" : "manual",

@@ -13,7 +13,10 @@ import WidgetKit
 class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     override func intervalDidStart(for activity: DeviceActivityName) {
         super.intervalDidStart(for: activity)
-        defer { Self.reloadWidgetsIfShown(activity) }
+        defer {
+            TaskLockShared.armNextCalendarWindows()
+            Self.reloadWidgetsIfShown(activity)
+        }
         migrateLegacyShieldIfNeeded()
         if opensEverything(activity) { return }
 
@@ -54,7 +57,10 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
 
     override func intervalDidEnd(for activity: DeviceActivityName) {
         super.intervalDidEnd(for: activity)
-        defer { Self.reloadWidgetsIfShown(activity) }
+        defer {
+            TaskLockShared.armNextCalendarWindows()
+            Self.reloadWidgetsIfShown(activity)
+        }
         migrateLegacyShieldIfNeeded()
         if opensEverything(activity) { return }
 

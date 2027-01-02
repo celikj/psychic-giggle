@@ -51,6 +51,19 @@ final class AppOnboardingServices: OnboardingServices {
         ShellReminders.shared.canAskForReminders
     }
 
+    var canOfferCalendarLock: Bool {
+        guard let engagement = NativeOnboardingPresenter.engagement, !engagement.calendar.enabled else { return false }
+        return engagement.calendarState == .notDetermined || engagement.calendarState == .granted
+    }
+
+    var calendarEvents: [CalendarLockEvent] { NativeOnboardingPresenter.engagement?.calendarEvents ?? [] }
+
+    func turnOnCalendarLock() async -> Bool {
+        guard let engagement = NativeOnboardingPresenter.engagement else { return false }
+        await engagement.setCalendarLock(true, source: "onboarding")
+        return engagement.calendar.enabled
+    }
+
     func requestAccess() async -> ScreenTimeAuthResult {
         #if canImport(FamilyControls)
         telemetry.track(.screenTimeAuthRequested, ["source": "onboarding"])
@@ -208,6 +221,7 @@ final class AppOnboardingServices: OnboardingServices {
 enum NativeOnboardingPresenter {
     private static weak var current: UIViewController?
     static var keepsApps: @MainActor () -> Bool = { false }
+    static weak var engagement: EngagementModel?
 
     static var isPresented: Bool { current != nil }
 
