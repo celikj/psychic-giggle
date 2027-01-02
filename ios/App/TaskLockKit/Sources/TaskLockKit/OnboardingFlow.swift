@@ -21,12 +21,13 @@ public enum OnboardingStep: String, Equatable, Hashable, CaseIterable, Sendable 
     case widget
     case sleep
     case uninstallLock = "uninstall_lock"
+    case calendar
 
     public static let plan: [OnboardingStep] = [.welcome, .getDone, .questions, .projection, .attribution, .howItWorks, .screenTimePermission]
 
-    public static let resumable: [OnboardingStep] = plan + [.paywall, .appSelection, .firstItem, .firstLockCheck, .sleep, .uninstallLock, .notifications, .widget]
+    public static let resumable: [OnboardingStep] = plan + [.paywall, .appSelection, .firstItem, .firstLockCheck, .sleep, .calendar, .uninstallLock, .notifications, .widget]
 
-    public static let runOrder: [OnboardingStep] = plan + [.paywall, .appSelection, .firstItem, .firstLockCheck, .sleep, .uninstallLock, .notifications, .widget]
+    public static let runOrder: [OnboardingStep] = plan + [.paywall, .appSelection, .firstItem, .firstLockCheck, .sleep, .calendar, .uninstallLock, .notifications, .widget]
 
     public var position: Int { (Self.allCases.firstIndex(of: self) ?? 0) + 1 }
 }
@@ -210,6 +211,7 @@ public struct OnboardingState: Equatable, Hashable {
         case firstItem(result: ScreenTimeAuthResult?)
         case firstLockCheck
         case sleep
+        case calendar
         case uninstallLock
         case notifications
         case widget
@@ -234,6 +236,7 @@ public struct OnboardingState: Equatable, Hashable {
         case .firstItem: return .firstItem
         case .firstLockCheck: return .firstLockCheck
         case .sleep: return .sleep
+        case .calendar: return .calendar
         case .uninstallLock: return .uninstallLock
         case .notifications: return .notifications
         case .widget: return .widget
@@ -253,6 +256,7 @@ public enum OnboardingAction: Equatable, Hashable {
     case firstItemDone(saved: Bool, lockUp: Bool)
     case lockCheckDone
     case sleepDone
+    case calendarDone
     case uninstallLockDone
 }
 
@@ -451,6 +455,8 @@ public enum OnboardingFlow {
             phase = .notifications
         case .firstLockCheck, .sleep:
             phase = .sleep
+        case .calendar:
+            phase = .calendar
         case .uninstallLock:
             phase = .uninstallLock
         case .widget:
@@ -503,6 +509,10 @@ public enum OnboardingFlow {
 
         case .sleep:
             guard action == .sleepDone else { return state }
+            return at(.calendar)
+
+        case .calendar:
+            guard action == .calendarDone else { return state }
             return at(.uninstallLock)
 
         case .uninstallLock:
@@ -595,6 +605,11 @@ public enum OnboardingFlow {
         if study.contains(where: { text.contains($0) }) { return .study }
         if work.contains(where: { text.contains($0) }) { return .work }
         return nil
+    }
+
+    public static func calendarGoal(goals: [OnboardingGoal], occupation: String) -> OnboardingGoal? {
+        if let goal = goals.first(where: { $0 == .study || $0 == .work }) { return goal }
+        return goalHinted(by: occupation)
     }
 
     public static func milestones(_ state: OnboardingState, firstItem: FirstRunRecord.FirstItem) -> OnboardingMilestones? {

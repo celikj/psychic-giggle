@@ -58,6 +58,7 @@ enum TasksEnvironment {
         var streakIntroRef: StreakIntroModel?
         let engagement = makeEngagementModel(introShowing: { streakIntroRef?.presented != nil || shell.profileShown })
         settings.engagement = engagement
+        NativeOnboardingPresenter.engagement = engagement
         settings.accessGate = AccessGate.shared
         let uninstallLock = UninstallLockModel(
             premium: { PurchaseService.shared.premiumIfAnswered },

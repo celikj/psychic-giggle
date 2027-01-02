@@ -23,6 +23,11 @@ struct ShieldSnapshot: Decodable {
         let days: [Int]?
     }
 
+    struct Window: Decodable {
+        let from: Double?
+        let to: Double?
+    }
+
     struct Style: Decodable {
         let theme: String?
         let message: String?
@@ -33,6 +38,7 @@ struct ShieldSnapshot: Decodable {
     let days: [String: Day]?
     let focusEndsAt: Double?
     let schedules: [Schedule]?
+    let events: [Window]?
     let strict: Bool?
     let style: Style?
     let hat: String?

@@ -70,7 +70,8 @@ What exists today:
   per-day streaks and streak freezes; an optional barcode scan as proof a routine is
   done.
 - **Time-boxed locking.** Focus Sessions, Scheduled Blocks (pausable, with schedule
-  templates), a calendar lock for timed events, and a nightly sleep lock.
+  templates), a calendar lock for the timed events of the next seven days, any of which
+  can be left out, and a nightly sleep lock.
 - **Ways out, deliberately narrow.** Strict Mode; an Emergency Pass (fifteen minutes,
   once a day; three a day with Premium) behind a waiting room; "Prevent uninstall
   while blocking".

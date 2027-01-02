@@ -425,17 +425,19 @@ public struct CalendarWindow: Codable, Equatable, Hashable, Sendable {
 }
 
 public struct CalendarSettings: Codable, Equatable, Hashable, Sendable {
-    public static let fieldNames = ["enabled", "calendarIds", "windows"]
+    public static let fieldNames = ["enabled", "calendarIds", "windows", "skipped"]
 
     public var enabled: Bool
     public var calendarIds: [String]?
     public var windows: [CalendarWindow]
+    public var skipped: [String]
     public var unknownFields: [String: JSONValue]
 
-    public init(enabled: Bool = false, calendarIds: [String]? = nil, windows: [CalendarWindow] = [], unknownFields: [String: JSONValue] = [:]) {
+    public init(enabled: Bool = false, calendarIds: [String]? = nil, windows: [CalendarWindow] = [], skipped: [String] = [], unknownFields: [String: JSONValue] = [:]) {
         self.enabled = enabled
         self.calendarIds = calendarIds
         self.windows = windows
+        self.skipped = skipped
         self.unknownFields = unknownFields
     }
 
@@ -444,6 +446,7 @@ public struct CalendarSettings: Codable, Equatable, Hashable, Sendable {
         enabled = try c.optional("enabled", as: Bool.self) ?? false
         calendarIds = try c.optional("calendarIds", as: [String].self)
         windows = (try? c.optional("windows", as: [CalendarWindow].self)) ?? []
+        skipped = (try? c.optional("skipped", as: [String].self)) ?? []
         unknownFields = try c.unknownMembers(excluding: Self.fieldNames)
     }
 
@@ -452,6 +455,7 @@ public struct CalendarSettings: Codable, Equatable, Hashable, Sendable {
         try c.encode(enabled, forKey: AnyKey("enabled"))
         try c.putIfPresent(calendarIds, "calendarIds")
         try c.encode(windows, forKey: AnyKey("windows"))
+        if !skipped.isEmpty { try c.put(skipped, "skipped") }
         try c.putUnknownMembers(unknownFields, excluding: Self.fieldNames, absent: [calendarIds == nil ? "calendarIds" : nil])
     }
 
@@ -462,72 +466,105 @@ public struct CalendarSettings: Codable, Equatable, Hashable, Sendable {
 
 public struct CalendarEventInput: Equatable, Sendable {
     public var identifier: String
+    public var title: String
+    public var calendarId: String
     public var start: Date
     public var end: Date
     public var allDay: Bool
     public var declined: Bool
+    public var free: Bool
 
-    public init(identifier: String, start: Date, end: Date, allDay: Bool = false, declined: Bool = false) {
+    public init(identifier: String, title: String = "", calendarId: String = "", start: Date, end: Date, allDay: Bool = false, declined: Bool = false, free: Bool = false) {
         self.identifier = identifier
+        self.title = title
+        self.calendarId = calendarId
         self.start = start
         self.end = end
         self.allDay = allDay
         self.declined = declined
+        self.free = free
     }
+}
+
+public struct CalendarLockEvent: Equatable, Identifiable, Sendable {
+    public var id: String
+    public var title: String
+    public var calendarId: String
+    public var start: Date
+    public var end: Date
+    public var lockEnd: Date
+    public var skipped: Bool
+
+    public func isRunning(at now: Date) -> Bool { !skipped && start <= now && now < lockEnd }
 }
 
 public enum CalendarRules {
     public static let minimumMinutes = 15.0
-    public static let lookAheadHours = 48.0
-    public static let maxWindows = 4
+    public static let longestHours = 12.0
+    public static let lookAheadDays = 7.0
+    public static let maxWindows = 24
 
-    public static func windows(_ events: [CalendarEventInput], now: Date) -> [CalendarWindow] {
-        let horizon = now.addingTimeInterval(lookAheadHours * 3600)
-        var spans = events
-            .filter { !$0.allDay && !$0.declined && $0.end > now && $0.start < horizon && $0.end > $0.start }
-            .map { (start: max($0.start, now), end: $0.end, id: $0.identifier, original: $0.start, eventEnd: $0.end) }
-            .sorted { $0.start < $1.start }
-        for index in spans.indices where spans[index].end.timeIntervalSince(spans[index].start) < minimumMinutes * 60 {
-            spans[index].end = spans[index].start.addingTimeInterval(minimumMinutes * 60)
-        }
-        var merged: [(start: Date, end: Date, id: String, original: Date, eventEnd: Date)] = []
-        for span in spans {
-            if let last = merged.last, span.start <= last.end {
-                merged[merged.count - 1].end = max(last.end, span.end)
-                merged[merged.count - 1].eventEnd = max(last.eventEnd, span.eventEnd)
+    public static func horizon(from now: Date) -> Date { now.addingTimeInterval(lookAheadDays * 24 * 3600) }
+
+    public static func upcoming(_ events: [CalendarEventInput], skipped: [String] = [], now: Date) -> [CalendarLockEvent] {
+        let horizon = horizon(from: now)
+        let left = Set(skipped)
+        return events
+            .compactMap { event -> CalendarLockEvent? in
+                let length = event.end.timeIntervalSince(event.start)
+                guard !event.allDay, !event.declined, !event.free, length > 0, length <= longestHours * 3600 else { return nil }
+                let lockEnd = max(event.end, event.start.addingTimeInterval(minimumMinutes * 60))
+                guard lockEnd > now, event.start < horizon else { return nil }
+                let id = eventId(event.identifier, event.start)
+                return CalendarLockEvent(
+                    id: id, title: event.title.trimmingCharacters(in: .whitespacesAndNewlines), calendarId: event.calendarId,
+                    start: event.start, end: event.end, lockEnd: lockEnd, skipped: left.contains(id)
+                )
+            }
+            .sorted { ($0.start, $0.end, $0.id) < ($1.start, $1.end, $1.id) }
+    }
+
+    public static func windows(_ events: [CalendarLockEvent]) -> [CalendarWindow] {
+        var merged: [(start: Date, end: Date, id: String)] = []
+        for event in events where !event.skipped {
+            if let last = merged.last, event.start <= last.end {
+                merged[merged.count - 1].end = max(last.end, event.lockEnd)
             } else {
-                merged.append(span)
+                merged.append((event.start, event.lockEnd, event.id))
             }
         }
         return merged.prefix(maxWindows).map { span in
             CalendarWindow(
-                id: windowId(span.id, span.original, span.eventEnd),
+                id: windowId(span.id, span.start, span.end),
                 start: BlockerRules.isoString(span.start),
                 end: BlockerRules.isoString(span.end)
             )
         }
     }
 
+    static func eventId(_ identifier: String, _ start: Date) -> String {
+        hash("\(identifier)|\(Int(start.timeIntervalSince1970))")
+    }
+
     static func windowId(_ identifier: String, _ start: Date, _ end: Date) -> String {
+        hash("\(identifier)|\(Int(start.timeIntervalSince1970))|\(Int(end.timeIntervalSince1970))")
+    }
+
+    private static func hash(_ text: String) -> String {
         var hash: UInt64 = 0xcbf29ce484222325
-        for byte in "\(identifier)|\(Int(start.timeIntervalSince1970))|\(Int(end.timeIntervalSince1970))".utf8 {
+        for byte in text.utf8 {
             hash ^= UInt64(byte)
             hash = hash &* 0x100000001b3
         }
         return String(hash, radix: 16)
     }
 
-    public static func registeredEnd(from: Date, end: Date) -> Date? {
-        let minimum = from.addingTimeInterval(minimumMinutes * 60)
-        guard minimum.timeIntervalSince(end) < 60 else { return nil }
-        return max(end, minimum)
-    }
-
-    public static func active(_ windows: [CalendarWindow], now: Date) -> Bool {
-        windows.contains { window in
-            guard let start = BlockerRules.date(fromISO: window.start), let end = BlockerRules.date(fromISO: window.end) else { return false }
-            return start <= now && now < end
-        }
+    public static func runningEnd(_ windows: [CalendarWindow], now: Date) -> Date? {
+        windows.lazy.compactMap { window -> Date? in
+            guard let start = BlockerRules.date(fromISO: window.start), let end = BlockerRules.date(fromISO: window.end),
+                  start <= now, now < end else { return nil }
+            return end
+        }.first
     }
 }
 

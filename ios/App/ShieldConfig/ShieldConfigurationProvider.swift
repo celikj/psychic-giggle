@@ -75,7 +75,7 @@ private extension LockMood {
         switch reason {
         case let .tasks(remaining, _, strict): return strict ? .strict : .of(itemsLeft: remaining)
         case .unknown: return .locked
-        case .focus, .schedule: return nil
+        case .focus, .schedule, .event: return nil
         }
     }
 }

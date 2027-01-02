@@ -364,6 +364,23 @@ final class ShieldSnapshotBuilderTests: XCTestCase {
             )
         }
     }
+
+    func testTheCalendarWindowsGoIntoTheSnapshotAsTimesOnly() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        func window(_ from: Double, _ to: Double) -> CalendarWindow {
+            CalendarWindow(id: "w", start: BlockerRules.isoString(now.addingTimeInterval(from)), end: BlockerRules.isoString(now.addingTimeInterval(to)))
+        }
+        func text(_ windows: [CalendarWindow]) -> String {
+            ShieldSnapshotBuilder.serialize(ShieldSnapshotBuilder.build(ShieldSnapshotBuilder.Input(
+                tasks: [], dailies: [], habits: [], focusSession: nil, scheduledBlocks: [], calendarWindows: windows, strictEnabled: false, style: nil, now: now
+            )))
+        }
+        XCTAssertFalse(text([]).contains("events"))
+        XCTAssertFalse(text([window(-7200, -3600)]).contains("events"), "a window that is over is left out")
+        let read = try XCTUnwrap(ShieldSnapshot.decode(Data(text([window(-600, 3000), window(7200, 9000)]).utf8)))
+        XCTAssertEqual(read.events?.map(\.from), [1_799_999_400_000, 1_800_007_200_000])
+        XCTAssertEqual(read.events?.map(\.to), [1_800_003_000_000, 1_800_009_000_000])
+    }
 }
 
 final class LockWindowTests: XCTestCase {

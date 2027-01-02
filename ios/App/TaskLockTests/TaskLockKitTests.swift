@@ -860,6 +860,48 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    func testCalendar() async throws {
+        let now = Date()
+        func at(_ hours: Double) -> Date { Date(timeIntervalSince1970: ((now.timeIntervalSince1970 + hours * 3600) / 1800).rounded() * 1800) }
+        func event(_ title: String, _ calendar: String, _ start: Double, _ length: Double) -> CalendarEventInput {
+            CalendarEventInput(identifier: title, title: title, calendarId: calendar, start: at(start), end: at(start + length))
+        }
+        let access = FakeCalendarAccess()
+        access.current = .granted
+        access.list = [
+            CalendarInfo(id: "school", title: "School", rgb: [0.2, 0.5, 0.95]), CalendarInfo(id: "home", title: "Home", rgb: [0.95, 0.6, 0.1]),
+        ]
+        access.items = [
+            event("Algorithms lecture", "school", -0.5, 2), event("Dentist", "home", 4, 1), event("Physics lab", "school", 22, 2),
+            event("Study group", "school", 27, 1.5), event("Dinner with Sam", "home", 52, 2),
+        ]
+        try store.setText("[]", forKey: StoredKey.dailies.rawValue, origin: .web)
+        try store.write(true, for: .screenTimeEnabled)
+        let engagement = EngagementModel(store: store, telemetry: telemetry, calendarAccess: access, canCelebrate: { false })
+        await engagement.setCalendarLock(true)
+        engagement.toggleEvent(try XCTUnwrap(engagement.calendarEvents.last).id)
+        let blocker = BlockerModel(store: store, telemetry: telemetry, screenTime: StoreScreenTime(blocking: false, inAnEvent: true), appName: appName, onMac: false)
+        XCTAssertTrue(blocker.calendarRuns)
+        try await shoot("calendar-page", tall: 1100) { NavigationStack { CalendarLockPage(model: engagement, blocker: blocker) } }
+        try await shoot("calendar-blocks", tall: 1000) {
+            BlocksScreen(model: blocker, engagement: engagement)
+                .environment(\.shellChrome, ShellChrome(showsPremium: false, wear: .nothing, openPremium: {}, openProfile: {}))
+                .environment(\.lockedApps, LockedAppsBuilder { Self.pretendApps })
+        }
+        for (name, goal, connected, planned) in [("study", OnboardingGoal.study, false, true), ("work", .work, false, true), ("connected", .study, true, true), ("empty", .study, true, false)] {
+            OnboardingProgress.write(OnboardingProgress(mode: .firstRun, skippedPlan: false, step: .calendar, answers: OnboardingAnswers(goals: [goal])), in: store)
+            let services = FakeOnboardingServices()
+            services.authorization = .approved
+            services.selectionCount = 3
+            services.calendarEvents = planned ? engagement.calendarEvents : []
+            let model = OnboardingModel(mode: .firstRun, services: services, store: store, telemetry: telemetry)
+            model.appear()
+            XCTAssertEqual(model.state.step, .calendar)
+            if connected { await model.connectCalendar() }
+            try await shoot("setup-calendar-\(name)", tall: 667) { OnboardingScreen(model: model) }
+        }
+    }
+
     func testPractice() async throws {
         for (name, done) in [("practice", false), ("practice-open", true)] {
             try await shoot(name, tall: 420) {
@@ -1730,9 +1772,13 @@ private final class StoreReminderCenter: TaskReminderCenter {
 @MainActor
 private final class StoreScreenTime: BlockerScreenTime {
     private let blocking: Bool
-    init(blocking: Bool = true) { self.blocking = blocking }
+    private let inAnEvent: Bool
+    init(blocking: Bool = true, inAnEvent: Bool = false) {
+        self.blocking = blocking
+        self.inAnEvent = inAnEvent
+    }
     func status() -> ShieldSync.Status {
-        ShieldSync.Status(authorization: .approved, selectionCount: 9, tasksBlocking: blocking, scheduleBlocking: false, focusBlocking: false)
+        ShieldSync.Status(authorization: .approved, selectionCount: 9, tasksBlocking: blocking, scheduleBlocking: inAnEvent, focusBlocking: false)
     }
     func requestAccess(completion: @escaping @MainActor (BlockerAuthAnswer) -> Void) {}
     func chooseApps(type: BlockerRules.PickerType, addsOnly: Bool, completion: @escaping @MainActor (Int) -> Void) {}

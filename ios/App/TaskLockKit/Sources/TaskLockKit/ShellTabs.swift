@@ -70,7 +70,7 @@ public struct BlocksScreen: View {
             screen.strictPage
                 .navigationTitle(BlockerText.strictMode)
         case .calendarLock:
-            if let engagement { CalendarLockPage(model: engagement) }
+            if let engagement { CalendarLockPage(model: engagement, blocker: model) }
         case .waitingRoom:
             if let engagement { WaitingRoomPage(model: engagement) }
         case .passcode:

@@ -69,10 +69,13 @@ public final class EventKitCalendarAccess: CalendarAccess {
         return store.events(matching: predicate).map { event in
             CalendarEventInput(
                 identifier: event.eventIdentifier ?? event.calendarItemIdentifier,
+                title: event.title ?? "",
+                calendarId: event.calendar?.calendarIdentifier ?? "",
                 start: event.startDate,
                 end: event.endDate,
                 allDay: event.isAllDay,
-                declined: event.attendees?.first(where: \.isCurrentUser)?.participantStatus == .declined
+                declined: event.attendees?.first(where: \.isCurrentUser)?.participantStatus == .declined,
+                free: event.availability == .free
             )
         }
     }
@@ -101,6 +104,7 @@ public final class EngagementModel {
     public private(set) var blockedDays: [String: Int] = [:]
     public private(set) var calendarState: CalendarAccessState = .unavailable
     public private(set) var calendarList: [CalendarInfo] = []
+    public private(set) var calendarEvents: [CalendarLockEvent] = []
     public private(set) var celebration: [MilestoneKind] = []
     public private(set) var askingCalendar = false
 
@@ -259,7 +263,7 @@ public final class EngagementModel {
         waitingRoom = WaitingRoomSettings.read(in: store)
     }
 
-    public func setCalendarLock(_ on: Bool) async {
+    public func setCalendarLock(_ on: Bool, source: String = "blocks") async {
         guard let access = calendarAccess, on != calendar.enabled, !askingCalendar else { return }
         if on {
             if access.state == .notDetermined {
@@ -269,16 +273,19 @@ public final class EngagementModel {
             }
             calendarState = access.state
             guard calendarState == .granted else {
-                telemetry.track(.calendarLockChanged, ["action": .string("enabled"), "calendars": .string(Self.calendarsBucket(calendar.calendarIds)), "access": .string("denied")])
+                telemetry.track(.calendarLockChanged, ["action": .string("enabled"), "calendars": .string(Self.calendarsBucket(calendar.calendarIds)), "access": .string("denied"), "source": .string(source)])
                 return
             }
         }
         var next = calendar
         next.enabled = on
-        if !on { next.windows = [] }
+        if !on {
+            next.windows = []
+            next.skipped = []
+        }
         try? store.write(next, for: .calendar)
         calendar = CalendarSettings.read(in: store)
-        var props: [String: TelemetryProp?] = ["action": .string(on ? "enabled" : "disabled"), "calendars": .string(Self.calendarsBucket(calendar.calendarIds))]
+        var props: [String: TelemetryProp?] = ["action": .string(on ? "enabled" : "disabled"), "calendars": .string(Self.calendarsBucket(calendar.calendarIds)), "source": .string(source)]
         if on { props["access"] = .string("granted") }
         telemetry.track(.calendarLockChanged, props)
         refreshCalendar()
@@ -306,21 +313,42 @@ public final class EngagementModel {
         refreshCalendar()
     }
 
+    public func toggleEvent(_ id: String) {
+        guard calendar.enabled, let event = calendarEvents.first(where: { $0.id == id }) else { return }
+        var next = calendar
+        next.skipped = event.skipped ? next.skipped.filter { $0 != id } : next.skipped + [id]
+        guard (try? store.write(next, for: .calendar)) != nil else { return }
+        calendar = CalendarSettings.read(in: store)
+        telemetry.track(.calendarLockChanged, ["action": .string(event.skipped ? "event_restored" : "event_skipped"), "calendars": .string(Self.calendarsBucket(calendar.calendarIds))])
+        refreshCalendar()
+    }
+
+    public var nextCalendarEvent: CalendarLockEvent? { calendarEvents.first { !$0.skipped } }
+
+    public func holdsNow(calendar id: String) -> Bool {
+        let date = now()
+        return calendarEvents.contains { $0.calendarId == id && $0.isRunning(at: date) }
+    }
+
+    public func holdsNow(event id: String) -> Bool {
+        calendarEvents.first { $0.id == id }?.isRunning(at: now()) ?? false
+    }
+
     public func refreshCalendar() {
         guard let access = calendarAccess else { return }
         calendarState = access.state
         calendarList = calendarState == .granted ? access.calendars() : []
         let date = now()
-        let windows: [CalendarWindow]
-        if calendar.enabled, calendarState == .granted {
-            let events = access.events(from: date, to: date.addingTimeInterval(CalendarRules.lookAheadHours * 3600), calendarIds: calendar.calendarIds)
-            windows = CalendarRules.windows(events, now: date)
-        } else {
-            windows = []
-        }
-        guard windows != calendar.windows else { return }
         var next = calendar
-        next.windows = windows
+        if calendar.enabled, calendarState == .granted {
+            let found = access.events(from: date.addingTimeInterval(-CalendarRules.minimumMinutes * 60), to: CalendarRules.horizon(from: date), calendarIds: calendar.calendarIds)
+            calendarEvents = CalendarRules.upcoming(found, skipped: calendar.skipped, now: date)
+            next.skipped = calendarEvents.filter(\.skipped).map(\.id)
+        } else {
+            calendarEvents = []
+        }
+        next.windows = CalendarRules.windows(calendarEvents)
+        guard next != calendar else { return }
         try? store.write(next, for: .calendar)
         calendar = CalendarSettings.read(in: store)
     }

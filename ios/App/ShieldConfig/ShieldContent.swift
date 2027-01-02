@@ -33,6 +33,7 @@ enum ShieldContent {
     enum Reason: Equatable {
         case focus(endsAt: Date, openItems: Int)
         case schedule(label: String?, endHour: Int, endMinute: Int, openItems: Int)
+        case event(endsAt: Date, openItems: Int)
         case tasks(remaining: Int, next: String?, strict: Bool)
         case unknown
     }
@@ -79,6 +80,14 @@ enum ShieldContent {
         if let endsAtMs = snapshot?.focusEndsAt {
             let endsAt = Date(timeIntervalSince1970: endsAtMs / 1000)
             if endsAt > now { return .focus(endsAt: endsAt, openItems: openItems) }
+        }
+
+        let nowMs = now.timeIntervalSince1970 * 1000
+        if let end = (snapshot?.events ?? []).compactMap({ window -> Double? in
+            guard let from = window.from, let to = window.to, from <= nowMs, nowMs < to else { return nil }
+            return to
+        }).max() {
+            return .event(endsAt: Date(timeIntervalSince1970: end / 1000), openItems: openItems)
         }
 
         let weekday = (parts.weekday ?? 1) - 1
@@ -173,6 +182,14 @@ enum ShieldContent {
             } else {
                 details.append(format(L("shield.schedule.until", "Locked until %@"), clock(end)))
             }
+            if openItems > 0 {
+                details.append(P("shield.alsoOpen", openItems, one: "%lld locking item is still open, too.", other: "%lld locking items are still open, too."))
+            }
+
+        case let .event(endsAt, openItems):
+            icon = "calendar"
+            title = L("shield.event.title", "Calendar event")
+            details.append(format(L("shield.schedule.until", "Locked until %@"), clock(endsAt)))
             if openItems > 0 {
                 details.append(P("shield.alsoOpen", openItems, one: "%lld locking item is still open, too.", other: "%lld locking items are still open, too."))
             }

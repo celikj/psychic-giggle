@@ -47,6 +47,7 @@ final class OnboardingFlowTests: XCTestCase {
         case "notifications_done": return .notificationsDone
         case "lock_check_done": return .lockCheckDone
         case "sleep_done": return .sleepDone
+        case "calendar_done": return .calendarDone
         case "uninstall_lock_done": return .uninstallLockDone
         case "auth_result": return .authResult(try authResult(try XCTUnwrap(fields["result"], "auth_result needs a result")))
         case "setup_done":
@@ -93,6 +94,8 @@ final class OnboardingFlowTests: XCTestCase {
             members["step"] = .string("first_lock_check")
         case .sleep:
             members["step"] = .string("sleep")
+        case .calendar:
+            members["step"] = .string("calendar")
         case .uninstallLock:
             members["step"] = .string("uninstall_lock")
         case .notifications:
@@ -124,7 +127,8 @@ final class OnboardingFlowTests: XCTestCase {
         XCTAssertEqual(OnboardingStep.widget.position, 13)
         XCTAssertEqual(OnboardingStep.sleep.position, 14)
         XCTAssertEqual(OnboardingStep.uninstallLock.position, 15)
-        XCTAssertEqual(OnboardingStep.allCases.count, 15)
+        XCTAssertEqual(OnboardingStep.calendar.position, 16)
+        XCTAssertEqual(OnboardingStep.allCases.count, 16)
         XCTAssertEqual(Set(OnboardingStep.runOrder), Set(OnboardingStep.allCases))
         XCTAssertEqual(OnboardingStep.plan.map(\.rawValue), ["welcome", "get_done", "questions", "projection", "attribution", "how_it_works", "screen_time_permission"])
         XCTAssertEqual(OnboardingStep.resumable.count, OnboardingStep.allCases.count)
@@ -154,7 +158,7 @@ final class OnboardingFlowTests: XCTestCase {
 
     func testASavedRunReturnsWhereTheReferenceSays() throws {
         let resume = cases("resume")
-        XCTAssertEqual(resume.count, 18)
+        XCTAssertEqual(resume.count, 19)
         for testCase in resume {
             let step = try XCTUnwrap(SharedJSON.string(member(testCase, "step")).flatMap(OnboardingStep.init(rawValue:)))
             let progress = OnboardingProgress(mode: .firstRun, skippedPlan: SharedJSON.bool(member(testCase, "skippedPlan")) ?? false, step: step, answers: OnboardingAnswers(goals: [.workout]))
@@ -371,7 +375,7 @@ final class OnboardingProgressTests: XCTestCase {
 }
 
 @MainActor
-private final class FakeOnboardingServices: OnboardingServices {
+final class FakeOnboardingServices: OnboardingServices {
     let appName = "App"
     var version = "1.2.0"
     var isMac = false
@@ -381,6 +385,10 @@ private final class FakeOnboardingServices: OnboardingServices {
     var paywallApplies = true
     var isSubscriber = false
     var canAskForReminders = true
+    var canOfferCalendarLock = true
+    var calendarEvents: [CalendarLockEvent] = []
+    var calendarAnswer = true
+    var calendarAsks = 0
 
     var accessAnswer = ScreenTimeAuthResult(outcome: .granted)
     var accessRequests = 0
@@ -435,6 +443,11 @@ private final class FakeOnboardingServices: OnboardingServices {
 
     func turnOnReminders() async {
         reminderAsks += 1
+    }
+
+    func turnOnCalendarLock() async -> Bool {
+        calendarAsks += 1
+        return calendarAnswer
     }
 
     func saveFirstItem(title: String, daily: Bool, time: String, fromSuggestion: Bool) async throws {
@@ -1197,6 +1210,69 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .notifications)
     }
 
+    private func reachTheSleepStep(_ model: OnboardingModel) async throws {
+        try await reachTheLockCheck(model)
+        model.finishTry()
+        model.rating?.skip()
+        XCTAssertEqual(model.state.step, .sleep)
+    }
+
+    func testTheCalendarIsConnectedFromTheRun() async throws {
+        let model = make()
+        model.toggleGoal(.study)
+        try await reachTheSleepStep(model)
+        model.sleepLater()
+        XCTAssertEqual(model.state.step, .calendar)
+        XCTAssertEqual(model.calendarGoal, .study)
+        XCTAssertFalse(model.canGoBack)
+        XCTAssertFalse(model.calendarConnected)
+        await model.connectCalendar()
+        XCTAssertEqual(services.calendarAsks, 1)
+        XCTAssertTrue(model.calendarConnected)
+        XCTAssertEqual(model.state.step, .calendar, "the next locks are shown before the run goes on")
+        await model.connectCalendar()
+        XCTAssertEqual(services.calendarAsks, 1)
+        model.calendarStepDone()
+        XCTAssertEqual(model.state.step, .notifications)
+        XCTAssertEqual(events("onboarding_step_viewed").first { $0.props["name"] == .string("calendar") }?.props["step"], .number(16))
+    }
+
+    func testARefusedCalendarGoesOnWithTheRun() async throws {
+        services.calendarAnswer = false
+        let model = make()
+        model.toggleGoal(.work)
+        try await reachTheSleepStep(model)
+        model.sleepLater()
+        XCTAssertEqual(model.state.step, .calendar)
+        await model.connectCalendar()
+        XCTAssertFalse(model.calendarConnected)
+        XCTAssertEqual(model.state.step, .notifications)
+    }
+
+    func testTheCalendarStepIsOnlyForClassesAndJobs() async throws {
+        XCTAssertEqual(OnboardingFlow.calendarGoal(goals: [.sleep, .work, .study], occupation: ""), .work)
+        XCTAssertEqual(OnboardingFlow.calendarGoal(goals: [.sleep], occupation: "student"), .study)
+        XCTAssertEqual(OnboardingFlow.calendarGoal(goals: [], occupation: "remote"), .work)
+        XCTAssertNil(OnboardingFlow.calendarGoal(goals: [.reading], occupation: "retired"))
+
+        let reader = make()
+        reader.toggleGoal(.reading)
+        try await reachTheSleepStep(reader)
+        reader.sleepLater()
+        XCTAssertEqual(reader.state.step, .notifications)
+        XCTAssertFalse(stepViews().contains("calendar"))
+    }
+
+    func testACalendarAlreadyAnsweredIsNotOfferedAgain() async throws {
+        services.canOfferCalendarLock = false
+        let model = make()
+        model.toggleGoal(.study)
+        try await reachTheSleepStep(model)
+        model.sleepLater()
+        XCTAssertEqual(model.state.step, .notifications)
+        XCTAssertEqual(services.calendarAsks, 0)
+    }
+
     func testTheUninstallLockIsNotOfferedBeforeTheStoreAnswered() async throws {
         let model = make()
         try await reachTheLockCheck(model)
@@ -1298,7 +1374,7 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.light, 0.4 / 5, accuracy: 0.0001)
         model.toggleGoal(.workout)
         XCTAssertEqual(model.light, 0.2 / 5, accuracy: 0.0001)
-        XCTAssertEqual(OnboardingStep.runOrder.count - 1, 14)
+        XCTAssertEqual(OnboardingStep.runOrder.count - 1, 15)
         XCTAssertEqual(Set(OnboardingStep.runOrder).count, OnboardingStep.runOrder.count)
         XCTAssertEqual(OnboardingStep.runOrder.last, .widget)
         model.toggleGoal(.sleep)
@@ -1306,12 +1382,12 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .getDone)
         model.unfinished = .twoToFive
         model.setEstimate(240)
-        XCTAssertEqual(model.light, 0.8 / 14 + 0.8 / 5, accuracy: 0.0001)
+        XCTAssertEqual(model.light, 0.8 / 15 + 0.8 / 5, accuracy: 0.0001)
         model.next()
         XCTAssertEqual(model.state.step, .questions)
         model.next()
         XCTAssertEqual(model.state.step, .projection)
-        XCTAssertEqual(model.light, 0.8 * 3 / 14 + 0.8 / 5, accuracy: 0.0001)
+        XCTAssertEqual(model.light, 0.8 * 3 / 15 + 0.8 / 5, accuracy: 0.0001)
         model.attribution = .friend
         model.next()
         XCTAssertEqual(model.state.step, .attribution)
@@ -1321,7 +1397,7 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertEqual(model.state.step, .screenTimePermission)
         model.next()
         XCTAssertEqual(model.state.step, .paywall)
-        XCTAssertEqual(model.light, 0.8 * 7 / 14 + 0.2, accuracy: 0.0001)
+        XCTAssertEqual(model.light, 0.8 * 7 / 15 + 0.2, accuracy: 0.0001)
     }
 }
 

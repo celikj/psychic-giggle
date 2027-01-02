@@ -1578,34 +1578,47 @@ final class EngagementRulesTests: XCTestCase {
         XCTAssertEqual(absent.seconds, 30)
     }
 
-    func testCalendarWindowsSkipWhatCannotLockMergeOverlapsAndKeepTheSoonest() {
+    func testCalendarWindowsSkipWhatCannotLockAndMergeOverlaps() {
         let now = iso("2026-12-18T09:00:00Z")
+        func event(_ id: String, _ start: String, _ end: String, allDay: Bool = false, declined: Bool = false, free: Bool = false) -> CalendarEventInput {
+            CalendarEventInput(identifier: id, title: " \(id) ", calendarId: "work", start: iso(start), end: iso(end), allDay: allDay, declined: declined, free: free)
+        }
         let events = [
-            CalendarEventInput(identifier: "past", start: iso("2026-12-18T07:00:00Z"), end: iso("2026-12-18T08:00:00Z")),
-            CalendarEventInput(identifier: "allday", start: iso("2026-12-18T00:00:00Z"), end: iso("2026-12-19T00:00:00Z"), allDay: true),
-            CalendarEventInput(identifier: "no", start: iso("2026-12-18T10:00:00Z"), end: iso("2026-12-18T11:00:00Z"), declined: true),
-            CalendarEventInput(identifier: "running", start: iso("2026-12-18T08:30:00Z"), end: iso("2026-12-18T09:30:00Z")),
-            CalendarEventInput(identifier: "a", start: iso("2026-12-18T12:00:00Z"), end: iso("2026-12-18T13:00:00Z")),
-            CalendarEventInput(identifier: "b", start: iso("2026-12-18T12:30:00Z"), end: iso("2026-12-18T14:00:00Z")),
-            CalendarEventInput(identifier: "short", start: iso("2026-12-18T16:00:00Z"), end: iso("2026-12-18T16:05:00Z")),
-            CalendarEventInput(identifier: "c", start: iso("2026-12-19T10:00:00Z"), end: iso("2026-12-19T11:00:00Z")),
-            CalendarEventInput(identifier: "d", start: iso("2026-12-19T15:00:00Z"), end: iso("2026-12-19T16:00:00Z")),
-            CalendarEventInput(identifier: "far", start: iso("2026-12-21T10:00:00Z"), end: iso("2026-12-21T11:00:00Z")),
+            event("past", "2026-12-18T07:00:00Z", "2026-12-18T08:00:00Z"),
+            event("allday", "2026-12-18T00:00:00Z", "2026-12-19T00:00:00Z", allDay: true),
+            event("no", "2026-12-18T10:00:00Z", "2026-12-18T11:00:00Z", declined: true),
+            event("free", "2026-12-18T10:00:00Z", "2026-12-18T11:00:00Z", free: true),
+            event("trip", "2026-12-18T20:00:00Z", "2026-12-20T08:00:00Z"),
+            event("running", "2026-12-18T08:30:00Z", "2026-12-18T09:30:00Z"),
+            event("b", "2026-12-18T12:30:00Z", "2026-12-18T14:00:00Z"),
+            event("a", "2026-12-18T12:00:00Z", "2026-12-18T13:00:00Z"),
+            event("short", "2026-12-18T16:00:00Z", "2026-12-18T16:05:00Z"),
+            event("justOver", "2026-12-18T08:50:00Z", "2026-12-18T08:55:00Z"),
+            event("c", "2026-12-24T10:00:00Z", "2026-12-24T11:00:00Z"),
+            event("far", "2026-12-25T10:00:00Z", "2026-12-25T11:00:00Z"),
         ]
-        let windows = CalendarRules.windows(events, now: now)
-        XCTAssertEqual(windows.count, CalendarRules.maxWindows)
-        XCTAssertEqual(windows.map(\.start), ["2026-12-18T09:00:00.000Z", "2026-12-18T12:00:00.000Z", "2026-12-18T16:00:00.000Z", "2026-12-19T10:00:00.000Z"])
-        XCTAssertEqual(windows.map(\.end), ["2026-12-18T09:30:00.000Z", "2026-12-18T14:00:00.000Z", "2026-12-18T16:15:00.000Z", "2026-12-19T11:00:00.000Z"])
-        XCTAssertEqual(Set(windows.map(\.id)).count, 4)
-        XCTAssertEqual(CalendarRules.windows(events, now: now).map(\.id), windows.map(\.id), "the ids are stable")
-        XCTAssertEqual(CalendarRules.windows(events, now: now.addingTimeInterval(20 * 60)).map(\.id), windows.map(\.id), "and stay so while an event runs, its last 15 minutes included")
+        func windows(_ events: [CalendarEventInput], skipped: [String] = [], at date: Date = now) -> [CalendarWindow] {
+            CalendarRules.windows(CalendarRules.upcoming(events, skipped: skipped, now: date))
+        }
+        let found = CalendarRules.upcoming(events, now: now)
+        XCTAssertEqual(found.map(\.title), ["running", "justOver", "a", "b", "short", "c"])
+        XCTAssertEqual(found.map { $0.isRunning(at: now) }, [true, true, false, false, false, false], "a short event holds its 15 minutes")
+        let all = windows(events)
+        XCTAssertEqual(all.map(\.start), ["2026-12-18T08:30:00.000Z", "2026-12-18T12:00:00.000Z", "2026-12-18T16:00:00.000Z", "2026-12-24T10:00:00.000Z"])
+        XCTAssertEqual(all.map(\.end), ["2026-12-18T09:30:00.000Z", "2026-12-18T14:00:00.000Z", "2026-12-18T16:15:00.000Z", "2026-12-24T11:00:00.000Z"])
+        XCTAssertEqual(Set(all.map(\.id)).count, 4)
+        XCTAssertEqual(windows(events, at: now.addingTimeInterval(20 * 60)).prefix(3), all.prefix(3), "the same windows while an event runs")
         var moved = events
-        moved[3].end = iso("2026-12-18T10:30:00Z")
-        let after = CalendarRules.windows(moved, now: now)
-        XCTAssertNotEqual(after[0].id, windows[0].id, "an event whose end moves is another window")
-        XCTAssertEqual(after.dropFirst().map(\.id), windows.dropFirst().map(\.id))
-        XCTAssertTrue(CalendarRules.active(windows, now: iso("2026-12-18T12:45:00Z")))
-        XCTAssertFalse(CalendarRules.active(windows, now: iso("2026-12-18T14:00:00Z")))
+        moved[5].end = iso("2026-12-18T10:30:00Z")
+        let after = windows(moved)
+        XCTAssertNotEqual(after[0].id, all[0].id, "an event whose end moves is another window")
+        XCTAssertEqual(after.dropFirst(), all.dropFirst())
+        let withoutB = windows(events, skipped: [found[3].id])
+        XCTAssertEqual(withoutB[1].end, "2026-12-18T13:00:00.000Z", "the event left out no longer stretches the lock")
+        XCTAssertEqual(CalendarRules.runningEnd(all, now: iso("2026-12-18T12:45:00Z")), iso("2026-12-18T14:00:00Z"))
+        XCTAssertNil(CalendarRules.runningEnd(all, now: iso("2026-12-18T14:00:00Z")))
+        let many = (0..<40).map { CalendarEventInput(identifier: "m\($0)", start: now.addingTimeInterval(Double($0) * 7200), end: now.addingTimeInterval(Double($0) * 7200 + 3600)) }
+        XCTAssertEqual(windows(many).count, CalendarRules.maxWindows)
     }
 
     func testTheStatisticsCountTheWeeksAndTheScheduledTime() {
@@ -1808,6 +1821,77 @@ final class EngagementModelTests: XCTestCase {
         XCTAssertEqual(CalendarSettings.read(in: store), CalendarSettings(enabled: false, calendarIds: nil, windows: []))
     }
 
+    func testAnEventIsLeftOutAndTakenBack() async throws {
+        let access = FakeCalendarAccess()
+        access.answer = true
+        access.list = [CalendarInfo(id: "work", title: "Work")]
+        access.items = [
+            CalendarEventInput(identifier: "running", title: "Lecture", calendarId: "work", start: now.addingTimeInterval(-600), end: now.addingTimeInterval(3000)),
+            CalendarEventInput(identifier: "later", title: "Lab", calendarId: "work", start: now.addingTimeInterval(7200), end: now.addingTimeInterval(9000)),
+        ]
+        let engagement = model(access: access)
+        await engagement.setCalendarLock(true, source: "onboarding")
+        XCTAssertEqual(sink.events.last { $0.event == "calendar_lock_changed" }?.props["source"], .string("onboarding"))
+        XCTAssertEqual(engagement.calendarEvents.map(\.title), ["Lecture", "Lab"])
+        XCTAssertEqual(engagement.nextCalendarEvent?.title, "Lecture")
+        let lecture = engagement.calendarEvents[0].id
+        XCTAssertTrue(engagement.holdsNow(event: lecture))
+        XCTAssertTrue(engagement.holdsNow(calendar: "work"))
+        engagement.toggleEvent(lecture)
+        XCTAssertEqual(engagement.calendar.skipped, [lecture])
+        XCTAssertEqual(engagement.calendar.windows.count, 1)
+        XCTAssertFalse(engagement.holdsNow(calendar: "work"))
+        XCTAssertEqual(engagement.nextCalendarEvent?.title, "Lab")
+        XCTAssertEqual(sink.events.last?.props["action"], .string("event_skipped"))
+        let stored = try XCTUnwrap(store.text(forKey: StoredKey.calendar.rawValue))
+        XCTAssertFalse(stored.contains("Lecture") || stored.contains("Lab"), "no title is stored")
+        engagement.toggleEvent(lecture)
+        XCTAssertEqual(engagement.calendar.windows.count, 2)
+        XCTAssertEqual(sink.events.last?.props["action"], .string("event_restored"))
+        engagement.toggleEvent(lecture)
+        access.items.removeFirst()
+        engagement.refreshCalendar()
+        XCTAssertEqual(engagement.calendar.skipped, [], "an event that is over or gone is forgotten")
+    }
+
+    func testARunningEventHoldsTheLockAndIsEndedLikeTheOthers() throws {
+        let date = now
+        let end = now.addingTimeInterval(3600)
+        try store.write(true, for: .screenTimeEnabled)
+        try store.write(CalendarSettings(enabled: true, windows: [
+            CalendarWindow(id: "w", start: BlockerRules.isoString(now.addingTimeInterval(-600)), end: BlockerRules.isoString(end)),
+        ]), for: .calendar)
+        let idle = BlockerModel(store: store, telemetry: telemetry, screenTime: HeldScreenTime(holding: false), appName: "App", now: { date })
+        XCTAssertFalse(idle.calendarRuns, "the card says what iOS holds")
+        let blocker = BlockerModel(store: store, telemetry: telemetry, screenTime: HeldScreenTime(holding: true), appName: "App", now: { date })
+        XCTAssertEqual(blocker.calendarLockEnd, end)
+
+        var changes = 0
+        blocker.changeCalendar(endsALock: false) { changes += 1 }
+        XCTAssertEqual(changes, 1)
+        XCTAssertNil(blocker.earlyStop)
+        blocker.changeCalendar(endsALock: true) { changes += 1 }
+        XCTAssertEqual(blocker.earlyStop, .calendar)
+        XCTAssertEqual(changes, 1)
+        blocker.finishEarlyStop(false)
+        XCTAssertEqual(changes, 1)
+        blocker.changeCalendar(endsALock: true) { changes += 1 }
+        blocker.finishEarlyStop(true)
+        XCTAssertEqual(changes, 2)
+        XCTAssertEqual(sink.events.last { $0.event == "waiting_room_finished" }?.props["ends"], .string("calendar"))
+        blocker.toggleLockSwitch()
+        XCTAssertEqual(blocker.earlyStop, .lockSwitch)
+        blocker.finishEarlyStop(false)
+        XCTAssertTrue(blocker.enabled)
+
+        try store.write(true, for: .strict)
+        blocker.changeCalendar(endsALock: true) { changes += 1 }
+        XCTAssertEqual(blocker.alert, .strictHoldsTheLock)
+        XCTAssertNil(blocker.earlyStop)
+        XCTAssertEqual(changes, 2)
+        XCTAssertTrue(blocker.keepsApps)
+    }
+
     func testARefusedCalendarLeavesTheLockOff() async {
         let access = FakeCalendarAccess()
         access.answer = false
@@ -1850,6 +1934,23 @@ final class EngagementModelTests: XCTestCase {
         XCTAssertFalse(blocker.sleep.enabled)
         XCTAssertNil(store.value(SleepSettings.self, for: .sleep)?.blockId)
     }
+}
+
+@MainActor
+private final class HeldScreenTime: BlockerScreenTime {
+    private let holding: Bool
+
+    init(holding: Bool) { self.holding = holding }
+
+    func status() -> ShieldSync.Status {
+        ShieldSync.Status(authorization: .approved, selectionCount: 3, tasksBlocking: false, scheduleBlocking: holding, focusBlocking: false)
+    }
+    func requestAccess(completion: @escaping @MainActor (BlockerAuthAnswer) -> Void) {}
+    func chooseApps(type: BlockerRules.PickerType, addsOnly: Bool, completion: @escaping @MainActor (Int) -> Void) {}
+    func setEnabled(_ value: Bool) {}
+    func startEmergencyPass(minutes: Int) {}
+    func startFocus(id: String, endsAt: String, tryNow: Bool) -> BlockerFocusStart { .needsApps }
+    func cancelFocus(id: String) {}
 }
 
 @MainActor

@@ -77,6 +77,19 @@ final class ShieldContentTests: XCTestCase {
         )
     }
 
+    func testACalendarEventSaysUntilWhenInsteadOfAskingForTheList() throws {
+        let start = (now.timeIntervalSince1970 - 600) * 1000
+        let end = now.addingTimeInterval(1800)
+        let running = try snapshot(items: [["title": "Send the invoice"]], extra: ["events": [["from": start, "to": end.timeIntervalSince1970 * 1000]]])
+        let reason = ShieldContent.reason(snapshot: running, widget: nil, now: now, calendar: utc)
+        XCTAssertEqual(reason, .event(endsAt: end, openItems: 1))
+        let copy = ShieldContent.copy(for: reason, snapshot: running, blockedName: nil, offer: .app, now: now, calendar: utc)
+        XCTAssertEqual(copy.title, "Calendar event")
+        XCTAssertTrue(copy.subtitle.hasPrefix("Locked until"))
+        XCTAssertFalse(copy.subtitle.contains("Finish your list"))
+        XCTAssertEqual(ShieldContent.reason(snapshot: running, widget: nil, now: end, calendar: utc), .tasks(remaining: 1, next: "Send the invoice", strict: false))
+    }
+
     func testAScheduledBlockWinsOverOpenItems() throws {
         let workHours = try snapshot(items: [["title": "Send the invoice"]], extra: [
             "schedules": [["label": " Work hours ", "start": "09:00", "end": "17:00", "days": [1, 2, 3, 4, 5]]],

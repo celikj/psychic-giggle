@@ -284,6 +284,24 @@ public enum OnboardingText {
         static let turnOn = String(localized: "onboarding.sleep.turn_on", defaultValue: "Turn on the sleep lock")
     }
 
+    enum CalendarStep {
+        static let classTitle = String(localized: "onboarding.calendar.class_title", defaultValue: "Lock them in class too?")
+        static let workTitle = String(localized: "onboarding.calendar.work_title", defaultValue: "Lock them in meetings too?")
+        static let body = String(localized: "onboarding.calendar.body", defaultValue: "While an event in Apple Calendar runs, the same apps stay locked. Your events are read on this device only and never leave it.")
+        static let connect = String(localized: "onboarding.calendar.connect", defaultValue: "Connect my calendar")
+        static let connectedTitle = String(localized: "onboarding.calendar.connected_title", defaultValue: "Your calendar is connected")
+        static let connectedBody = String(localized: "onboarding.calendar.connected_body", defaultValue: "These are your next locks. You can leave an event out anytime on the Blocks tab.")
+        static let emptyBody = String(localized: "onboarding.calendar.empty_body", defaultValue: "Nothing is planned for the next seven days. Events you add later lock your apps too.")
+        static let sampleClass = [
+            String(localized: "onboarding.calendar.sample_lecture", defaultValue: "Lecture"),
+            String(localized: "onboarding.calendar.sample_lab", defaultValue: "Lab"),
+        ]
+        static let sampleWork = [
+            String(localized: "onboarding.calendar.sample_meeting", defaultValue: "Team meeting"),
+            String(localized: "onboarding.calendar.sample_call", defaultValue: "Client call"),
+        ]
+    }
+
     enum Uninstall {
         static let title = String(localized: "onboarding.uninstall.title", defaultValue: "Make the lock hard to undo")
         static func body(_ appName: String) -> String {
@@ -1654,6 +1672,125 @@ private struct SleepStepScreen: View {
     }
 }
 
+private struct CalendarStepScreen: View {
+    let model: OnboardingModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private static let shown = 3
+
+    private var studies: Bool { model.calendarGoal == .study }
+
+    private var detail: String {
+        guard model.calendarConnected else { return OnboardingText.CalendarStep.body }
+        return model.calendarEvents.isEmpty ? OnboardingText.CalendarStep.emptyBody : OnboardingText.CalendarStep.connectedBody
+    }
+
+    private var title: String {
+        guard !model.calendarConnected else { return OnboardingText.CalendarStep.connectedTitle }
+        return studies ? OnboardingText.CalendarStep.classTitle : OnboardingText.CalendarStep.workTitle
+    }
+
+    var body: some View {
+        HouseScreen(model: model, fills: true) {
+            VStack(spacing: 0) {
+                Spacer(minLength: 24)
+                Group {
+                    if !model.calendarConnected {
+                        sample.accessibilityHidden(true)
+                    } else if model.calendarEvents.isEmpty {
+                        HouseLock(size: 130, lit: 1).accessibilityHidden(true)
+                    } else {
+                        events
+                    }
+                }
+                .padding(.bottom, 32)
+                HouseTitle(title: title, detail: detail)
+                Spacer(minLength: 24)
+            }
+            .padding(.horizontal, 8)
+            .animation(Motion.adjusted(Motion.slide, reduceMotion: reduceMotion), value: model.calendarConnected)
+        } footer: {
+            VStack(spacing: 8) {
+                HouseTextButton(title: OnboardingText.notNow, disabled: model.connectingCalendar) { model.calendarStepDone() }
+                    .opacity(model.calendarConnected ? 0 : 1)
+                    .accessibilityHidden(model.calendarConnected)
+                    .disabled(model.calendarConnected)
+                HouseButton(title: model.calendarConnected ? OnboardingText.continueLabel : OnboardingText.CalendarStep.connect, disabled: model.connectingCalendar) {
+                    guard !model.calendarConnected else { return model.calendarStepDone() }
+                    Task {
+                        await model.connectCalendar()
+                        if model.calendarConnected { Haptic.success() }
+                    }
+                }
+            }
+        }
+    }
+
+    private var sample: some View {
+        let names = studies ? OnboardingText.CalendarStep.sampleClass : OnboardingText.CalendarStep.sampleWork
+        return VStack(spacing: 8) {
+            HouseEventRow(title: names[0], detail: Self.hours(9, 11), locked: true)
+            HouseEventRow(title: nil, detail: Self.hours(11, 14), locked: false)
+            HouseEventRow(title: names[1], detail: Self.hours(14, 15), locked: true)
+        }
+    }
+
+    private var events: some View {
+        let now = Date()
+        return VStack(spacing: 8) {
+            ForEach(model.calendarEvents.prefix(Self.shown)) { event in
+                HouseEventRow(title: EngagementText.name(of: event), detail: EngagementText.when(event, now: now), locked: true)
+            }
+        }
+    }
+
+    private static func hours(_ start: Int, _ end: Int) -> String {
+        func clock(_ hour: Int) -> String {
+            EngagementText.time(Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: Date()) ?? Date())
+        }
+        return EngagementText.window(clock(start), clock(end))
+    }
+}
+
+private struct HouseEventRow: View {
+    let title: String?
+    let detail: String
+    let locked: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Capsule()
+                .fill(locked ? Palette.accent : Palette.houseScreen.opacity(0.3))
+                .frame(width: 4)
+                .padding(.vertical, 12)
+            VStack(alignment: .leading, spacing: 2) {
+                if let title {
+                    Text(title)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(Palette.houseScreen)
+                        .lineLimit(1)
+                }
+                Text(detail)
+                    .font(.footnote)
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.houseScreen.opacity(0.68))
+            }
+            Spacer(minLength: 8)
+            Label(locked ? OnboardingText.Demo.locked : OnboardingText.Demo.open, icon: locked ? "lock.fill" : "lock.open.fill")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(locked ? Palette.accent : Palette.done)
+        }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity, minHeight: title == nil ? 48 : 64)
+        .fixedSize(horizontal: false, vertical: true)
+        .background(locked ? Palette.houseRaised : .clear, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            if !locked { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.houseScreen.opacity(0.14), lineWidth: 1) }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
 private struct HouseTimeField: View {
     let label: String
     @Binding var time: String
@@ -1887,6 +2024,7 @@ public struct OnboardingScreen: View {
         case .appSelection, .firstItem: FirstItemScreen(model: model)
         case .firstLockCheck: LockCheckScreen(model: model)
         case .sleep: SleepStepScreen(model: model)
+        case .calendar: CalendarStepScreen(model: model)
         case .uninstallLock: UninstallStepScreen(model: model)
         case .notifications: NotificationsScreen(model: model)
         case .widget: WidgetScreen(model: model)

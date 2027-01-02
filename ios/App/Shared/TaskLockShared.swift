@@ -202,6 +202,43 @@ extension TaskLockShared {
 }
 
 extension TaskLockShared {
+    static let calendarActivityPrefix = "tasklock.cal."
+    static let calendarQueueKey = "tasklock.calendarQueue"
+    static let calendarWindowsAtOnce = 4
+
+    struct QueuedWindow: Codable, Equatable {
+        let id: String
+        let start: Date
+        let end: Date
+
+        var activityName: String { TaskLockShared.calendarActivityPrefix + id }
+    }
+
+    static func saveCalendarQueue(_ windows: [QueuedWindow], store: UserDefaults? = defaults) {
+        if windows.isEmpty {
+            store?.removeObject(forKey: calendarQueueKey)
+        } else if let data = try? JSONEncoder().encode(windows) {
+            store?.set(data, forKey: calendarQueueKey)
+        }
+    }
+
+    static func loadCalendarQueue(store: UserDefaults? = defaults) -> [QueuedWindow] {
+        guard let data = store?.data(forKey: calendarQueueKey) else { return [] }
+        return (try? JSONDecoder().decode([QueuedWindow].self, from: data)) ?? []
+    }
+
+    static func nextWindows(_ queue: [QueuedWindow], at now: Date) -> [QueuedWindow] {
+        Array(queue.filter { $0.end > now }.sorted { $0.start < $1.start }.prefix(calendarWindowsAtOnce))
+    }
+
+    static func registeredEnd(from: Date, end: Date) -> Date? {
+        let minimum = from.addingTimeInterval(Double(shortestWindowMinutes) * 60)
+        guard minimum.timeIntervalSince(end) < 60 else { return nil }
+        return max(end, minimum)
+    }
+}
+
+extension TaskLockShared {
     static let shieldOfferKey = "tasklock.shieldOffer"
     static let openRequestKey = "tasklock.openRequestedAt"
     static let openRequestWindow: TimeInterval = 30

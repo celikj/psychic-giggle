@@ -12,12 +12,15 @@ public protocol OnboardingServices: AnyObject {
     var paywallApplies: Bool { get }
     var isSubscriber: Bool { get }
     var canAskForReminders: Bool { get }
+    var canOfferCalendarLock: Bool { get }
+    var calendarEvents: [CalendarLockEvent] { get }
 
     func requestAccess() async -> ScreenTimeAuthResult
     func chooseApps() async -> Int
     func showPaywall() async
     func restorePurchases() async -> PurchaseRules.RestoreResult
     func turnOnReminders() async
+    func turnOnCalendarLock() async -> Bool
     func saveFirstItem(title: String, daily: Bool, time: String, fromSuggestion: Bool) async throws
     func setMilestones(_ attributes: [String: String])
     func askToTrack()
@@ -157,6 +160,8 @@ public final class OnboardingModel {
     public private(set) var restoring = false
     public private(set) var restoreNote: String?
     public private(set) var askingReminders = false
+    public private(set) var connectingCalendar = false
+    public private(set) var calendarConnected = false
 
     @ObservationIgnored private let services: any OnboardingServices
     @ObservationIgnored private let store: PersistedStore
@@ -317,6 +322,9 @@ public final class OnboardingModel {
         }
         if next.phase == .sleep, !canLockNow || (store.value(SleepSettings.self, for: .sleep)?.enabled ?? false) {
             next = OnboardingFlow.advance(next, .sleepDone)
+        }
+        if next.phase == .calendar, !canLockNow || calendarGoal == nil || !services.canOfferCalendarLock {
+            next = OnboardingFlow.advance(next, .calendarDone)
         }
         if next.phase == .uninstallLock, !canLockNow || !services.isSubscriber || UninstallLock.read(in: store) {
             next = OnboardingFlow.advance(next, .uninstallLockDone)
@@ -722,6 +730,23 @@ public final class OnboardingModel {
         guard state.phase == .sleep else { return }
         settingFailed = false
         apply(.sleepDone)
+    }
+
+    public var calendarGoal: OnboardingGoal? { OnboardingFlow.calendarGoal(goals: goals, occupation: occupation) }
+
+    public var calendarEvents: [CalendarLockEvent] { services.calendarEvents }
+
+    public func connectCalendar() async {
+        guard state.phase == .calendar, !connectingCalendar, !calendarConnected else { return }
+        connectingCalendar = true
+        let on = await services.turnOnCalendarLock()
+        connectingCalendar = false
+        if on { calendarConnected = true } else { apply(.calendarDone) }
+    }
+
+    public func calendarStepDone() {
+        guard state.phase == .calendar, !connectingCalendar else { return }
+        apply(.calendarDone)
     }
 
     public func turnOnUninstallLock() {

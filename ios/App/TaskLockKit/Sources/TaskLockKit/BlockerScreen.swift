@@ -32,6 +32,9 @@ public enum BlockerText {
     static func tileActive(_ count: Int) -> String {
         String(localized: "blocker.tile.active", defaultValue: "Active: \(count)")
     }
+    static func lockedByCalendar(_ time: String) -> String {
+        String(localized: "blocks.calendar_holds", defaultValue: "Locked during a calendar event, until \(time)")
+    }
     static let noLockingItems = String(localized: "no.locking.items.today.add.a.locking", defaultValue: "No locking items today. Add a locking to-do or daily")
     static let progressTowardUnlock = String(localized: "progress.toward.unlock", defaultValue: "Progress toward unlock")
 
@@ -203,7 +206,7 @@ public struct BlockerScreen: View {
                 if model.approved && model.hasSelection {
                     lockCard
                     BlockerTheme.card { switchRow }
-                    if model.enabled, !model.allLockingDone || model.scheduleRuns {
+                    if model.enabled, !model.allLockingDone || model.scheduleRuns || model.calendarRuns {
                         emergencyPass
                     }
                 } else {
@@ -256,10 +259,16 @@ public struct BlockerScreen: View {
             tile(.schedules, symbol: "calendar", title: BlockerText.scheduledBlocks, detail: schedulesOn > 0 ? BlockerText.tileActive(schedulesOn) : BlockerText.tileOff, on: schedulesOn > 0)
             tile(.strict, symbol: "exclamationmark.shield.fill", title: BlockerText.strictMode, detail: model.strictEnabled ? BlockerText.tileOn : BlockerText.tileOff, on: model.strictEnabled)
             if let engagement {
-                tile(.calendarLock, symbol: "calendar.badge.clock", title: EngagementText.calendarLock, detail: engagement.calendar.enabled ? BlockerText.tileOn : BlockerText.tileOff, on: engagement.calendar.enabled)
+                tile(.calendarLock, symbol: "calendar.badge.clock", title: EngagementText.calendarLock, detail: calendarDetail(engagement), on: engagement.calendar.enabled)
                 tile(.waitingRoom, symbol: "hourglass", title: EngagementText.waitingRoom, detail: engagement.waitingRoom.enabled ? BlockerText.tileOn : BlockerText.tileOff, on: engagement.waitingRoom.enabled)
             }
         }
+    }
+
+    private func calendarDetail(_ engagement: EngagementModel) -> String {
+        guard engagement.calendar.enabled else { return BlockerText.tileOff }
+        guard let next = engagement.nextCalendarEvent else { return BlockerText.tileOn }
+        return EngagementText.moment(next.start)
     }
 
     private var schedulesOn: Int { model.scheduledBlocks.filter { $0.enabled && $0.id != model.sleep.blockId }.count }
@@ -322,7 +331,7 @@ public struct BlockerScreen: View {
 
     private var percent: Int { Int((list.unlockFraction * 100).rounded()) }
 
-    private var holding: Bool { model.enabled && !model.allLockingDone && !model.emergencyActive }
+    private var holding: Bool { model.enabled && !model.emergencyActive && (!model.allLockingDone || model.calendarRuns) }
 
     private var cardTitle: String {
         guard model.enabled else { return BlockerText.lockOff }
@@ -430,6 +439,7 @@ public struct BlockerScreen: View {
     }
 
     private var headerLine: String {
+        if let end = model.calendarLockEnd, !model.emergencyActive { return BlockerText.lockedByCalendar(EngagementText.time(end)) }
         switch model.headerLine {
         case .finishItem:
             return model.lockingLeft == 1 ? BlockerText.finishOneItem(model.lockingLeft) : BlockerText.finishItems(model.lockingLeft)

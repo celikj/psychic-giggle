@@ -48,6 +48,7 @@ public enum EarlyStop: Equatable {
     case sleep(SleepSettings, label: String)
     case focus
     case lockSwitch
+    case calendar
 
     var name: String {
         switch self {
@@ -55,6 +56,7 @@ public enum EarlyStop: Equatable {
         case .sleep: return "sleep"
         case .focus: return "focus"
         case .lockSwitch: return "switch"
+        case .calendar: return "calendar"
         }
     }
 }

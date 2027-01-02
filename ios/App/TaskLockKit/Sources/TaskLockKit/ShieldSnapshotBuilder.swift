@@ -88,22 +88,34 @@ public enum ShieldSnapshotBuilder {
         }
     }
 
+    public struct Window: Equatable, Codable, Hashable {
+        public var from: Double
+        public var to: Double
+
+        public init(from: Double, to: Double) {
+            self.from = from
+            self.to = to
+        }
+    }
+
     public struct Snapshot: Equatable, Codable, Hashable {
         public var v: Int
         public var writtenAt: String
         public var days: [String: Day]
         public var focusEndsAt: Double?
         public var schedules: [Schedule]
+        public var events: [Window]?
         public var strict: Bool
         public var style: Style?
         public var hat: String?
 
-        public init(v: Int, writtenAt: String, days: [String: Day], focusEndsAt: Double?, schedules: [Schedule], strict: Bool, style: Style?, hat: String? = nil) {
+        public init(v: Int, writtenAt: String, days: [String: Day], focusEndsAt: Double?, schedules: [Schedule], events: [Window]? = nil, strict: Bool, style: Style?, hat: String? = nil) {
             self.v = v
             self.writtenAt = writtenAt
             self.days = days
             self.focusEndsAt = focusEndsAt
             self.schedules = schedules
+            self.events = events
             self.strict = strict
             self.style = style
             self.hat = hat
@@ -116,18 +128,20 @@ public enum ShieldSnapshotBuilder {
         public var habits: [Habit]
         public var focusSession: FocusSession?
         public var scheduledBlocks: [ScheduledBlock]
+        public var calendarWindows: [CalendarWindow]
         public var strictEnabled: Bool
         public var style: Style?
         public var hat: PeekHat?
         public var now: Date
         public var timeZone: TimeZone
 
-        public init(tasks: [ToDo], dailies: [Daily], habits: [Habit], focusSession: FocusSession?, scheduledBlocks: [ScheduledBlock], strictEnabled: Bool, style: Style?, hat: PeekHat? = nil, now: Date, timeZone: TimeZone = .current) {
+        public init(tasks: [ToDo], dailies: [Daily], habits: [Habit], focusSession: FocusSession?, scheduledBlocks: [ScheduledBlock], calendarWindows: [CalendarWindow] = [], strictEnabled: Bool, style: Style?, hat: PeekHat? = nil, now: Date, timeZone: TimeZone = .current) {
             self.tasks = tasks
             self.dailies = dailies
             self.habits = habits
             self.focusSession = focusSession
             self.scheduledBlocks = scheduledBlocks
+            self.calendarWindows = calendarWindows
             self.strictEnabled = strictEnabled
             self.style = style
             self.hat = hat
@@ -168,12 +182,18 @@ public enum ShieldSnapshotBuilder {
                 )
             }
 
+        let events = input.calendarWindows.compactMap { window -> Window? in
+            guard let start = BlockerRules.date(fromISO: window.start), let end = BlockerRules.date(fromISO: window.end), end > now else { return nil }
+            return Window(from: BlockerRules.milliseconds(start), to: BlockerRules.milliseconds(end))
+        }
+
         return Snapshot(
             v: version,
             writtenAt: BlockerRules.isoString(now),
             days: days,
             focusEndsAt: focusEndsAt.flatMap { $0.isFinite ? $0 : nil },
             schedules: schedules,
+            events: events.isEmpty ? nil : events,
             strict: input.strictEnabled,
             style: input.style,
             hat: input.hat?.rawValue
@@ -228,7 +248,12 @@ public enum ShieldSnapshotBuilder {
             out += schedule.days.map { String($0) }.joined(separator: ",")
             out += "]}"
         }
-        out += "],\"strict\":\(snapshot.strict),\"style\":"
+        out += "]"
+        if let events = snapshot.events {
+            let spans = events.map { "{\"from\":\(BlockerRules.jsNumber($0.from)),\"to\":\(BlockerRules.jsNumber($0.to))}" }
+            out += ",\"events\":[\(spans.joined(separator: ","))]"
+        }
+        out += ",\"strict\":\(snapshot.strict),\"style\":"
         if let style = snapshot.style {
             out += "{\"theme\":\(jsonString(style.theme)),\"message\":\(jsonString(style.message))}"
         } else {
