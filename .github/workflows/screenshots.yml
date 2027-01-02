@@ -4,38 +4,21 @@ on:
     branches: ['screenshots/**']
 permissions:
   contents: read
+  actions: read
 jobs:
-  calendar:
-    runs-on: macos-latest
-    timeout-minutes: 40
+  print:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Strings
-        working-directory: ios/App
-        run: |
-          out="$RUNNER_TEMP/strings"; mkdir -p "$out"
-          xcrun xcstringstool compile App/Localizable.xcstrings --output-directory "$out"
-          platform="$(xcode-select -p)/Platforms/iPhoneSimulator.platform"
-          find "$platform" -type f -name xctest -perm -u+x 2>/dev/null | while read -r runner; do sudo cp -R "$out"/*.lproj "$(dirname "$runner")"/; done
-      - name: Draw
-        working-directory: ios/App
-        run: |
-          udid="$(node ../../scripts/pick-ios-simulator.mjs)"
-          xcrun simctl boot "$udid" || true
-          xcrun simctl bootstatus "$udid" -b
-          xcrun simctl ui "$udid" appearance dark
-          xcodebuild -project App.xcodeproj -scheme TaskLockTests -configuration Debug -destination "id=$udid" build-for-testing | grep -E "error|warning: unused|BUILD" || true
-          for entry in tr:TR en:US de:DE fr:FR es:ES; do
-            IFS=: read -r language region <<< "$entry"
-            TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/shots/$language" TEST_RUNNER_SCREENSHOT_STYLE=dark xcodebuild -project App.xcodeproj -scheme TaskLockTests -configuration Debug -destination "id=$udid" -only-testing:TaskLockTests/ScreenshotTests/testCalendar -testLanguage "$language" -testRegion "$region" test-without-building | grep -E "error|passed|failed" || true
-          done
-          xcrun simctl ui "$udid" appearance light
-          TEST_RUNNER_SCREENSHOT_DIR="$GITHUB_WORKSPACE/shots/light" TEST_RUNNER_SCREENSHOT_STYLE=light xcodebuild -project App.xcodeproj -scheme TaskLockTests -configuration Debug -destination "id=$udid" -only-testing:TaskLockTests/ScreenshotTests/testCalendar -testLanguage tr -testRegion TR test-without-building | grep -E "error|passed|failed" || true
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: shots
-          path: shots/
-          if-no-files-found: error
+          run-id: 53312194719
+          github-token: ${{ github.token }}
+          path: shots
+      - run: |
+          cd shots; find . -name '*.png' -printf '%s %p\n'
+          for f in $(find . -name '*.png' | sort); do
+            convert "$f" -resize 660x -quality 82 /tmp/o.jpg || continue
+            echo "IMG-BEGIN $f"; base64 -w 1000 /tmp/o.jpg; echo "IMG-END"
+          done
