@@ -27,7 +27,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>$(APP_DISPLAY_NAME) uses the camera to scan barcodes that verify you completed a routine, like scanning your toothpaste to check off brushing your teeth.</string>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>$(APP_DISPLAY_NAME) would like to see whether a TikTok or Meta ad brought you here. It shares your device's ad ID and that you installed the app, finished setup, or started a trial or a purchase. Never your tasks, blocked apps or screen time.</string>
+	<string>$(APP_DISPLAY_NAME) would like to see whether a TikTok, Meta or ChatGPT ad brought you here. It shares your device's ad ID and that you installed the app, finished setup, started a trial, or what you bought. Never your tasks, blocked apps or screen time.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

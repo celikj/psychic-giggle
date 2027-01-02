@@ -38,9 +38,9 @@ final class AdAttribution {
         if UIApplication.shared.applicationState == .active { appBecameActive() }
     }
 
-    func reached(_ conversion: AdConversion) {
+    func reached(_ conversion: AdConversion, buying purchase: AdPurchase? = nil) {
         guard let measurement else { return }
-        Task { await measurement.reached(conversion) }
+        Task { await measurement.reached(conversion, buying: purchase) }
     }
 
     func trialBecamePaid() {

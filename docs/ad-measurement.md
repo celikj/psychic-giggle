@@ -1,4 +1,4 @@
-# Counting installs from TikTok and Meta ads
+# Counting installs from TikTok, Meta and ChatGPT ads
 
 TikTok and Meta sell iPhone install ads only for apps that can report installs.
 This page says how the app does it, what leaves the device, and how to turn it
@@ -17,7 +17,7 @@ Two independent paths:
    code that sets the value.
 2. **Tenjin, an attribution partner (only after "Allow").** After iOS's tracking
    prompt was answered with Allow, the app sends the events below to Tenjin, and
-   Tenjin passes them to Meta and TikTok.
+   Tenjin passes them to Meta, TikTok and OpenAI (ads in ChatGPT).
 
 | Event | Conversion value | Coarse | When |
 | --- | --- | --- | --- |
@@ -34,14 +34,32 @@ A request to Tenjin holds these fields and no other:
 | `analytics_installation_id` | a random identifier made for this purpose, linked to no other identifier in the app |
 | `advertising_id`, `developer_device_id` | Apple's advertising identifier and vendor identifier |
 | `bundle_id`, `platform`, `os_version`, `sdk_version` | the app, `ios`, the iOS version, `server` (what Tenjin's API asks for) |
-| `event`, `tracking_status` | the event's name (absent for the install) and `3`, iOS's code for "allowed" |
+| `event`, `tracking_status` | the event's name (absent for the install and for a purchase with a price) and `3`, iOS's code for "allowed" |
+| `product_id`, `price`, `currency`, `quantity` | only for a real purchase: which Premium plan, its App Store price, the currency and `1` |
 
 Like any server, Tenjin sees the connection's IP address.
 
 **Never sent:** anything about Screen Time, blocks, blocked apps, tasks, dailies or
-schedules, the setup answers, prices, or how often or how long the app is used.
+schedules, the setup answers, or how often or how long the app is used.
 `scripts/ad-measurement.test.mjs` and `AdMeasurementTests` fail when an event, a
 field, a caller or an ad framework is added.
+
+## Purchases, and why no receipt is sent
+
+A purchase goes to Tenjin's purchase address (`v0/purchase`), the other events to
+`v0/event`. The app keeps the plan and price when the purchase or trial starts, so that a
+trial that becomes paid is reported with them. Sandbox and TestFlight purchases go out as
+the plain `purchase` event without a price, so that they never count as revenue.
+
+Tenjin's web API documents no receipt field and shows purchases without one. The app
+reports a purchase only after RevenueCat has confirmed it with Apple, so a second check
+would add nothing. That also means: **no App Store shared secret is needed in Tenjin**, and
+Tenjin's setting that counts purchases without a receipt as revenue has to be on.
+
+RevenueCat can send purchases to Tenjin itself, renewals included. It is not used, because
+it needs Apple's advertising identifier, and RevenueCat's documentation says a device
+identifier can't be changed once it is set. Renewals would then still be passed on after
+a user takes the permission back. Renewals are therefore not in Tenjin; RevenueCat has them.
 
 ## Apple's rule for Screen Time apps
 
@@ -116,9 +134,10 @@ its four translations. Builds 46 to 48 of 1.3.0 still had it.
    | Usage Data → Product Interaction | Developer's Advertising or Marketing | Yes |
    | Purchases → Purchase History | Developer's Advertising or Marketing | Yes |
 
-4. In Tenjin, connect Meta and TikTok to the app and map the events the same way on
-   both paths: `setup_finished` (1) to Complete tutorial, `trial_started` (2) to Start
-   trial, `purchase` (3) to Subscribe. 0 is the install alone. Tenjin takes the values as
+4. In Tenjin, connect Meta, TikTok and ChatGPT Ads to the app and map the events the same
+   way on both paths: `setup_finished` (1) to Complete tutorial, `trial_started` (2) to
+   Start trial, `purchase` (3) to Purchase (Tenjin's IAP postback). 0 is the install alone.
+   Turn on one postback for purchases per network, not IAP and the custom event together. Tenjin takes the values as
    a table and gives a link that Meta's Events Manager imports; TikTok takes the
    table itself. Send one test install from a TestFlight build and look for it in Tenjin.
 5. In App Review's notes, say where the prompt appears: "The tracking prompt appears in

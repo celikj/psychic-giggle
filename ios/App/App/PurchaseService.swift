@@ -387,10 +387,10 @@ final class PurchaseService: PaywallStore {
             switch outcome.outcome {
             case .trial:
                 Telemetry.shared.track(.trialStarted, ["package": .string(type)])
-                AdAttribution.shared.reached(.trialStarted)
+                AdAttribution.shared.reached(.trialStarted, buying: PurchaseService.adPurchase(package.storeProduct, result.customerInfo))
             case .purchased:
                 Telemetry.shared.track(.purchaseCompleted, ["package": .string(type)])
-                AdAttribution.shared.reached(.purchase)
+                AdAttribution.shared.reached(.purchase, buying: PurchaseService.adPurchase(package.storeProduct, result.customerInfo))
             case .failed:
                 Telemetry.shared.track(.purchaseFailed, ["package": .string(type), "code": outcome.code.map(TelemetryProp.string)])
             case .cancelled, .pending:
@@ -411,6 +411,15 @@ final class PurchaseService: PaywallStore {
             }
             return result
         }
+    }
+
+    private static func adPurchase(_ product: StoreProduct, _ info: CustomerInfo) -> AdPurchase? {
+        AdPurchase(
+            productId: product.productIdentifier,
+            price: product.price,
+            currency: product.currencyCode,
+            sandbox: info.entitlements.active[PurchaseRules.entitlementId]?.isSandbox ?? true
+        )
     }
 
     static func classify(_ error: Error) -> PurchaseRules.PurchaseResult {
